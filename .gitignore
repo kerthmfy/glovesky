@@ -3,3 +3,7 @@
 dist/
 *.dSYM/
 .DS_Store
+
+# local tool state
+.agents/
+.impeccable/

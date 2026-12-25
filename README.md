@@ -66,6 +66,6 @@ node scripts/test-sync.mjs               # sync protocol against a live headless
 
 ## Status / roadmap
 
-- macOS app + Android app + LAN sync: working (see tasks in `.agents/apex/runs/`).
+- macOS app + Android app + LAN sync: working.
 - Deleting a vehicle cascades tombstones to its records on both devices.
 - **Deferred:** an iOS 6 (Objective-C) client for legacy iPhones. The sync protocol is plain HTTP + JSON and the domain logic is ES5, so a future client can speak to the same hub.
