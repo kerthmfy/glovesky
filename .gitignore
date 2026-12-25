@@ -8,6 +8,7 @@ Sources/macos/target/
 # local tool state
 .agents/
 .impeccable/
+.freemilk/
 
 # local notes (kept out of the repo)
 *-LESSON.md

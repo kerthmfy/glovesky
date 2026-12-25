@@ -13,34 +13,63 @@
   var STORE_KEY = 'drivvo.personal.doc.v1';
   var DEVICE_KEY = 'drivvo.personal.deviceId';
 
-  // ---------- icons (24px line set) ----------
+  // ---------- icons (Phosphor Fill, MIT — see web/licenses/Phosphor-MIT.txt) ----------
 
   var ICONS = {
-    dash: '<path d="M4.5 16.5a8 8 0 1 1 15 0"/><path d="M12 14l3.2-4.4"/><circle cx="12" cy="14.4" r="1.2" fill="currentColor" stroke="none"/><path d="M4 20h16"/>',
-    wrench: '<path d="M14.6 6.4a4.4 4.4 0 0 0-5.9 5.6L3.9 16.8a1.55 1.55 0 0 0 2.2 2.2l4.8-4.8a4.4 4.4 0 0 0 5.6-5.9l-2.7 2.7-1.9-1.9 2.7-2.7z"/>',
-    receipt: '<path d="M6 3.5h12v17l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6-2.4-1.6V3.5z"/><path d="M9 8.5h6M9 12.5h6"/>',
-    bell: '<path d="M6.2 16V11a5.8 5.8 0 1 1 11.6 0v5l1.6 2.1H4.6L6.2 16z"/><path d="M10 20.2a2.1 2.1 0 0 0 4 0"/>',
-    chart: '<path d="M4 4v16h16"/><path d="M8 15.5v-4M12.4 15.5V8M16.8 15.5v-6.5"/>',
-    car: '<path d="M5.2 15.8l1.5-4.6a2 2 0 0 1 1.9-1.4h6.8a2 2 0 0 1 1.9 1.4l1.5 4.6"/><rect x="3.5" y="15.4" width="17" height="3.6" rx="1.6"/><circle cx="7.6" cy="19" r="1.1" fill="currentColor" stroke="none"/><circle cx="16.4" cy="19" r="1.1" fill="currentColor" stroke="none"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>',
-    pencil: '<path d="M4.5 19.5l.9-3.6L16.2 5.1a1.4 1.4 0 0 1 2 0l.7.7a1.4 1.4 0 0 1 0 2L8.1 18.6l-3.6.9z"/><path d="M14.8 6.5l2.7 2.7"/>',
-    trash: '<path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/><path d="M10 11v5.5M14 11v5.5"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    x: '<path d="M6 6l12 12M18 6L6 18"/>',
-    chevronRight: '<path d="M9 5l7 7-7 7"/>',
-    sync: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4.2v4.3h-4.3"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 19.8v-4.3h4.3"/>',
-    download: '<path d="M12 4v11"/><path d="M7.5 11.5L12 16l4.5-4.5"/><path d="M4.5 20h15"/>',
-    upload: '<path d="M12 16V5"/><path d="M7.5 9.5L12 5l4.5 4.5"/><path d="M4.5 20h15"/>',
-    calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2.6"/><path d="M3.5 10h17M8 3.5V6.5M16 3.5V6.5"/>',
-    pin: '<path d="M12 21s6.5-5.3 6.5-10.5a6.5 6.5 0 1 0-13 0C5.5 15.7 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.1"/>',
-    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-    coins: '<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.3c-.5-.8-1.5-1.3-2.6-1.3-1.5 0-2.6.8-2.6 2s1.1 1.7 2.6 2 2.7.8 2.7 2.1-1.2 2.1-2.7 2.1c-1.1 0-2.1-.5-2.7-1.4"/><path d="M12 6v1.9M12 16.1V18"/>',
-    shield: '<path d="M12 3.5l7 2.6v5.6c0 4.2-2.8 7.2-7 8.8-4.2-1.6-7-4.6-7-8.8V6.1l7-2.6z"/>',
-    doc: '<path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4"/><path d="M9.5 12h5M9.5 15.5h5"/>'
+    dash: '<path d="M240,152v24a16,16,0,0,1-16,16H115.93a4,4,0,0,1-3.24-6.35L174.27,101a8.21,8.21,0,0,0-1.37-11.3,8,8,0,0,0-11.37,1.61l-72,99.06A4,4,0,0,1,86.25,192H32a16,16,0,0,1-16-16V153.13c0-1.79,0-3.57.13-5.33a4,4,0,0,1,4-3.8H48a8,8,0,0,0,8-8.53A8.17,8.17,0,0,0,47.73,128H23.92a4,4,0,0,1-3.87-5c12-43.84,49.66-77.13,95.52-82.28a4,4,0,0,1,4.43,4V72a8,8,0,0,0,8.53,8A8.17,8.17,0,0,0,136,71.73V44.67a4,4,0,0,1,4.43-4A112.18,112.18,0,0,1,236.23,123a4,4,0,0,1-3.88,5H208.27a8.17,8.17,0,0,0-8.25,7.47,8,8,0,0,0,8,8.53h27.92a4,4,0,0,1,4,3.86C240,149.23,240,150.61,240,152Z"/>',
+    wrench: '<path d="M232,96a72,72,0,0,1-100.94,66L79,222.22c-.12.14-.26.29-.39.42a32,32,0,0,1-45.26-45.26c.14-.13.28-.27.43-.39L94,124.94a72.07,72.07,0,0,1,83.54-98.78,8,8,0,0,1,3.93,13.19L144,80l5.66,26.35L176,112l40.65-37.52a8,8,0,0,1,13.19,3.93A72.6,72.6,0,0,1,232,96Z"/>',
+    receipt: '<path d="M216,40H40A16,16,0,0,0,24,56V208a8,8,0,0,0,11.58,7.15L64,200.94l28.42,14.21a8,8,0,0,0,7.16,0L128,200.94l28.42,14.21a8,8,0,0,0,7.16,0L192,200.94l28.42,14.21A8,8,0,0,0,232,208V56A16,16,0,0,0,216,40ZM176,144H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Zm0-32H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Z"/>',
+    bell: '<path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216Z"/>',
+    chart: '<path d="M232,208a8,8,0,0,1-8,8H32a8,8,0,0,1,0-16h8V136a8,8,0,0,1,8-8H72a8,8,0,0,1,8,8v64H96V88a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8V200h16V40a8,8,0,0,1,8-8h40a8,8,0,0,1,8,8V200h8A8,8,0,0,1,232,208Z"/>',
+    car: '<path d="M240,104H229.2L201.42,41.5A16,16,0,0,0,186.8,32H69.2a16,16,0,0,0-14.62,9.5L26.8,104H16a8,8,0,0,0,0,16h8v80a16,16,0,0,0,16,16H64a16,16,0,0,0,16-16v-8h96v8a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V120h8a8,8,0,0,0,0-16ZM80,152H56a8,8,0,0,1,0-16H80a8,8,0,0,1,0,16Zm120,0H176a8,8,0,0,1,0-16h24a8,8,0,0,1,0,16ZM44.31,104,69.2,48H186.8l24.89,56Z"/>',
+    plus: '<path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/>',
+    pencil: '<path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM192,108.68,147.31,64l24-24L216,84.68Z"/>',
+    trash: '<path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM112,168a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm0-120H96V40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8Z"/>',
+    check: '<path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/>',
+    x: '<path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/>',
+    chevronRight: '<path d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"/>',
+    sync: '<path d="M228,48V96a12,12,0,0,1-12,12H168a12,12,0,0,1,0-24h19l-7.8-7.8a75.55,75.55,0,0,0-53.32-22.26h-.43A75.49,75.49,0,0,0,72.39,75.57,12,12,0,1,1,55.61,58.41a99.38,99.38,0,0,1,69.87-28.47H126A99.42,99.42,0,0,1,196.2,59.23L204,67V48a12,12,0,0,1,24,0ZM183.61,180.43a75.49,75.49,0,0,1-53.09,21.63h-.43A75.55,75.55,0,0,1,76.77,179.8L69,172H88a12,12,0,0,0,0-24H40a12,12,0,0,0-12,12v48a12,12,0,0,0,24,0V189l7.8,7.8A99.42,99.42,0,0,0,130,226.06h.56a99.38,99.38,0,0,0,69.87-28.47,12,12,0,0,0-16.78-17.16Z"/>',
+    download: '<path d="M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0Zm-108.49,8.49a12,12,0,0,0,17,0l40-40a12,12,0,0,0-17-17L140,115V32a12,12,0,0,0-24,0v83L96.49,95.51a12,12,0,0,0-17,17Z"/>',
+    upload: '<path d="M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0ZM96.49,80.49,116,61v83a12,12,0,0,0,24,0V61l19.51,19.52a12,12,0,1,0,17-17l-40-40a12,12,0,0,0-17,0l-40,40a12,12,0,1,0,17,17Z"/>',
+    calendar: '<path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,48H48V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24Z"/>',
+    pin: '<path d="M128,16a88.1,88.1,0,0,0-88,88c0,75.3,80,132.17,83.41,134.55a8,8,0,0,0,9.18,0C136,236.17,216,179.3,216,104A88.1,88.1,0,0,0,128,16Zm0,56a32,32,0,1,1-32,32A32,32,0,0,1,128,72Z"/>',
+    clock: '<path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm56,112H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48a8,8,0,0,1,0,16Z"/>',
+    coins: '<path d="M184,89.57V84c0-25.08-37.83-44-88-44S8,58.92,8,84v40c0,20.89,26.25,37.49,64,42.46V172c0,25.08,37.83,44,88,44s88-18.92,88-44V132C248,111.3,222.58,94.68,184,89.57ZM56,146.87C36.41,141.4,24,132.39,24,124V109.93c8.16,5.78,19.09,10.44,32,13.57Zm80-23.37c12.91-3.13,23.84-7.79,32-13.57V124c0,8.39-12.41,17.4-32,22.87Zm-16,71.37C100.41,189.4,88,180.39,88,172v-4.17c2.63.1,5.29.17,8,.17,3.88,0,7.67-.13,11.39-.35A121.92,121.92,0,0,0,120,171.41Zm0-44.62A163,163,0,0,1,96,152a163,163,0,0,1-24-1.75V126.46A183.74,183.74,0,0,0,96,128a183.74,183.74,0,0,0,24-1.54Zm64,48a165.45,165.45,0,0,1-48,0V174.4a179.48,179.48,0,0,0,24,1.6,183.74,183.74,0,0,0,24-1.54ZM232,172c0,8.39-12.41,17.4-32,22.87V171.5c12.91-3.13,23.84-7.79,32-13.57Z"/>',
+    shield: '<path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm-34.32,69.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/>',
+    doc: '<path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,176H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm-8-56V44l44,44Z"/>',
+    oil: '<path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75Zm9.85,105.59a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/>',
+    spark: '<path d="M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z"/>',
+    battery: '<path d="M256,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM224,80v96a24,24,0,0,1-24,24H32A24,24,0,0,1,8,176V80A24,24,0,0,1,32,56H200A24,24,0,0,1,224,80Zm-85.19,43.79A8,8,0,0,0,132,120H112.94l10.22-20.42a8,8,0,1,0-14.32-7.16l-16,32A8,8,0,0,0,100,136h19.06l-10.22,20.42a8,8,0,0,0,14.32,7.16l16-32A8,8,0,0,0,138.81,123.79Z"/>',
+    tire: '<path d="M184,128c0,22.09-7.16,40-16,40s-16-17.91-16-40,7.16-40,16-40S184,105.91,184,128Zm56,96a8,8,0,0,1-8,8H92c-33.64,0-60-45.68-60-104S58.36,24,92,24h72c33.64,0,60,45.68,60,104,0,37.47-10.88,69.73-27.59,88H232A8,8,0,0,1,240,224ZM57.87,111.81a7.93,7.93,0,0,0,4.64-1.49L80,97.83l13.28,9.49a8,8,0,0,0,9.3-13L84.65,81.49a8,8,0,0,0-9.3,0L53.21,97.3a8,8,0,0,0,4.66,14.51Zm46.67,47.89L84.65,145.49a8,8,0,0,0-9.3,0L56,159.29a8,8,0,1,0,9.3,13L80,161.83l15.24,10.88a8,8,0,1,0,9.3-13Zm89.2,32.37c9.19-17,14.26-39.74,14.26-64.07s-5.07-47.09-14.26-64.07C185.38,48.5,174.82,40,164,40s-21.38,8.5-29.74,23.93C125.07,80.91,120,103.67,120,128s5.07,47.09,14.26,64.07C142.62,207.5,153.18,216,164,216S185.38,207.5,193.74,192.07Z"/>',
+    steer: '<path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM49.63,168H90.45l17,45.58A88.35,88.35,0,0,1,49.63,168ZM128,156a16,16,0,1,1,16-16A16,16,0,0,1,128,156Zm20.46,57.59L165.55,168h40.82A88.34,88.34,0,0,1,148.46,213.59ZM128,96a136.38,136.38,0,0,0-88,32.33V128a88,88,0,0,1,176,0v.33A136.38,136.38,0,0,0,128,96Z"/>',
+    brake: '<path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm72-88a72,72,0,1,1-72-72A72.08,72.08,0,0,1,200,128Z"/>',
+    wash: '<path d="M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z"/>',
+    fuel: '<path d="M241,69.66,221.66,50.34a8,8,0,0,0-11.32,11.32L229.66,81A8,8,0,0,1,232,86.63V168a8,8,0,0,1-16,0V128a24,24,0,0,0-24-24H176V56a24,24,0,0,0-24-24H72A24,24,0,0,0,48,56V208H32a8,8,0,0,0,0,16H192a8,8,0,0,0,0-16H176V120h16a8,8,0,0,1,8,8v40a24,24,0,0,0,48,0V86.63A23.85,23.85,0,0,0,241,69.66ZM144,120H80a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Z"/>',
+    filter: '<path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM144,176H112a8,8,0,0,1,0-16h32a8,8,0,0,1,0,16Zm32-40H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Zm32-40H48a8,8,0,0,1,0-16H208a8,8,0,0,1,0,16Z"/>',
+    inspect: '<path d="M168,112a56,56,0,1,1-56-56A56,56,0,0,1,168,112Zm61.66,117.66a8,8,0,0,1-11.32,0l-50.06-50.07a88,88,0,1,1,11.32-11.31l50.06,50.06A8,8,0,0,1,229.66,229.66ZM112,184a72,72,0,1,0-72-72A72.08,72.08,0,0,0,112,184Z"/>',
+    road: '<path d="M239,188.08,173.68,72h58A8.17,8.17,0,0,0,240,64.53,8,8,0,0,0,232,56H24.27A8.17,8.17,0,0,0,16,63.47,8,8,0,0,0,24,72H82.32L17,188.08a8,8,0,0,0,1.17,9.43,8.24,8.24,0,0,0,6,2.49H116a4,4,0,0,0,4-4V176.27a8.17,8.17,0,0,1,7.47-8.25,8,8,0,0,1,8.53,8v20a4,4,0,0,0,4,4h91.77a8.24,8.24,0,0,0,6-2.49A8,8,0,0,0,239,188.08ZM136,140a8,8,0,0,1-16,0V124a8,8,0,0,1,16,0Zm0-52a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Z"/>',
+    engine: '<path d="M256,120v48a16,16,0,0,1-16,16H227.31L192,219.31A15.86,15.86,0,0,1,180.69,224H103.31A15.86,15.86,0,0,1,92,219.31L52.69,180A15.86,15.86,0,0,1,48,168.69V148H24v24a8,8,0,0,1-16,0V108a8,8,0,0,1,16,0v24H48V80A16,16,0,0,1,64,64h60V40H100a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16H140V64h40.69A15.86,15.86,0,0,1,192,68.69L227.31,104H240A16,16,0,0,1,256,120Z"/>',
+    air: '<path d="M120,104H24a8,8,0,0,1-8-8.53A8.17,8.17,0,0,1,24.27,88H112a8,8,0,0,0,8-8.53A8.17,8.17,0,0,0,111.73,72H92.29a4,4,0,0,1-4-4.58A32,32,0,1,1,120,104Zm119.92-2.29a32,32,0,0,0-63.59-2.29,4,4,0,0,0,4,4.58h19.44a8.17,8.17,0,0,1,8.25,7.47,8,8,0,0,1-8,8.53H32.27A8.17,8.17,0,0,0,24,127.47,8,8,0,0,0,32,136H208A32,32,0,0,0,239.92,101.71ZM152,152H40.27A8.17,8.17,0,0,0,32,159.47,8,8,0,0,0,40,168H143.73a8.17,8.17,0,0,1,8.25,7.47,8,8,0,0,1-8,8.53H124.29a4,4,0,0,0-4,4.58A32,32,0,1,0,152,152Z"/>',
+    sign: '<path d="M246,117.35,212.33,154.7a16,16,0,0,1-11.89,5.3H136v64a8,8,0,0,1-16,0V160H40a16,16,0,0,1-16-16V80A16,16,0,0,1,40,64h80V32a8,8,0,0,1,16,0V64h64.44a16,16,0,0,1,11.89,5.3L246,106.65A8,8,0,0,1,246,117.35Z"/>',
+    dashLine: '<path d="M207.06,72.67A111.24,111.24,0,0,0,128,40h-.4C66.07,40.21,16,91,16,153.13V176a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V152A111.25,111.25,0,0,0,207.06,72.67ZM224,176H119.71l54.76-75.3a8,8,0,0,0-12.94-9.42L99.92,176H32V153.13c0-3.08.15-6.12.43-9.13H56a8,8,0,0,0,0-16H35.27c10.32-38.86,44-68.24,84.73-71.66V80a8,8,0,0,0,16,0V56.33A96.14,96.14,0,0,1,221,128H200a8,8,0,0,0,0,16h23.67c.21,2.65.33,5.31.33,8Z"/>',
+    wrenchLine: '<path d="M226.76,69a8,8,0,0,0-12.84-2.88l-40.3,37.19-17.23-3.7-3.7-17.23,37.19-40.3A8,8,0,0,0,187,29.24,72,72,0,0,0,88,96,72.34,72.34,0,0,0,94,124.94L33.79,177c-.15.12-.29.26-.43.39a32,32,0,0,0,45.26,45.26c.13-.13.27-.28.39-.42L131.06,162A72,72,0,0,0,232,96,71.56,71.56,0,0,0,226.76,69ZM160,152a56.14,56.14,0,0,1-27.07-7,8,8,0,0,0-9.92,1.77L67.11,211.51a16,16,0,0,1-22.62-22.62L109.18,133a8,8,0,0,0,1.77-9.93,56,56,0,0,1,58.36-82.31l-31.2,33.81a8,8,0,0,0-1.94,7.1L141.83,108a8,8,0,0,0,6.14,6.14l26.35,5.66a8,8,0,0,0,7.1-1.94l33.81-31.2A56.06,56.06,0,0,1,160,152Z"/>',
+    receiptLine: '<path d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z"/>',
+    bellLine: '<path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"/>',
+    chartLine: '<path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/>',
+    carLine: '<path d="M240,104H229.2L201.42,41.5A16,16,0,0,0,186.8,32H69.2a16,16,0,0,0-14.62,9.5L26.8,104H16a8,8,0,0,0,0,16h8v80a16,16,0,0,0,16,16H64a16,16,0,0,0,16-16V184h96v16a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V120h8a8,8,0,0,0,0-16ZM69.2,48H186.8l24.89,56H44.31ZM64,200H40V184H64Zm128,0V184h24v16Zm24-32H40V120H216ZM56,144a8,8,0,0,1,8-8H80a8,8,0,0,1,0,16H64A8,8,0,0,1,56,144Zm112,0a8,8,0,0,1,8-8h16a8,8,0,0,1,0,16H176A8,8,0,0,1,168,144Z"/>',
   };
 
   function icon(name, cls) {
-    return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+    return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+  }
+
+  // Text-only wordmark: bespoke geometric caps with the V drawn as a
+  // forked wrench / holder tool — pin tips, pivot boss and a handle tail
+  // reaching above the cap line and below the baseline.
+  function wordmark() {
+    return '<svg class="wordmark" viewBox="0 0 200 62" role="img" aria-label="Glovesky" fill="none" stroke="currentColor" stroke-width="7.2" stroke-linecap="butt" stroke-linejoin="round">' +
+      '<path d="M 26 20.8 A 11.6 11.6 0 1 0 29.4 29 H 17.5 M 45 12 V 46 H 60 M 73.8 5.5 L 84 44.5 L 94.2 5.5 M 84 44.5 V 57 M 73.4 5.8 L 68.3 4.2 M 94.6 5.8 L 99.5 4.2 M 84 44.5 m -3.7 0 a 3.7 3.7 0 1 0 7.4 0 a 3.7 3.7 0 1 0 -7.4 0 M 123 19 C 121.5 14 110 13 108.2 20 C 106.6 26.4 114 27.8 117 28.8 C 120.4 30 124 32.6 122.8 38 C 121.4 44.2 110 44.4 106.8 39.2 M 140 12 V 46 M 157 12 L 141 29 L 157 46 M 171 12 L 182 29.5 L 193 12 M 182 29.5 V 46"/>' +
+    '</svg>';
   }
 
   // ---------- state ----------
@@ -112,8 +141,8 @@
 
   var KIND_LOOK = {
     'Service': { cls: 'petrol', icon: 'wrench' },
-    'Tires': { cls: 'petrol', icon: 'wrench' },
-    'Inspection': { cls: 'petrol', icon: 'wrench' },
+    'Tires': { cls: 'petrol', icon: 'tire' },
+    'Inspection': { cls: 'petrol', icon: 'inspect' },
     'Insurance': { cls: 'copper', icon: 'shield' },
     'Registration': { cls: 'copper', icon: 'doc' },
     'Tax': { cls: 'copper', icon: 'receipt' },
@@ -121,14 +150,48 @@
   };
   function kindLook(kind) { return KIND_LOOK[kind] || KIND_LOOK['Other']; }
 
+  var EXPENSE_ICON = {
+    'Fuel': 'fuel',
+    'Car wash': 'wash',
+    'Toll': 'road',
+    'Parking': 'sign',
+    'Insurance': 'shield',
+    'Registration': 'doc',
+    'Tax': 'doc',
+    'Fine': 'receipt'
+  };
+
+  // Pick a glyph from what was actually done, so the ledger reads at a glance.
+  function serviceIcon(r) {
+    var parts = [];
+    if (r.title) parts.push(r.title);
+    if (r.serviceType) parts.push(r.serviceType);
+    if (Array.isArray(r.items)) {
+      r.items.forEach(function (it) { if (it && it.name) parts.push(it.name); });
+    }
+    var t = parts.join(' ').toLowerCase();
+    if (/spark|plug|ignition/.test(t)) return 'spark';
+    if (/brake|pad|rotor|disc/.test(t)) return 'brake';
+    if (/align|suspens|steer/.test(t)) return 'steer';
+    if (/tire|tyre|wheel|rotation/.test(t)) return 'tire';
+    if (/wash|clean|detail|polish/.test(t)) return 'wash';
+    if (/battery|alternator|electrical/.test(t)) return 'battery';
+    if (/filter/.test(t)) return 'filter';
+    if (/aircon|air conditioning|cabin/.test(t)) return 'air';
+    if (/engine|overhaul|tune|timing|belt/.test(t)) return 'engine';
+    if (/inspect|check|diagnos|scan|test/.test(t)) return 'inspect';
+    if (/oil|lube|fluid|coolant|change/.test(t)) return 'oil';
+    return 'wrench';
+  }
+
   function entryLook(r) {
-    if (r.type === 'service') return { cls: 'petrol', icon: 'wrench' };
+    if (r.type === 'service') return { cls: 'petrol', icon: serviceIcon(r) };
     if (r.type === 'income') return { cls: 'good', icon: 'coins' };
     var cat = r.category || 'Other';
+    if (cat === 'Fine') return { cls: 'brake', icon: 'receipt' };
     if (cat === 'Insurance') return { cls: 'copper', icon: 'shield' };
     if (cat === 'Registration' || cat === 'Tax') return { cls: 'copper', icon: 'doc' };
-    if (cat === 'Fine') return { cls: 'brake', icon: 'receipt' };
-    return { cls: 'copper', icon: 'receipt' };
+    return { cls: 'copper', icon: EXPENSE_ICON[cat] || 'receipt' };
   }
   function entryTitle(r) {
     if (r.type === 'service') return r.title ? r.title : C.serviceSummary(r);
@@ -315,8 +378,8 @@
     var vs = vehicleList();
     var opts = vs.map(function (x) {
       var odo = C.latestOdometer(state.doc.records, x);
-      return '<option value="' + esc(x.id) + '"' + (x.id === v.id ? ' selected' : '') + '>' +
-        esc(x.name) + ' · ' + C.group(odo, 0) + ' ' + C.distanceUnit(x) + '</option>';
+      var label = withLabel ? x.name + ' · ' + C.group(odo, 0) + ' ' + C.distanceUnit(x) : x.name;
+      return '<option value="' + esc(x.id) + '"' + (x.id === v.id ? ' selected' : '') + '>' + esc(label) + '</option>';
     }).join('');
     return (withLabel ? '<label for="' + idAttr + '">Vehicle</label>' : '') +
       '<div class="vehicle-select-wrap">' + icon('car') +
@@ -332,7 +395,7 @@
         ? '<b>On this phone</b> · syncs with your Mac over Wi-Fi. Nothing in the cloud.'
         : '<b>In this browser</b> · no account, no subscription.';
     el.innerHTML =
-      '<div class="brand"><div class="brand-mark">' + icon('dash') + '</div><div><div class="brand-name">Glovesky</div><div class="brand-sub">service book &amp; costs</div></div></div>' +
+      '<div class="brand">' + wordmark() + '</div>' +
       (v ? '<div class="vehicle-switch">' + vehicleSelectHtml(v, 'vehicleSelectDesktop', true) + '</div>' : '') +
       '<div class="sidebar-foot">' + foot + '</div>';
   }
@@ -340,11 +403,9 @@
   function renderMobileTop(v) {
     var el = $('mobileTop');
     if (!el) return;
-    var brand = '<div class="brand"><div class="brand-mark">' + icon('dash') + '</div><div><div class="brand-name">Glovesky</div></div></div>';
+    var brand = '<div class="brand">' + wordmark() + '</div>';
     if (!v) { el.innerHTML = brand; return; }
-    el.innerHTML = brand +
-      '<div class="vehicle-switch">' + vehicleSelectHtml(v, 'vehicleSelectMobile', false) + '</div>' +
-      '<button class="icon-btn' + (state.view === 'garage' ? ' active' : '') + '" data-act="nav" data-view="garage" aria-label="Garage"' + (state.view === 'garage' ? ' aria-current="page"' : '') + '>' + icon('car') + '</button>';
+    el.innerHTML = brand + '<div class="vehicle-switch">' + vehicleSelectHtml(v, 'vehicleSelectMobile', false) + '</div>';
   }
 
   function renderTabbar(v) {
@@ -352,30 +413,56 @@
     if (!el) return;
     if (!v) { el.innerHTML = ''; el.style.display = 'none'; return; }
     el.style.display = '';
-    var items = navList(v).filter(function (it) { return it.id !== 'garage'; });
-    el.innerHTML = items.map(function (it) {
-      var label = it.id === 'dash' ? 'Home' : it.id === 'reports' ? 'Reports' : it.label;
+    el.innerHTML = navList(v).map(function (it) {
+      var label = it.id === 'dash' ? 'Home' : it.label;
       return '<button class="tab-item' + (state.view === it.id ? ' active' : '') + '" data-act="nav" data-view="' + it.id + '"' + (state.view === it.id ? ' aria-current="page"' : '') + '>' +
         (it.badge ? '<span class="nav-count">' + it.badge + '</span>' : '') +
         icon(it.icon) + '<span>' + label + '</span></button>';
     }).join('');
   }
 
-  function viewSegHtml(v) {
-    if (!v) return '';
-    return '<div class="view-seg" role="group" aria-label="Sections">' + navList(v).map(function (it) {
-      return '<button class="view-seg-item' + (state.view === it.id ? ' active' : '') + '" data-act="nav" data-view="' + it.id + '"' + (state.view === it.id ? ' aria-current="page"' : '') + '>' + it.label + (it.badge ? '<span class="view-seg-count">' + it.badge + '</span>' : '') + '</button>';
-    }).join('') + '</div>';
+  var SECTION_ICON = {
+    dash: ['dashLine', 'dash'],
+    services: ['wrenchLine', 'wrench'],
+    costs: ['receiptLine', 'receipt'],
+    reminders: ['bellLine', 'bell'],
+    reports: ['chartLine', 'chart'],
+    garage: ['carLine', 'car']
+  };
+
+  function renderRail(v) {
+    var el = $('rail');
+    var app = $('app');
+    if (app) app.classList.toggle('has-rail', !!v);
+    if (!el) return;
+    if (!v) { el.innerHTML = ''; el.style.display = 'none'; return; }
+    el.style.display = '';
+    el.innerHTML = navList(v).map(function (it) {
+      var ic = SECTION_ICON[it.id] || SECTION_ICON.dash;
+      var on = state.view === it.id;
+      return '<button class="rail-item' + (on ? ' active' : '') + '" data-act="nav" data-view="' + it.id + '" aria-label="' + esc(it.label) + '" title="' + esc(it.label) + '"' + (on ? ' aria-current="page"' : '') + '>' +
+        icon(on ? ic[1] : ic[0]) +
+        (it.badge ? '<span class="rail-count">' + it.badge + '</span>' : '') + '</button>';
+    }).join('');
   }
 
-  function render() {
+  var lastViewKey = '';
+
+  function reducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function renderNow() {
     var v = currentVehicle();
     renderSidebar(v);
     renderMobileTop(v);
     renderTabbar(v);
+    renderRail(v);
     var main = $('main');
     if (!main) return;
     if (!v) {
+      lastViewKey = 'onboard';
+      syncNativeView('');
       main.innerHTML = renderOnboarding();
       return;
     }
@@ -388,9 +475,57 @@
     else if (view === 'garage') html = renderGarage(v);
     else html = renderDashboard(v);
     main.innerHTML = html;
-    var head = main.querySelector('.page-head');
-    if (head) head.insertAdjacentHTML('afterend', viewSegHtml(v));
+    var key = view + '|' + v.id;
+    if (key !== lastViewKey) {
+      lastViewKey = key;
+      try { window.scrollTo(0, 0); } catch (err) { /* ignore */ }
+    }
+    syncNativeView(view);
     updateSyncStatusDom();
+  }
+
+  function render() {
+    renderNow();
+  }
+
+  // Section and vehicle switches: View Transition when the platform has it,
+  // otherwise the CSS viewIn keyframe on .main.
+  function renderFluid() {
+    if (!document.startViewTransition || reducedMotion()) {
+      var main = $('main');
+      renderNow();
+      if (main && !reducedMotion()) {
+        main.classList.remove('view-enter');
+        void main.offsetWidth;
+        main.classList.add('view-enter');
+      }
+      return;
+    }
+    try {
+      var vt = document.startViewTransition(function () { renderNow(); });
+      if (vt && vt.finished && vt.finished.then) vt.finished.then(null, function () { /* transition skipped */ });
+    } catch (err) {
+      renderNow();
+    }
+  }
+
+  // Native Mac rail (see glass.rs) calls this; the page hides its HTML rail
+  // under html.native-glass and keeps the 84px content offset.
+  window.__gloveskyNative = {
+    nav: function (view) {
+      if (['dash', 'services', 'costs', 'reminders', 'reports', 'garage'].indexOf(view) < 0) return;
+      state.view = view;
+      renderFluid();
+    }
+  };
+
+  var lastNativeView = null;
+  function syncNativeView(view) {
+    if (lastNativeView === view) return;
+    lastNativeView = view;
+    if (!window.ipc || typeof window.ipc.postMessage !== 'function') return;
+    if (!document.documentElement.classList.contains('native-glass')) return;
+    window.ipc.postMessage(JSON.stringify({ action: 'view', view: view || '' }));
   }
 
   function addButton(type, label) {
@@ -415,6 +550,7 @@
       '<p class="onboard-lead">Log what gets done, get reminded before insurance, registration and service fall due, and see what the vehicle really costs — per day and per kilometre. No account, no ads, no subscription.</p>' +
       '<div class="onboard-actions">' +
         '<button class="btn btn-primary" data-act="add" data-type="vehicle">' + icon('plus') + 'Add your vehicle</button>' +
+        '<button class="btn btn-ghost" data-act="import-drivvo">' + icon('upload') + 'Import from Drivvo</button>' +
         '<button class="btn btn-ghost" data-act="import">' + icon('upload') + 'Import a backup</button>' +
       '</div>' +
       '<ul class="onboard-points">' +
@@ -578,7 +714,7 @@
   }
 
   function reminderCardHtml(rem, status, v, withDone) {
-    var look = kindLook(rem.kind);
+    var look = rem.kind === 'Service' ? { cls: 'petrol', icon: serviceIcon(rem) } : kindLook(rem.kind);
     var dueParts = [];
     if (rem.dueDate) dueParts.push(C.fmtDate(rem.dueDate));
     if (rem.dueOdometer) dueParts.push(C.group(Number(rem.dueOdometer), 0) + ' ' + C.distanceUnit(v));
@@ -795,7 +931,8 @@
     function compact(n) {
       if (n >= 1000000) return (n / 1000000).toFixed(n >= 10000000 ? 0 : 1) + 'M';
       if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k';
-      return String(Math.round(n));
+      if (n >= 10 || Math.abs(n - Math.round(n)) < 0.005) return String(Math.round(n));
+      return n.toFixed(n < 1 ? 2 : 1).replace(/0+$/, '').replace(/\.$/, '');
     }
     var grid = '';
     [1, 0.75, 0.5, 0.25, 0].forEach(function (f) {
@@ -901,7 +1038,7 @@
       '<div class="btn-row mt-12">' +
         '<button class="btn btn-ghost" data-act="export">' + icon('download') + '<span>Export backup</span></button>' +
         '<button class="btn btn-ghost" data-act="import">' + icon('upload') + '<span>Import backup</span></button>' +
-        '<button class="btn btn-ghost" data-act="import-drivvo">' + icon('upload') + '<span>Import Drivvo CSV</span></button>' +
+        '<button class="btn btn-ghost" data-act="import-drivvo">' + icon('upload') + '<span>Import from Drivvo</span></button>' +
       '</div>' +
     '</div></div>';
   }
@@ -1571,6 +1708,8 @@
     if (!rec || rec.type !== 'reminder') return;
     var v = currentVehicle();
     if (!v) return;
+    var prev = {};
+    Object.keys(rec).forEach(function (k) { prev[k] = rec[k]; });
     var cur = C.latestOdometer(state.doc.records, v);
     var upd = C.completedFields(rec, today(), cur);
     var next = {};
@@ -1578,11 +1717,26 @@
     Object.keys(upd).forEach(function (k) { next[k] = upd[k]; });
     putRecord(next);
     render();
-    if (upd.active === false) { toast('Reminder archived'); return; }
-    var parts = [];
-    if (upd.dueDate) parts.push(C.fmtDate(upd.dueDate));
-    if (upd.dueOdometer) parts.push('at ' + C.group(upd.dueOdometer, 0) + ' ' + C.distanceUnit(v));
-    toast(parts.length ? 'Done — next due ' + parts.join(' ') : 'Reminder updated');
+    var undone = false;
+    function undo() {
+      if (undone) return;
+      undone = true;
+      var back = {};
+      Object.keys(prev).forEach(function (k) { back[k] = prev[k]; });
+      putRecord(back);
+      render();
+      toast('Reminder restored');
+    }
+    var msg;
+    if (upd.active === false) {
+      msg = 'Reminder archived';
+    } else {
+      var parts = [];
+      if (upd.dueDate) parts.push(C.fmtDate(upd.dueDate));
+      if (upd.dueOdometer) parts.push('at ' + C.group(upd.dueOdometer, 0) + ' ' + C.distanceUnit(v));
+      msg = parts.length ? 'Done — next due ' + parts.join(' ') : 'Reminder updated';
+    }
+    toast(msg, { actionLabel: 'Undo', onAction: undo });
   }
 
   // ---------- backup ----------
@@ -1765,14 +1919,35 @@
 
   // ---------- toast ----------
 
-  function toast(msg) {
+  function toast(msg, opts) {
     var root = $('toastRoot');
     if (!root) return;
     var el = document.createElement('div');
     el.className = 'toast';
-    el.textContent = msg;
+    var text = document.createElement('span');
+    text.textContent = msg;
+    el.appendChild(text);
+    var timer = null;
+    function dismiss() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }
+    if (opts && opts.actionLabel && typeof opts.onAction === 'function') {
+      el.className += ' toast-action';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-btn';
+      btn.textContent = opts.actionLabel;
+      btn.addEventListener('click', function () {
+        dismiss();
+        opts.onAction();
+      });
+      el.appendChild(btn);
+      timer = setTimeout(dismiss, 6500);
+    } else {
+      timer = setTimeout(dismiss, 2800);
+    }
     root.appendChild(el);
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2800);
   }
 
   // ---------- event delegation ----------
@@ -1794,8 +1969,7 @@
       var view = el.getAttribute('data-view');
       if (view) {
         state.view = view;
-        render();
-        try { window.scrollTo(0, 0); } catch (err) { /* ignore */ }
+        renderFluid();
       }
       return;
     }
@@ -1842,8 +2016,7 @@
       state.prefs.selectedVehicleId = el.getAttribute('data-id');
       savePrefs();
       state.view = 'dash';
-      render();
-      try { window.scrollTo(0, 0); } catch (err2) { /* ignore */ }
+      renderFluid();
       toast('Switched vehicle');
       return;
     }
@@ -1896,8 +2069,7 @@
     if (what === 'vehicle') {
       state.prefs.selectedVehicleId = el.value;
       savePrefs();
-      render();
-      try { window.scrollTo(0, 0); } catch (err) { /* ignore */ }
+      renderFluid();
       return;
     }
     if (what === 'currency') {

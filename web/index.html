@@ -4,23 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#F3F0EA" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0F0D0B" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F4F4F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0D0D0F" media="(prefers-color-scheme: dark)">
   <title>Glovesky</title>
   <script>
     (function () {
       var mq = window.matchMedia('(prefers-color-scheme: dark)');
       function apply() { document.documentElement.setAttribute('data-appearance', mq.matches ? 'dark' : 'light'); }
       apply();
+      if (/[?&]glass=1\b/.test(window.location.search)) document.documentElement.classList.add('native-glass');
       if (mq.addEventListener) mq.addEventListener('change', apply);
       else if (mq.addListener) mq.addListener(apply);
     })();
   </script>
+  <link rel="preload" href="fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="app">
     <aside class="sidebar" id="sidebar" aria-label="Navigation"></aside>
+    <nav class="rail" id="rail" aria-label="Sections"></nav>
     <div class="main-wrap">
       <header class="mobile-top" id="mobileTop"></header>
       <main class="main" id="main"></main>

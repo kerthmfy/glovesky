@@ -25,6 +25,8 @@ mkdir -p "$APP/Contents/Resources/web"
 for f in index.html style.css core.js app.js; do
   cp "$ROOT/web/$f" "$APP/Contents/Resources/web/$f"
 done
+cp -R "$ROOT/web/fonts" "$APP/Contents/Resources/web/fonts"
+cp -R "$ROOT/web/licenses" "$APP/Contents/Resources/web/licenses"
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

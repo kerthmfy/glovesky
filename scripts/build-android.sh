@@ -44,6 +44,8 @@ echo "== staging web assets =="
 for f in index.html style.css core.js app.js; do
   cp "$ROOT/web/$f" "$BUILD/assets/web/$f"
 done
+cp -R "$ROOT/web/fonts" "$BUILD/assets/web/fonts"
+cp -R "$ROOT/web/licenses" "$BUILD/assets/web/licenses"
 
 echo "== compiling resources (aapt2) =="
 "$BT/aapt2" compile --dir "$ROOT/Sources/android/res" -o "$BUILD/res.zip"

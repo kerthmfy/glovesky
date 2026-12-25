@@ -6,6 +6,7 @@
 //   {action:"import", mode}            -> open panel, read the file, hand the
 //                                         text back with __gloveskyImport(mode, text)
 
+use crate::glass;
 use crate::notifications;
 use crate::server;
 use crate::store::Store;
@@ -24,6 +25,7 @@ enum UserEvent {
     Ipc(String),
     Reschedule,
     Reload,
+    NativeNav(usize),
 }
 
 pub fn run(store: Arc<Store>, web_dir: PathBuf, preferred_port: u16) -> Result<(), String> {
@@ -62,14 +64,28 @@ pub fn run(store: Arc<Store>, web_dir: PathBuf, preferred_port: u16) -> Result<(
     }
     window.set_focus();
 
+    let nav_proxy = proxy.clone();
+    glass::set_nav_handler(move |idx| {
+        let _ = nav_proxy.send_event(UserEvent::NativeNav(idx));
+    });
     let ipc_proxy = proxy.clone();
-    let webview = WebViewBuilder::new()
-        .with_url(format!("http://127.0.0.1:{port}/"))
+    let base_url = format!("http://127.0.0.1:{port}/");
+    let glass_ready = glass::available();
+    let mut builder = WebViewBuilder::new()
+        .with_url(if glass_ready { format!("{base_url}?glass=1") } else { base_url.clone() })
         .with_ipc_handler(move |request: wry::http::Request<String>| {
             let _ = ipc_proxy.send_event(UserEvent::Ipc(request.body().clone()));
-        })
+        });
+    if glass_ready {
+        builder = builder.with_transparent(true);
+    }
+    let webview = builder
         .build(&window)
         .map_err(|err| format!("webview: {err}"))?;
+    if glass_ready && !glass::install(&window) {
+        // Keep the opaque CSS ground if the native glass view could not be installed.
+        let _ = webview.load_url(&base_url);
+    }
 
     notifications::reschedule(store.records());
 
@@ -89,6 +105,14 @@ pub fn run(store: Arc<Store>, web_dir: PathBuf, preferred_port: u16) -> Result<(
                 let _ = webview.reload();
             }
             Event::UserEvent(UserEvent::Ipc(message)) => handle_ipc(&webview, &message),
+            Event::UserEvent(UserEvent::NativeNav(idx)) => {
+                if let Some(view) = glass::RAIL_IDS.get(idx) {
+                    let script = format!(
+                        "window.__gloveskyNative && window.__gloveskyNative.nav('{view}');"
+                    );
+                    let _ = webview.evaluate_script(&script);
+                }
+            }
             _ => {}
         }
     });
@@ -109,6 +133,11 @@ fn handle_ipc(webview: &wry::WebView, message: &str) {
                 .save_file()
             {
                 let _ = std::fs::write(path, json.as_bytes());
+            }
+        }
+        Some("view") => {
+            if let Some(view) = value.get("view").and_then(Value::as_str) {
+                glass::set_active_view(view);
             }
         }
         Some("import") => {

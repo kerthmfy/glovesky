@@ -34,9 +34,9 @@ A self-hosted replacement for Drivvo's paid tier: the Mac is the hub, the phone 
 
 ## Brand Commitments
 
-- Name: Glovesky; subtitle "service book & costs".
+- Name: Glovesky; wordmark GLVSKY (text-only, no tagline).
 - Voice: plain first-person English ("Your data stays here", "Nothing due in the next 30 days"); concise, never marketing.
-- Visual direction: liquid glass, modern, adaptive light/dark following the system; Bento Instrument layout (hero Service Line odometer route with folded stats, reminders checklist, ledger, cost peek; sections as a translucent segmented control under the title); Ink & Ember palette (ink chrome, jade income, amber cost/due soon, vermilion overdue + now-stop); phone bottom nav is a clear transparent glass capsule with a brighter glass active pill, no coloured fill.
+- Visual direction: quiet liquid glass, modern, adaptive light/dark following the system; text-only GLVSKY wordmark (custom capitals with the V drawn as an odometer needle); Bento Instrument layout (hero Service Line odometer route with folded stats, reminders checklist, ledger, cost peek; sections in a vertical glass icon rail on the left); Paper & Graphite palette (neutral paper/graphite grounds, ink chrome, jade income, amber cost/due soon, vermilion overdue + now-stop); phone bottom nav is a clear transparent glass capsule listing all six sections with a brighter glass active pill, no coloured fill.
 
 ## Evidence on Hand
 

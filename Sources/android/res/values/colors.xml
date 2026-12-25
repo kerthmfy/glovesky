@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="paper">#F3F0EA</color>
-    <color name="panel">#F3F0EA</color>
-    <color name="petrol">#1B1714</color>
-    <color name="signal">#E4491F</color>
+    <color name="paper">#F4F4F2</color>
+    <color name="panel">#F4F4F2</color>
+    <color name="petrol">#131316</color>
+    <color name="signal">#D2402F</color>
 </resources>
