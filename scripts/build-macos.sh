@@ -1,18 +1,23 @@
 #!/bin/bash
-# Build "Glovesky.app" with the Command Line Tools' swiftc (no Xcode needed).
+# Build "Glovesky.app" from the Rust Mac hub (Sources/macos) + the web UI.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="$ROOT/.build/macos"
+CARGO_TARGET="$ROOT/.build/cargo"
 APP="$ROOT/dist/Glovesky.app"
+
+export PATH="$HOME/.cargo/bin:$PATH"
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "cargo not found. Install the Rust toolchain first: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh" >&2
+  exit 1
+fi
 
 mkdir -p "$BUILD" "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-echo "== compiling Swift =="
-swiftc -O -swift-version 5 \
-  -framework AppKit -framework WebKit -framework Network -framework UserNotifications -framework UniformTypeIdentifiers \
-  "$ROOT"/Sources/macos/*.swift -o "$BUILD/Glovesky"
+echo "== building Rust (release) =="
+CARGO_TARGET_DIR="$CARGO_TARGET" cargo build --release --manifest-path "$ROOT/Sources/macos/Cargo.toml"
 
-cp "$BUILD/Glovesky" "$APP/Contents/MacOS/Glovesky"
+cp "$CARGO_TARGET/release/glovesky" "$APP/Contents/MacOS/Glovesky"
 chmod +x "$APP/Contents/MacOS/Glovesky"
 
 rm -rf "$APP/Contents/Resources/web"

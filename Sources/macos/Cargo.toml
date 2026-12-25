@@ -1,0 +1,24 @@
+[package]
+name = "glovesky"
+version = "1.0.0"
+edition = "2021"
+description = "Glovesky Mac hub: local store, LAN sync server and WKWebView window"
+
+[dependencies]
+tao = "0.38"
+wry = "0.58"
+muda = "0.22"
+tiny_http = "0.12"
+serde_json = "1.0"
+rfd = "0.18"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+libc = "0.2"
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSProcessInfo", "NSString", "NSCalendar", "NSDate", "NSError", "NSObject", "NSBundle", "NSHost"] }
+objc2-user-notifications = "0.3"
+block2 = "0.6"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

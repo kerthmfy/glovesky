@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("glovesky", MODE_PRIVATE);
 
         web = new WebView(this);
-        web.setBackgroundColor(0xFFECEEE9);
+        web.setBackgroundColor(getResources().getColor(R.color.paper));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);

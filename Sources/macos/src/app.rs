@@ -1,0 +1,196 @@
+// macOS window: tao event loop + wry WKWebView + muda menu bar.
+//
+// The web UI is served from the local Rust HTTP hub. Native bits the page
+// needs are wired through wry's IPC channel (`window.ipc.postMessage`):
+//   {action:"export", filename, json}  -> save panel, write the JSON backup
+//   {action:"import", mode}            -> open panel, read the file, hand the
+//                                         text back with __gloveskyImport(mode, text)
+
+use crate::notifications;
+use crate::server;
+use crate::store::Store;
+use muda::accelerator::{Accelerator, Code, Modifiers};
+use muda::{Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
+use serde_json::Value;
+use std::path::PathBuf;
+use std::sync::Arc;
+use tao::dpi::{LogicalSize, PhysicalPosition};
+use tao::event::{Event, WindowEvent};
+use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::window::WindowBuilder;
+use wry::WebViewBuilder;
+
+enum UserEvent {
+    Ipc(String),
+    Reschedule,
+    Reload,
+}
+
+pub fn run(store: Arc<Store>, web_dir: PathBuf, preferred_port: u16) -> Result<(), String> {
+    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    let proxy = event_loop.create_proxy();
+
+    let reschedule_proxy = proxy.clone();
+    let on_changed: server::ChangedHook = Arc::new(move || {
+        let _ = reschedule_proxy.send_event(UserEvent::Reschedule);
+    });
+    let port = server::start(preferred_port, store.clone(), web_dir, Some(on_changed))
+        .ok_or_else(|| format!("could not open a port near {preferred_port}"))?;
+
+    let menu = build_menu();
+    let _ = menu.init_for_nsapp();
+    let menu_proxy = proxy.clone();
+    MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
+        if event.id().0 == "reload" {
+            let _ = menu_proxy.send_event(UserEvent::Reload);
+        }
+    })));
+
+    let window = WindowBuilder::new()
+        .with_title("Glovesky")
+        .with_inner_size(LogicalSize::new(1180.0, 760.0))
+        .with_min_inner_size(LogicalSize::new(940.0, 620.0))
+        .build(&event_loop)
+        .map_err(|err| format!("window: {err}"))?;
+
+    if let Some(monitor) = event_loop.primary_monitor() {
+        let scale = monitor.scale_factor();
+        let size = monitor.size();
+        let x = ((size.width as f64 - 1180.0 * scale) / 2.0).max(0.0);
+        let y = ((size.height as f64 - 760.0 * scale) / 2.0).max(0.0);
+        window.set_outer_position(PhysicalPosition::new(x, y));
+    }
+    window.set_focus();
+
+    let ipc_proxy = proxy.clone();
+    let webview = WebViewBuilder::new()
+        .with_url(format!("http://127.0.0.1:{port}/"))
+        .with_ipc_handler(move |request: wry::http::Request<String>| {
+            let _ = ipc_proxy.send_event(UserEvent::Ipc(request.body().clone()));
+        })
+        .build(&window)
+        .map_err(|err| format!("webview: {err}"))?;
+
+    notifications::reschedule(store.records());
+
+    event_loop.run(move |event, _, control_flow| {
+        *control_flow = ControlFlow::Wait;
+        match event {
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => {
+                *control_flow = ControlFlow::Exit;
+            }
+            Event::UserEvent(UserEvent::Reschedule) => {
+                notifications::reschedule(store.records());
+            }
+            Event::UserEvent(UserEvent::Reload) => {
+                let _ = webview.reload();
+            }
+            Event::UserEvent(UserEvent::Ipc(message)) => handle_ipc(&webview, &message),
+            _ => {}
+        }
+    });
+}
+
+fn handle_ipc(webview: &wry::WebView, message: &str) {
+    let Ok(value) = serde_json::from_str::<Value>(message) else { return; };
+    match value.get("action").and_then(Value::as_str) {
+        Some("export") => {
+            let filename = value
+                .get("filename")
+                .and_then(Value::as_str)
+                .unwrap_or("glovesky-backup.json");
+            let json = value.get("json").and_then(Value::as_str).unwrap_or("{}");
+            if let Some(path) = rfd::FileDialog::new()
+                .add_filter("JSON", &["json"])
+                .set_file_name(filename)
+                .save_file()
+            {
+                let _ = std::fs::write(path, json.as_bytes());
+            }
+        }
+        Some("import") => {
+            let mode = value.get("mode").and_then(Value::as_str).unwrap_or("backup");
+            if let Some(path) = rfd::FileDialog::new()
+                .add_filter("Backup or Drivvo CSV", &["json", "csv", "txt"])
+                .pick_file()
+            {
+                if let Ok(text) = std::fs::read_to_string(&path) {
+                    let mode_arg = serde_json::to_string(mode).unwrap_or_else(|_| "\"backup\"".to_string());
+                    let text_arg = serde_json::to_string(&text).unwrap_or_else(|_| "\"\"".to_string());
+                    let script = format!(
+                        "window.__gloveskyImport && window.__gloveskyImport({mode_arg}, {text_arg});"
+                    );
+                    let _ = webview.evaluate_script(&script);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn build_menu() -> Menu {
+    let menu = Menu::new();
+
+    let app_menu = Submenu::with_items(
+        "Glovesky",
+        true,
+        &[
+            &PredefinedMenuItem::about(Some("About Glovesky"), None),
+            &PredefinedMenuItem::separator(),
+            &PredefinedMenuItem::hide(Some("Hide Glovesky")),
+            &PredefinedMenuItem::hide_others(Some("Hide Others")),
+            &PredefinedMenuItem::show_all(Some("Show All")),
+            &PredefinedMenuItem::separator(),
+            &PredefinedMenuItem::quit(Some("Quit Glovesky")),
+        ],
+    );
+    if let Ok(app_menu) = app_menu {
+        let _ = menu.append(&app_menu);
+    }
+
+    let edit_menu = Submenu::with_items(
+        "Edit",
+        true,
+        &[
+            &PredefinedMenuItem::undo(Some("Undo")),
+            &PredefinedMenuItem::redo(Some("Redo")),
+            &PredefinedMenuItem::separator(),
+            &PredefinedMenuItem::cut(Some("Cut")),
+            &PredefinedMenuItem::copy(Some("Copy")),
+            &PredefinedMenuItem::paste(Some("Paste")),
+            &PredefinedMenuItem::select_all(Some("Select All")),
+        ],
+    );
+    if let Ok(edit_menu) = edit_menu {
+        let _ = menu.append(&edit_menu);
+    }
+
+    let reload = MenuItem::with_id(
+        "reload",
+        "Reload",
+        true,
+        Some(Accelerator::new(Modifiers::META, Code::KeyR)),
+    );
+    let view_menu = Submenu::with_items("View", true, &[&reload]);
+    if let Ok(view_menu) = view_menu {
+        let _ = menu.append(&view_menu);
+    }
+
+    let window_menu = Submenu::with_items(
+        "Window",
+        true,
+        &[
+            &PredefinedMenuItem::minimize(Some("Minimize")),
+            &PredefinedMenuItem::fullscreen(Some("Zoom")),
+            &PredefinedMenuItem::close_window(Some("Close")),
+        ],
+    );
+    if let Ok(window_menu) = window_menu {
+        let _ = menu.append(&window_menu);
+    }
+
+    menu
+}

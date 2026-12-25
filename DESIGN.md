@@ -1,133 +1,117 @@
 ---
 name: Glovesky
-description: Subscription-free vehicle service book and cost tracker in the HTC Sense / Symbian Belle dark-glass idiom.
+description: Private vehicle service book and cost tracker in adaptive liquid glass — Ink & Ember, Bento Instrument, and the Service Line odometer route.
 colors:
-  obsidian-void: "#090b0c"
-  obsidian-glass: "#1b2024"
-  silver: "#f1f5f7"
-  silver-mute: "#b2bec6"
-  steel-mute: "#97a4ad"
-  hairline: "#2c343a"
-  htc-signal-green: "#9bd13f"
-  lime-glow: "#d3f58a"
-  moss-deep: "#5c9414"
-  green-ink: "#0f1c00"
-  petrol-ice: "#5ec2ec"
-  petrol-highlight: "#a6e3fa"
-  petrol-deep: "#1e7fa9"
-  copper-ember: "#ffa13c"
-  copper-highlight: "#ffc98b"
-  amber-signal: "#ffd05a"
-  brake-red: "#ff6a5c"
-  brake-red-deep: "#c9271a"
+  porcelain: "#F3F0EA"
+  smoked-ink: "#0F0D0B"
+  ink: "#1B1714"
+  ink-2: "#4D443B"
+  ink-3: "#73695E"
+  ink-dark: "#F5EFE6"
+  ink-2-dark: "#D0C5B7"
+  ink-3-dark: "#A59A8B"
+  glass-light: "#FFFFFF"
+  glass-dark: "#25201B"
+  jade: "#0C7657"
+  jade-fill: "#0F9D76"
+  jade-dark: "#4FD6A8"
+  amber-ink: "#8A5300"
+  amber-fill: "#D98A12"
+  amber-dark: "#FFC067"
+  vermilion-ink: "#B3341A"
+  vermilion-fill: "#E4491F"
+  vermilion-dark: "#FF8A6B"
 typography:
   display:
-    fontFamily: "Nokia Sans, NokiaPureText, Roboto, Helvetica Neue, Arial, Droid Sans, sans-serif"
-    fontSize: "40px"
-    fontWeight: 700
-    lineHeight: 1.06
-    letterSpacing: "-0.015em"
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Display, Segoe UI Variable Display, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
+    fontSize: "42px"
+    fontWeight: 780
+    lineHeight: 1.04
+    letterSpacing: "-0.035em"
   headline:
-    fontFamily: "Nokia Sans, NokiaPureText, Roboto, Helvetica Neue, Arial, Droid Sans, sans-serif"
-    fontSize: "27px"
-    fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: "-0.01em"
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Display, Segoe UI Variable Display, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
+    fontSize: "30px"
+    fontWeight: 760
+    lineHeight: 1.08
+    letterSpacing: "-0.028em"
   title:
-    fontFamily: "Nokia Sans, NokiaPureText, Roboto, Helvetica Neue, Arial, Droid Sans, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI Variable Text, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
     fontSize: "14.5px"
-    fontWeight: 700
+    fontWeight: 650
     lineHeight: 1.45
     letterSpacing: "-0.005em"
   body:
-    fontFamily: "Nokia Sans, NokiaPureText, Roboto, Helvetica Neue, Arial, Droid Sans, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI Variable Text, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
     fontSize: "15px"
     fontWeight: 400
-    lineHeight: 1.45
+    lineHeight: 1.5
   label:
-    fontFamily: "Nokia Sans, NokiaPureText, Roboto, Helvetica Neue, Arial, Droid Sans, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI Variable Text, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
     fontSize: "10.5px"
-    fontWeight: 700
-    letterSpacing: "0.07em"
-  odometer:
-    fontFamily: "Roboto Mono, Droid Sans Mono, SF Mono, Menlo, Consolas, monospace"
-    fontSize: "34px"
-    fontWeight: 800
+    fontWeight: 650
+    letterSpacing: "0.09em"
+  readout:
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Display, Segoe UI Variable Display, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
+    fontSize: "46px"
+    fontWeight: 780
     lineHeight: 1
+    letterSpacing: "-0.04em"
     fontFeature: "tabular-nums lining-nums"
 rounded:
-  xs: "8px"
-  input: "9px"
-  s: "10px"
-  s-plus: "12px"
-  base: "14px"
-  modal: "16px"
-  odometer: "18px"
+  sm: "14px"
+  md: "18px"
+  lg: "22px"
+  xl: "26px"
+  2xl: "30px"
   pill: "999px"
 spacing:
-  xxs: "4px"
-  xs: "8px"
-  sm: "12px"
-  md: "16px"
-  lg: "20px"
-  xl: "30px"
+  xs: "6px"
+  sm: "10px"
+  md: "14px"
+  lg: "18px"
+  xl: "22px"
+  2xl: "32px"
 components:
   button-primary:
-    backgroundColor: "{colors.htc-signal-green}"
-    textColor: "{colors.green-ink}"
-    rounded: "{rounded.s}"
-    height: "38px"
-    padding: "0 15px"
-  button-ghost:
-    backgroundColor: "{colors.obsidian-glass}"
-    textColor: "{colors.silver}"
-    rounded: "{rounded.s}"
-    height: "38px"
-    padding: "0 15px"
-  button-danger-solid:
-    backgroundColor: "{colors.brake-red-deep}"
-    textColor: "#ffffff"
-    rounded: "{rounded.s}"
-    height: "38px"
-    padding: "0 15px"
-  chip-active:
-    backgroundColor: "{colors.htc-signal-green}"
-    textColor: "{colors.green-ink}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.porcelain}"
     rounded: "{rounded.pill}"
-    height: "34px"
-    padding: "0 15px"
+    height: "40px"
+    padding: "0 18px"
+  button-ghost:
+    backgroundColor: "{colors.glass-light}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    height: "40px"
+    padding: "0 18px"
+  chip-active:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.porcelain}"
+    rounded: "{rounded.pill}"
+    height: "36px"
+    padding: "0 16px"
   nav-item-active:
-    backgroundColor: "{colors.htc-signal-green}"
-    textColor: "{colors.green-ink}"
-    rounded: "{rounded.s}"
-    height: "40px"
-    padding: "0 12px"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.porcelain}"
+    rounded: "{rounded.pill}"
+    height: "36px"
+    padding: "0 15px"
   input-field:
-    backgroundColor: "{colors.obsidian-void}"
-    textColor: "{colors.silver}"
-    rounded: "{rounded.input}"
-    height: "40px"
-    padding: "0 11px"
-  glass-card:
-    backgroundColor: "{colors.obsidian-glass}"
-    textColor: "{colors.silver}"
-    rounded: "{rounded.base}"
+    backgroundColor: "{colors.glass-light}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    height: "44px"
+    padding: "0 13px"
+  glass-panel:
+    backgroundColor: "{colors.porcelain}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
     padding: "18px 20px"
-  kpi-tile:
-    backgroundColor: "{colors.obsidian-glass}"
-    textColor: "{colors.silver}"
-    rounded: "{rounded.base}"
-    padding: "14px 15px 13px"
-  odometer-panel:
-    backgroundColor: "{colors.obsidian-void}"
-    textColor: "{colors.silver}"
-    rounded: "{rounded.odometer}"
+  service-line:
+    backgroundColor: "{colors.porcelain}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.xl}"
     padding: "22px 24px 18px"
-  reminder-card:
-    backgroundColor: "{colors.obsidian-glass}"
-    textColor: "{colors.silver}"
-    rounded: "{rounded.s-plus}"
-    padding: "12px 14px 12px 12px"
 ---
 
 # Design System: Glovesky
@@ -136,197 +120,178 @@ components:
 
 **Creative North Star: "The Pocket Service Book"**
 
-Glovesky is the glovebox logbook you can actually trust: private, always at hand, plain-spoken about what was done and what it cost. It is calm and honest — no account, no ads, no subscription — and the interface should read as a dependable record, not a toy. The user picked this quieter, paper-plain anchor over an era-literal retro trip, and it shows in the restraint: one clear page title, one primary action, numbers that tabulate cleanly, copy that says exactly what will happen.
+Glovesky is the glovebox logbook you can trust: private, plain-spoken about what was done and what it cost, calm under pressure. The material is **adaptive liquid glass** — Porcelain Daylight (warm white frosted glass over a dawn sky) by day, Smoked Ink (warm charcoal glass over ember-lit night) by night — swapped by system appearance from one token set.
 
-The material that carries the book is the pinned HTC Sense / Symbian Belle glass of 2010–2012 handsets. Every widget is a rounded black-glass tile with a steel-grey body gradient, a white top specular cap, a 1px black rim and a cast shadow; primary controls are HTC-green gel buttons that press down a pixel when held; the odometer is a flip-clock readout of silver digits on split black-glazed tiles. The logbook supplies the order and the honesty; the glass supplies the era and the touchability. Brand lives in exact details — green only where something is on, LED glow only where something is alerting, mono digits only where a machine speaks.
+The signature move is **the Service Line**: the odometer is a route. Past services are ink stations already passed, the current reading is the vermilion "now" stop, and odometer reminders are hollow amber next stops ahead on a dashed future segment. The dashboard is a **Bento Instrument**: an asymmetric grid with the Service Line hero spanning wide with the month stats folded inside it, a compact reminders checklist beside it, the recent record ledger below-left and a six-month cost peek below-right. No repeated KPI tile row, no per-section card stack.
 
-The app is always dark. Desktop is a two-panel instrument panel (232px sidebar + 1000px content column) for sitting down with the records and reports; phone (≤899px) is one column with a sticky top bar and a bottom tab bar for one-thumb logging at the fuel pump. Copy is plain first-person English ("Your data stays here", "Nothing due in the next 30 days"), never marketing.
+Navigation follows the same instrument logic: on desktop a floating glass top bar holds the brand, vehicle picker and storage note, and the sections live in a translucent segmented control directly under the page title; on phone a sticky glass top bar carries brand, vehicle and Garage, while the bottom navigation is a clear transparent glass capsule whose active item is a brighter glass pill with ink text and a small ink dot — never a coloured fill.
 
 **Key Characteristics:**
-- Dark glass panels with a specular cap, 1px black rim, inset bevel and cast shadow on every raised surface.
-- One luminous accent — HTC Signal Green — for primary actions, active states and positive values.
-- Semantic status families — Petrol Ice for services/distance/sync, Copper Ember for costs, Amber Signal for due soon, Brake Red for overdue/danger — always with matching glow.
-- Signature hardware moments: the flip-clock odometer, the green LCD pairing code, mono sync addresses.
-- Desktop sidebar shell with a fixed bottom tab bar, sticky top bar and bottom-sheet modals on phone.
-- One handset sans stack for all human text; mono with tabular numerals for machine readouts and money.
+- Ink chrome: primary buttons, active segments and active pills are ink (dark in daylight, porcelain in the dark), not a brand colour.
+- Ember data inks: jade for income/positive, amber for costs/due soon, vermilion for overdue and the route's now-stop, ink for services and structure.
+- The Service Line odometer route with clickable stations and a breathing now-stop.
+- Bento dashboard: hero Service Line + folded stats, reminders checklist, ledger, cost peek — no KPI tile row.
+- Adaptive liquid glass: translucent fill, 24px blur, top specular wash, light rim, inset highlight and offset shadow; solid fallback when blur is unsupported.
+- One system type voice with tabular lining numerals for every measurement.
 
 ## Colors
 
-The palette is obsidian glass and silver text, lit by one HTC-green signal plus four semantic LED families; every value is declared once as a CSS custom property in `web/style.css` `:root`.
+Ink chrome plus four data inks. Light values live in `:root` of `web/style.css`; `:root[data-appearance="dark"]` swaps them. No blue anywhere.
 
 ### Primary
-- **HTC Signal Green** (#9bd13f): the only "on" colour — primary buttons, active sidebar item, active tab, selected chip, segmented thumb, Done buttons, positive money and focus accents.
-- **Lime Glow** (#d3f58a): the highlight green — link buttons, focus-visible outline, select chevron, odometer unit, active tab label and LED.
-- **Moss Deep** (#5c9414): deep green gradient stop and secondary green for subtle positive text.
-- **Green Ink** (#0f1c00): dark ink that sits on top of green gel fills.
+- **Ink chrome** (#1B1714 day / #F5EFE6 night): the primary fill for buttons, active segment/section items, active chip, checkbox accent, selected vehicle tile and focus ring. Text on it is `--on-primary` (#FCFAF6 day / #1B1714 night).
+- **Ink soft** (rgba(27,23,20,.08) day / rgba(255,255,255,.10) night): tinted circles and subtle selected rows.
 
 ### Secondary
-- **Petrol Ice** (#5ec2ec): services, distance, the cost-per-unit KPI chip, service segments in charts and the sync address readout.
-- **Petrol Highlight** (#a6e3fa): lightened mono readouts such as sync addresses.
-- **Petrol Deep** (#1e7fa9): deep gradient stop for service bars and chart fills.
+- **Porcelain** (#F3F0EA) and **Smoked Ink** (#0F0D0B): the two grounds; each page background is a soft sky-wash gradient of those grounds with faint ember, amber and jade washes.
+- **Glass Light / Glass Dark** (#FFFFFF at 55% / rgb(37,32,27) at 50%): the frosted panel fill behind every glass surface.
 
 ### Tertiary
-- **Copper Ember** (#ffa13c): costs and "other" expenses — cost rows, the spent-this-month KPI chip, non-service chart segments, odometer warnings.
-- **Copper Highlight** (#ffc98b): due-soon countdown text and copper gloss highlights.
-- **Amber Signal** (#ffd05a): due-soon pills and amber count badges.
-- **Brake Red** (#ff6a5c): overdue and danger — negative values, overdue countdowns, balance totals, error text and borders.
-- **Brake Red Deep** (#c9271a): deep red gradient stop for solid destructive buttons and overdue alert badges.
+- **Jade** (#0C7657 ink / #0F9D76 fill / #4FD6A8 dark): income, positive balances, Done button, good pills, income chart series.
+- **Amber** (#8A5300 ink / #D98A12 fill / #FFC067 dark): costs and "other" series, due-soon countdowns and pills, the stats strip's spent value, due-reminder hollow rings and the cost icon chips.
+- **Vermilion** (#B3341A ink / #E4491F fill / #FF8A6B dark): overdue reminders and counts, negative values, cost totals, destructive actions, error text, the route's now-stop and its halo.
 
 ### Neutral
-- **Obsidian Void** (#090b0c): page canvas base, scrollbar track, field wells and the recessed odometer housing.
-- **Obsidian Glass** (#1b2024): the base colour of every widget panel behind its glass gradient.
-- **Silver** (#f1f5f7): primary text — headings, row titles, values.
-- **Silver Mute** (#b2bec6): secondary copy — page subtitles, descriptions, KPI feet.
-- **Steel Mute** (#97a4ad): tertiary copy — hints, uppercase labels, empty-state copy and chart labels.
-- **Hairline** (#2c343a): dividers, separators and muted dots between row meta parts.
+- **Ink / Ink 2 / Ink 3** (#1B1714, #4D443B, #73695E day; #F5EFE6, #D0C5B7, #A59A8B night): primary text, secondary copy, tertiary labels. All clear 4.5:1 on the glass fill in both appearances (measured: 16.8 / 9.0 / 5.1 day; 15.1 / 10.2 / 6.3 night).
+- **Hairline** (rgba(27,23,20,.12) day / rgba(255,255,255,.12) night): dividers, chart gridlines, stat separators and field edges.
 
-**The One Green Signal Rule.** HTC Signal Green is reserved for "on": the primary action on a page, the active navigation state, the chosen chip or segment, positive money and the Done action. It never fills a background or decorates a heading; its rarity is what makes active state legible.
+**The Ink Chrome Rule.** Chrome is monochrome: primary buttons, active tabs/segments/chips, focus and selected vehicles are ink-on-glass (flipping to porcelain in the dark). Colour is never used for chrome.
 
-**The Semantic Hue Rule.** A hue family means exactly one thing everywhere: Petrol Ice is services/distance/sync, Copper Ember is cost, Amber Signal is due soon, Brake Red is overdue/danger/negative. A colour never migrates to a meaning outside its family.
+**The Transit Ink Rule.** Each data ink means one thing everywhere: jade = income/positive, amber = cost/due soon/next stop, vermilion = overdue/danger/now stop. Structural data (service series, past rail, past stations) stays ink.
 
-**The Always-Dark Rule.** There is no light theme. The document sets `color-scheme: dark`, native date pickers and select menus stay dark, and every surface is obsidian glass with silver text.
+**The Adaptive Ground Rule.** Only two grounds exist — Porcelain Daylight and Smoked Ink — chosen by system appearance via `data-appearance`; no third theme and no raw hex outside the custom properties. When backdrop-filter is missing, panels fall back to the solid glass fill so contrast never depends on blur.
 
 ## Typography
 
-**Display Font:** Nokia Sans (falls back to NokiaPureText, Roboto, Helvetica Neue, Arial, Droid Sans, sans-serif) — the single `--font` stack for all human text.
-**Body Font:** the same stack; the interface never mixes in a second sans.
-**Label/Mono Font:** Roboto Mono (falls back to Droid Sans Mono, SF Mono, Menlo, Consolas, monospace) — the `--mono` stack for machine readouts only.
+**Display Font:** the system display stack (`-apple-system, SF Pro Display, Segoe UI Variable Display, Roboto, Helvetica Neue`) — headlines and the odometer readout.
+**Body Font:** the same humanist system sans at text weights (`SF Pro Text`, Segoe UI Variable Text, Roboto).
+**Label/Mono Font:** the monospace stack (`ui-monospace, SF Mono, Roboto Mono, Menlo, Consolas`) is used only for machine readouts — chart axis ticks, pairing code and sync addresses.
 
-**Character:** an early-2010s handset UI sans — compact, upright, faintly technical, legible at small sizes on glossy hardware. It carries no editorial pretension; weight and tracking do the hierarchy work.
+**Character:** modern platform typography, tightly tracked at display sizes and open at body sizes. Weight and scale, not a second typeface, carry hierarchy.
 
 ### Hierarchy
-- **Display** (700, 40px desktop / 32px phone, 1.06 line-height, -0.015em, letter-spacing): the onboarding hero headline only.
-- **Headline** (700, 27px desktop / 24px phone, 1.1 line-height, -0.01em): every page title (`h1`), with a soft green text-shadow on desktop.
-- **Title** (700, 14.5px, 1.45 line-height, -0.005em): row titles, reminder titles, menu items and vehicle names; card-head headings are uppercase 12px/800 with 0.09em tracking.
-- **Body** (400, 15px, 1.45 line-height): page subtitles and descriptions at 13.5–14px, modal copy at 14px, footnotes at 12.5–13px, never below 12px; long copy holds a 42–60ch measure.
-- **Label** (700–800, 10.5px, 0.07–0.14em tracking, uppercase): field labels, KPI labels, chart titles and eyebrows; 9.5–11px on phone; card headers 12px.
-- **Odometer** (800 mono, 34px desktop / 25px phone / 22px small phone, line-height 1, tabular lining numerals): flip-clock digits only.
+- **Display** (780, 42px desktop / 34–30px phone, 1.04, -0.035em): onboarding headline only.
+- **Headline** (760, 30px desktop / 26px phone, 1.08, -0.028em): page titles.
+- **Readout** (780, 46px desktop / 40–36px phone, 1, -0.04em, tabular): the odometer in the Service Line; report totals at 26px; folded stats at 20px (18px phone).
+- **Title** (650–680, 14.5px): row titles, reminder/checklist titles, card headings, panel titles.
+- **Body** (400–550, 15px, 1.5): subtitles 13.5–14px, footnotes/hints 12.5–13px, never below 12px.
+- **Label** (650–720, 10–11px, 0.08–0.10em, uppercase): stat labels, KPI-like eyebrows, card-foot keys, the odometer eyebrow; sentence-case form labels at 11–12px.
 
-**The Uppercase Micro-Label Rule.** Any text below 12.5px is an uppercase, 700–800 weight, 0.05–0.14em tracked label — never a sentence and never a lowercase hint.
+**The Single Voice Rule.** One humanist system sans carries the whole interface; the mono stack never sets prose.
 
-**The Machine Digits Rule.** Money, KPI values, chart axis labels, odometer figures, distances and counts use tabular lining numerals. Mono and wide tracking (0.01–0.18em) appear only on the odometer and LCD/address readouts.
-
-**The Two-Stack Rule.** One handset sans stack for everything a person reads; the mono stack is for machines — flip digits, pairing code, sync address, chart axis ticks. No third typeface.
+**The Tabular Measurement Rule.** Money, odometer readings, distances, counts and axis labels always set `font-variant-numeric: tabular-nums lining-nums`; tracking stops at -0.04em.
 
 ## Layout
 
-**Desktop (≥900px):** a fixed 232px sidebar (full viewport height) holds the brand block, the vehicle switcher, six nav items (Dashboard, Services, Costs, Reminders, Reports, Garage) and a footer note about where the data lives. Main content sits in a 1000px max-width column centred after the sidebar with 30px side/top padding and 60px bottom padding. The page head is one row: title and subtitle on the left, the primary Add button on the right. The KPI band is 4 columns; the garage is a 2-column pair of stacks (vehicles + display left, sync + backup right) with a 14px gap.
+**Desktop (≥900px):** a floating glass top bar (16px inset, 60px tall) holds the brand, the vehicle picker and the storage note. The main column is a 1180px max-width canvas with 24px side padding. A page head (title + subtitle + primary action) is followed by a translucent segmented control listing the six sections (Dashboard, Services, Costs, Reminders, Reports, Garage) with `aria-current` on the active one. Settings-style sections (Services, Costs, Reminders, Reports, Garage) keep their card layouts; the Dashboard is the **Bento Instrument**: `grid-template-columns: 1.95fr 1fr` with the Service Line hero + folded stats in the wide first cell, the Needs attention checklist in the narrow first-row cell, the Recent ledger in the wide second-row cell and the six-month cost peek in the narrow cell. Cards never stack as repeated KPI tiles.
 
-**Responsive changes:** At ≤1080px the KPI band drops to 2 columns. At ≤899px the sidebar disappears; a sticky top bar shows the brand mark, vehicle select and Garage icon button over a 2px green bottom edge; a fixed 54px bottom tab bar appears with five items (Home, Services, Costs, Reminders, Reports); main padding becomes 16px sides and 96px bottom; page actions go full width; modals dock as bottom sheets (full width, 18px top radius, max-height 92vh); the garage becomes one column. At ≤420px KPI values drop to 18px, odometer tiles shrink to 30×44px with 22px digits, the form grid becomes one column, and reminder actions wrap to their own row.
+**Responsive changes:** ≤1080px the folded stats wrap to a 2×2 grid. ≤899px the top bar hides; a sticky floating glass top bar (brand, vehicle select, Garage button) sits above the content; the section segmented control is hidden; the Bento collapses to one column in order (hero, checklist, ledger, cost peek); the bottom navigation appears as a clear transparent glass capsule (Home, Services, Costs, Reminders, Reports) with a brighter glass active pill, ink text and a 4px ink dot; modals become bottom sheets (28px top radius); garage becomes one column; form controls become 16px. ≤420px the readout drops to 36px, stats to 17px, the form grid becomes one column and reminder actions wrap.
 
-**Spacing rhythm:** 4 / 8 / 12 / 16 / 20 / 30px. Sections are 20px apart and the page head sits 20px above content; card padding 18px×20px (14px×16px on phone); rows 12px×16px; repeated cards are 12–14px apart; sidebar nav items 40px tall; buttons 38px (32px small); fields 40px; toasts offset 28px from the bottom (78px on phone to clear the tab bar).
+**Spacing rhythm:** 6 / 10 / 14 / 18 / 22 / 32px. Bento gap 14px; page head 12px above the section control, which sits 18px above content; card padding 18×20px (14×16px phone); rows 10×12px; buttons 40px (34px small); inputs 44px; tab items 54px; toasts 28px from the bottom (92px on phone to clear the capsule).
 
-**The 232/1000 Frame Rule.** Desktop keeps the 232px sidebar and the 1000px content column; no page stretches to the full monitor width. The sidebar is navigation, the page column is the book.
+**The Floating Bar Rule.** Navigation is always a floating glass pane, never an edge-to-edge bar: 16px inset top bar on desktop, 12px inset top bar and bottom capsule on phone. Content scrolls underneath.
 
-**The Thumb-Bottom Rule.** On phone, every section lives in the bottom tab bar (Garage stays in the top bar), the page's single primary action is a full-width gel button under the page title, and every dialog rises from the bottom as a sheet.
+**The Bento-First Rule.** The dashboard is one asymmetric bento canvas, never a stack of equal cards: hero wide, companion narrow, ledger wide, peek narrow. On phone it becomes a single ordered column.
 
 ## Elevation & Depth
 
-Depth is layered dark glass, not flat tonal layering. The page is Obsidian Void with a faint 135° carbon-weave line pattern and a green radial glow in the upper right; above it every widget (KPI tile, card, reminder, button, badge) is a raised glass slab: a 4-stop steel-grey vertical gradient capped by a white top-half specular highlight, a 1px solid black rim, an inset white top edge and a cast drop shadow. Glow is stateful: green on primary and active controls, copper/amber on due soon, red on overdue, blue on ok rails; neutral resting surfaces stay glow-free. Modals sit at the top layer over a dim obsidian backdrop (rgba(2, 5, 7, .74)) with a deep cast shadow; toasts float above everything. The odometer is the one recessed element: an inner-shadowed bezel with concentric black rings reads as a dashboard gauge set into the panel, with its digits raised as 8px tiles inside it.
+Depth is material. The page ground is a sky-wash gradient; every panel is a frosted translucent fill (`backdrop-filter: blur(24px) saturate(170%)`) with a radial top-left specular wash, a 1px light rim, a 1px inset top highlight and an offset shadow (tight 1–2px contact + long soft ambient). Modal backdrops blur the page 8px and dim it; dialogs and toasts sit above everything. The bottom tab capsule is deliberately lighter than the panels (clear glass) so it floats over content without competing with it. The Service Line is the only recessed gesture: a hairline base rail filled ink to "now", then a dashed future segment; stations are ringed in the surface colour so they read on both grounds. No zero-offset halos, no hard offset shadows.
 
 ### Shadow Vocabulary
-- **Widget drop (`--drop`)** (`0 2px 0 rgba(0, 0, 0, .55), 0 14px 26px -16px rgba(0, 0, 0, .95)`): under every glass widget, KPI tile and card.
-- **Glass bevel** (`inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .04)`): the top specular line and inner hairline on cards and KPI tiles.
-- **Gel button rest** (`inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(0, 0, 0, .5), 0 1px 2px rgba(0, 0, 0, .7)`): every glass button at rest; active swaps to an inset 2px/6px shadow and translates 1px down.
-- **Primary green halo** (`0 0 14px -4px rgba(155, 209, 63, .65)`): added to primary buttons, active nav/tab/chip/segments and the Done button.
-- **Odometer bezel** (`inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 1px rgba(255, 255, 255, .05), inset 0 -10px 18px rgba(0, 0, 0, .55), 0 0 0 2px #262d33, 0 0 0 3px #000, 0 2px 0 rgba(0, 0, 0, .6), 0 18px 30px -16px rgba(0, 0, 0, .95)`): the flip-clock gauge housing.
-- **Digit tile** (`inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -2px 4px rgba(0, 0, 0, .65), 0 2px 3px rgba(0, 0, 0, .7)`): each odometer digit.
-- **Modal lift** (`inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 1px rgba(255, 255, 255, .05), 0 30px 60px -18px #000, 0 8px 20px rgba(0, 0, 0, .7)`): modal sheets.
-- **Recessed well** (`inset 0 2px 4px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .1)`): inputs, selects, textareas, total lines and the segmented track.
-- **Status rail glow** (`inset 2px 0 10px -5px rgba(255, 106, 92, .85)` overdue, `rgba(255, 182, 61, .75)` soon, `rgba(79, 182, 226, .65)` ok): the 5px left rail on reminder cards.
+- **Glass panel day** (`inset 0 1px 0 rgba(255,255,255,.95), 0 1px 2px rgba(27,20,12,.05), 0 16px 38px -16px rgba(40,30,18,.28), 0 6px 14px -8px rgba(40,30,18,.12)`): cards, sidebar top bar, view-seg, panels.
+- **Glass panel night** (`inset 0 1px 0 rgba(255,255,255,.20), 0 22px 46px -18px rgba(0,0,0,.70), 0 8px 18px -10px rgba(0,0,0,.45)`): the same on Smoked Ink.
+- **Dialog** (`inset 0 1px 0 var(--glass-hi), 0 30px 70px -24px rgba(40,30,18,.42)` day / `rgba(0,0,0,.80)` night).
+- **Primary action** (`inset 0 1px 0 rgba(255,255,255,.32), 0 8px 20px -8px rgba(20,15,10,.55), 0 2px 6px rgba(20,15,10,.2)`): ink/porcelain primary buttons, active segments and section items.
+- **Station** (`0 0 0 3px var(--surface-solid), 0 2px 5px rgba(27,20,12,.25)`): rings every stop dot off the rail.
+- **Tab capsule** (`inset 0 1px 0 var(--glass-hi), var(--shadow)`): floats on a lighter fill (`--tabbar-fill`); active item adds `var(--tab-active)` and a softened shadow.
+- **Field** (`inset 0 1px 2px rgba(27,20,12,.05)`); focus adds `0 0 0 3px var(--primary-soft)` and ink border.
 
-**The Black Rim Rule.** Every raised or recessed surface is bounded by `border: 1px solid #000` (or rgba(0, 0, 0, .8)) and at least one inset white top highlight. No surface floats on a soft shadow alone, and no border is a light grey line.
+**The Blurred-Surface Rule.** Raised surfaces are glass: translucent fill + blur + light rim + inset highlight. Elevation comes from blur, opacity and shadow weight, never a dark 1px border or a hard offset.
 
-**The Glow-Means-State Rule.** Coloured box-shadow glow appears only on state: active and primary green controls, overdue/due-soon/ok reminder rails and pills, the LCD pairing code and the odometer unit. Neutral resting surfaces stay glow-free.
-
-**The 4-Stop Gel Rule.** Every interactive fill is layered: a white specular gradient covering the top half (0% to about 46%, hard-cut at about 52%) over a 4-stop vertical body gradient. Flat solid fills are not used for buttons, chips, tabs, active states or badges.
+**The State-Only Colour Rule.** Saturated inks appear only where they carry meaning or state. Chrome is ink; structure is ink; colour is data.
 
 ## Shapes
 
-The form language is rounded black glass: every container is a rectangle with corners from a tight radius scale, wrapped in a 1px black rim and a white top highlight. Radii never exceed 18px except where a shape is genuinely a pill: tiles and small controls 8px (`xs`), inputs and icon chips 9px (`input`), buttons, selects and the brand mark 10px (`s`), reminder cards 12px (`s-plus`), cards and KPI tiles 14px (`base`), modals 16px (`modal`), the odometer housing 18px (`odometer`), and pills, filter chips, count badges and progress tracks full 999px capsules. Inner elements nest one step tighter: digit tiles 8px inside the 18px bezel, empty-state icon chips 13px, row icon chips 10px at 34–36px and 11px at 40px.
+Controls are capsules (999px) and content containers are rounded panes: 14px for inputs, selects, rows and nav controls; 18px for reminder/checklist rows; 22px for cards and the top bar; 26px for the Service Line panel, modals and the phone tab capsule; 30px for the onboarding panel. Icon chips are circles (30–52px). Stats are bare cells separated by a 1px hairline, not mini cards. Chart bars are 6px-top-radius capsules resting 24px above their labels; tracks are 10px capsules. The only rules are 1px hairlines and dashed gridlines.
 
-Edges are etched, not drawn: dark 1px dividers (`#0a0c0e`, `#0b0e10`) paired with a 1px white inset highlight read as grooves cut into the glass. Reminder cards carry a 5px flat left rail in their status colour over the black rim. Chrome header bars (modal head, mobile top bar) use the same 4-stop steel gradient as buttons, finished with a 2px Moss-green bottom edge and a soft green glow. Charts use capsules and pills: bars are rounded 4px at the top and progress tracks are 999px capsules, always recessed.
+**The Nested-Corner Rule.** Inner elements take the next smaller radius (row 14–16 inside a 22–26 panel; capsule 999 inside anything); nothing repeats the parent's radius inside it.
 
-**The Rim-and-Inset Rule.** Depth is always carried by the 1px black rim plus the inset top highlight; corners stay within the radius scale and never nest at the same size as their parent.
-
-**The Pill-Is-Status-or-Filter Rule.** Only three things are fully round: status pills, filter chips and numeric count badges/tracks. Cards, buttons and inputs stay rectangular with their scale radius.
+**The Capsule-or-Pane Rule.** Interactive controls are capsules; content containers are panes (22–26px). Only pills, chips, icon chips, stats separators, bars and tracks are fully round.
 
 ## Components
 
 ### Buttons
-- **Shape:** 38px tall, 10px radius, 0 15px padding, 14px/700 label, 17px icon; small variant 32px tall, 8px radius, 13px label.
-- **Primary:** HTC Signal Green 4-stop gel (specular cap over #a8db4d → #86bf34 → #629c17 → #79b328), Green Ink label with a light text-shadow, dark-green border, inset white cap and a green outer halo. Used once per page head, in empty states and as the modal submit.
-- **Ghost / subtle:** slate-glass gels (#4c5660/#2f373e body for ghost, darker #3a434a/#262d33 for subtle) with Silver text for neutral actions (Export, Import, Cancel, Use vehicle).
-- **Danger:** dark oxblood glass (#563032/#35191c) with Brake Red text for the Delete trigger inside modals; solid danger (#f78c80 → #dc3527 → #bf2316) with white text for destructive confirmations and the error state.
-- **Hover / active / focus:** hover brightens with `filter: brightness(1.14)`; active presses down 1px and swaps to an inset shadow; focus-visible shows a 2px Lime Glow outline at 2px offset; transitions 0.1s.
+- **Shape:** 40px-tall capsules, 18px side padding, 14px/650 label, 17px icon; small 34px/13px.
+- **Primary:** ink fill under a white top gloss (`linear-gradient(180deg, rgba(255,255,255,.22), transparent 46%), var(--primary)`), `--on-primary` text, 1px light rim (dark mode flips to porcelain fill with dark ink text); hover brightens 5%, active scales to .98.
+- **Ghost / subtle / danger / solid:** neutral translucent glass, transparent outline, soft vermilion-tinted danger, solid vermilion confirm (white text).
+- **Icon buttons:** 38px circles, transparent, hover with a subtle ink wash; delete-hover fills vermilion.
 
-### Chips & Segmented Controls
-- **Filter chips:** 34px tall, 999px pills, slate-glass gel, 13.5px/700 label; the active chip is the HTC green gel with Green Ink text and a green halo (report period presets).
-- **Segmented control:** a recessed black 11px-radius track holding 32px buttons (13.5px/700); the active thumb is the green gel with halo; counts sit at 11.5px/800 (Costs / Income).
-- **State:** chips and segments expose `aria-pressed`; the active class toggles gel + glow.
+### Chips, Segmented & Section Controls
+- **Filter chips:** 36px capsules in glass fill; active chip is ink fill with `--on-primary` text.
+- **Costs/Income segmented control:** a `--well` capsule track with 34px pill buttons; active thumb ink with `--on-primary` text; counts inside.
+- **Section segmented control (desktop, under the page title):** a translucent glass capsule listing Dashboard, Services, Costs, Reminders, Reports, Garage (badge in vermilion); active item is ink fill with `--on-primary` text and `aria-current="page"`. Hidden on phone, where the bottom capsule takes over.
 
-### Cards & KPI Tiles
-- **Card:** Obsidian Glass 4-stop body (#39424a → #252c32 → #1a1f23 → #21272c) with white specular cap, black rim, glass bevel and `--drop`; radius 14px. Card head is a chrome strip (#434d55 → #2c343b → #22292f) with an uppercase 12px/800 0.09em heading and a Moss-green inner underline; content areas use 18px×20px padding.
-- **KPI tile:** the same glass slab, 14px×15px padding, containing a 28px gradient icon chip (9px radius, 16px icon), a 10.5px uppercase label, a 23px/800 tabular value (green glow on positive, red on negative) and a 12.5px foot that wraps rather than truncates. The band is 4-up desktop, 2-up ≤1080px.
-- **Empty state:** inside a card; 48px gradient icon chip (13px radius), 16px title, 13.5px copy at 42ch and a primary green CTA.
+### Cards, Bento Tiles & Folded Stats
+- **Cards:** glass panes, radius 22px, with a plain `card-head` (16px 20px padding, 14px/680 title, cobalt-free ink link on the right) — no header bars or underlines.
+- **Bento:** Dashboard grid (see Layout); hero = Service Line panel; `bento-due` = card with a compact checklist; `bento-recent` = card with the record ledger; `bento-peek` = card with a six-bar cost peek and a six-month total.
+- **Folded stats:** inside the Service Line panel below a hairline — four bare cells in a 4-up row (2×2 ≤1080px), each with a 10px uppercase ink-3 label, a 20px/760 tabular value (amber for Spent, jade for Income, ink otherwise) and an 11.5px ink-2 foot that wraps.
+- **Cost peek:** six small stacked bars (ink services, amber other costs) with 10px ink-3 month labels, an accessible aria-label, and a footer total; the card head links to Reports.
+- **Empty states:** centred inside a card with a 52px ink-soft circle icon, 16px title, 13.5px 44ch copy and an ink pill CTA.
 
 ### Inputs & Fields
-- **Style:** recessed dark well (#090c0e → #11161a) with inset shadow, 1px black rim, 9px radius, 40px height (textarea 74px minimum), 14.5px Silver text, Lime Glow caret and Steel-Mute placeholder. Labels are 10.5px/700 uppercase with 0.07em tracking in Steel Mute.
-- **Focus:** green border plus a 2px rgba(155, 209, 63, .32) ring and a 12px green glow.
-- **Select:** native appearance removed; custom Lime Glow SVG chevron at right 11px; dark option list. Date inputs inherit the well.
-- **Error / warning / hint:** error is a Brake Red border with a 2px red ring and a red 12.5px message; warning is a Copper border with an amber 12px message (odometer below the last reading); hint is Steel Mute 12px; readonly fields dim to a flat well.
-- **Phone:** controls and labels bump (inputs 16px, labels 11px) with `text-size-adjust: 100%` so Android WebView does not focus-zoom.
+- **Style:** 44px translucent wells (`--field-bg`) with a 1px `--field-line` rim, 14px radius, inset 1px shadow, 15px ink text and ink-3 placeholder; labels are 11px/650 ink-2.
+- **Focus:** ink-2 border and a 3px `--primary-soft` ring; errors add a vermilion border/soft ring and a red 12.5px message; warnings use amber border and message.
+- **Selects:** appearance removed, custom `--chevron` SVG at right 13px; options use `--menu-bg` and ink. Date inputs and pickers follow `color-scheme` from the active ground.
+- **Phone:** fonts become 16px so Android WebView does not focus-zoom.
+
+### Service Line (signature)
+- **Header:** 10.5px uppercase ink-3 "Current odometer" label; a 46px/780 tabular reading with 16px ink-2 unit; vehicle identity line right-aligned (wraps under the reading on phone).
+- **Rail:** 68px-tall track with a hairline base rail (3px, 26px from top), a solid ink-2 "past" segment up to the current station, and a dashed ink-3 future segment. Past service stations are ink-2 dots; due reminders are hollow amber rings (vermilion when overdue); the "now" stop is a 15px vermilion dot with a slowly breathing vermilion-soft halo (paused under reduced motion). The first upcoming stop carries a pill label clamped 12–88% with the reminder name and odometer.
+- **Stops are controls:** past service and due reminder stops are 30px buttons opening the matching edit modal; each carries an aria-label and title; the track has a group aria-label summarising the route. The "now" stop is aria-hidden.
+- **Foot:** ink-2 12.5px line with bold tabular values for "Tracked …", last-reading source and "Next <title> at <odometer> · <status>".
+
+### Reminders Checklist & Cards
+- **Checklist (Dashboard):** compact rows with a status dot (vermilion overdue, amber soon, ink-3 otherwise), a two-line text button (13.5px/640 title, 11.5px meta coloured by state) opening the reminder, and a 32px circular check button (Done) — no card per item, hairline between rows. Up to four overdue/soon items, else the next reminder, else the empty note.
+- **Reminder cards (Reminders view / archive):** glass panes with 18px radius, 38px tinted icon chip, 14.5px/640 title, ink-2 due line, status-coloured countdown, a jade-soft "Done" pill (icon-only ≤899px) and a status pill. Saved ones are flat inset rows inside cards (no nested glass).
+- **Pills:** 11px/650 sentence-case capsules — overdue vermilion-soft/vermilion-ink, soon amber-soft/amber-ink, ok neutral-soft/ink-2, good jade-soft/jade.
 
 ### Navigation
-- **Sidebar (desktop):** Obsidian-glass column 232px with a vertical steel gradient and subtle stripe texture; brand block with a 36px green-gel logo tile (10px radius), 15.5px/700 name and 12px Steel Mute subtitle. Nav items are 40px tall with 9px radius, 11px gap, 14px/600 Silver Mute text and a 20px line icon; hover adds a glass wash, black border and inset highlight; active is the HTC green gel with Green Ink text, green halo and an amber/red count badge pushed to the right. The vehicle switcher is a 42px glass select with car icon and green chevron. The footer is a 12px Steel Mute note under an etched divider.
-- **Mobile top bar (≤899px):** chrome 4-stop bar with a 2px Moss bottom edge; 31px green-gel logo, 14px brand name, 36px glass vehicle select (16px text) and a 34px Garage icon button that turns green gel when active.
-- **Bottom tab bar (≤899px):** fixed 54px items over a steel glass gradient; 21px icon above a 10px/800 0.05em uppercase label in Steel Mute; active is a Lime Glow icon and label with a soft green wash and a 3px green LED bar on top; the count badge is overdue red.
+- **Desktop top bar:** floating glass capsule (16px inset) with the 34px ink chrome brand tile (the gauge icon in `--on-primary`), 15px/700 name, 11.5px ink-3 subtitle, a 40px translucent vehicle select with chevron, and a right-aligned 11.5px ink-3 storage note ("On this Mac · …") hidden under 1180px.
+- **Section control:** translucent glass capsule under the page title (see Chips/Segmented).
+- **Phone top bar:** sticky 22px-radius glass capsule holding the 32px ink brand tile, compact name, 38px glass vehicle select (16px text) and a circular Garage button that fills ink when active.
+- **Phone tab capsule:** fixed 12px-inset capsule on `--tabbar-fill` (a clear glass, lighter than panels) with 18px blur, 54px items; 21px icon above a 10px/650 label in ink-2/ink-3. Active item: brighter glass pill (`--tab-active`), ink text and icon, plus a 4px ink dot under the label — no coloured fill. Overdue count is a vermilion capsule ringed in the surface colour.
 
-### Odometer (signature)
-- **Structure:** full-width recessed housing (18px radius, 22px×24px padding) with concentric black rings, a radial dark bevel and a top highlight arc; the top row carries the 10.5px uppercase "CURRENT ODOMETER" label and the vehicle identity line at 12.5px/700.
-- **Digits:** 46×62px split tiles, 8px radius, silver-grey gradient (#6b757d → #3c444b → #20262b → #161a1e) with a top specular cap, 2px horizontal split line, inset shadows and 34px/800 mono silver digits with a faint white glow; comma separators are 28px mono; the unit label is 14px/800 Lime Glow with green glow. Phone: 34×48px / 25px; ≤420px: 30×44px / 22px.
-- **Foot:** 13px Silver Mute line with tabular bold values for "Tracked …" and the reading's source.
-
-### Reminder Cards (signature)
-- **Structure:** glass slab with 12px radius and a 5px status rail on the left: Brake Red for overdue (red inset rail glow), Amber for due soon, Petrol Ice for ok, slate for done at 66% opacity. Inside: a 36px gradient icon chip, 14.5px/700 title, 12.5px Steel Mute due line, 12.5px/700 countdown with a 14px clock icon in the status colour; actions on the right hold a small green-gel "Done" button (check icon; icon-only ≤899px) and a status pill.
-- **Status pills:** 10px/800 uppercase 0.04em, 999px, white top gloss, black rim and inset highlight: overdue is a Brake Red gel with white text, soon an Amber gel with dark text, ok a slate-silver gel, good a green gel with dark text.
-
-### Modals, Toasts & Confirms
-- **Modal:** 16px-radius glass sheet, width min(580px, 100%) — narrow confirm 420px — max-height 88vh (92vh sheet on phone); chrome 4-stop head with a 2px Moss bottom line and soft green glow, 17px title, 34px close icon; body padding 14px×20px with a 13px gap; footer with ghost Cancel, primary submit and an optional dark danger Delete on the left. Backdrop rgba(2, 5, 7, .74) with a 0.14s fade; panel pops in 0.16s (sheet slides 0.2s). Focus is trapped and returned to the opener.
-- **Add menu:** narrow modal of five menu rows (Service, Cost, Income, Reminder, Vehicle) with 34px gradient icon chips, 14.5px titles and 12.5px descriptions.
-- **Confirm:** narrow alert dialog with body copy, ghost Cancel and solid danger confirm.
-- **Toast:** bottom-centre glass pill (12px radius), 13.5px Silver text, 0.18s rise, auto-dismiss 2.8s, 28px from the bottom (78px on phone).
+### Modals, Menus & Toasts
+- **Modal:** glass sheet at 26px radius (28px bottom sheet on phone), stronger glass fill, max-height 88vh (90vh phone), 19px/720 title, 38px circular close, body padding 22px with 14px gaps, footer with ghost Cancel and ink primary submit (dark vermilion Delete left). Backdrop dims with 8px blur; panel scales/pops in from 10px and 0.985; sheets slide up 26px. Focus is trapped and returned.
+- **Add menu:** narrow modal with 36px tinted icon chips, 14.5px titles and 12.5px descriptions.
+- **Toast:** floating glass capsule, 13.5px/600 ink text, enters with an 8px rise; 28px from bottom (92px phone).
 
 ### Charts & Breakdowns
-- **Month chart:** 12 columns in a contained card; dashed horizontal gridlines with 10px mono Steel Mute axis labels; cost bars stack service (Petrol Ice) and other-cost (Copper) segments under a glossy 90° highlight, income bars are HTC green; bars have 4px top radius, an inset white top line and a black outline, with a 2px Hairline stub for empty months; month labels render every other column.
-- **Category breakdown:** rows of 13.5px/700 name, a recessed 11px capsule track, a glossy Petrol or Copper fill (4px minimum) and a 13.5px/800 amount.
-- **Legend:** 10px rounded dots in the same gradients with 12px Silver Mute labels.
-
-### Pills, Badges & Counters
-- All share the glossy 999px capsule: amber count badges for neutral counts, Brake Red bold white for overdue alerts, status pills as above, and a "good" green pill for the vehicle in use. Counts and pills never use flat colour.
+- **Month chart (Reports):** 12 columns; dashed hairline gridlines at 10px mono ink-3 ticks; stacked capsule bars (ink services, amber other costs, jade income) with 6px rounded tops resting on the zero line; 24px label strip below with every other month labelled; empty months show a 3px hairline stub.
+- **Category breakdown:** 13.5px/620 names, 10px capsule tracks in `--well`, amber fills (top item full, others 50% opacity) and right-aligned tabular amounts.
+- **Legend:** 10px round dots in the same inks with 12px ink-2 labels.
 
 ### Onboarding
-- Centered 660px column: a 56×7px green-gel rule, a 40px/700 display headline ("The service book your car deserves."), a 17px Silver Mute lead at 50ch, a primary green CTA plus a ghost Import button (44px tall, 12px radius, 15px labels), and three feature points with 36px gradient icon chips, 14.5px bold titles and 13.5px copy separated by an etched divider.
+- Centred 700px glass panel (30px radius, 40×44 padding): a 132px route-rule motif (ink-3 → amber → vermilion line with end stations), a 42px/780 display headline, 17px ink-2 lead at 52ch, ink primary + glass ghost actions at 46px, and three feature points with 38px tinted icon chips separated by a hairline.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** draw every colour from the `:root` custom properties in `web/style.css` and name colours by the era-named tokens in this document.
-- **Do** give every raised surface the full glass recipe: 4-stop vertical body gradient, white top-half specular cap, 1px black rim, inset top highlight and `--drop`.
-- **Do** use the 4-stop gel recipe (specular cap over 4-stop body) for every button, chip, active nav/tab/segment and badge, and press interactive elements 1px down with an inset shadow on `:active`.
-- **Do** keep HTC Signal Green for primary, active and positive only, and keep coloured glow for state (active, primary, overdue, due soon, ok, LCD, odometer unit).
-- **Do** set all money, counts, axis labels and odometer digits in tabular lining numerals; keep the mono stack for machine readouts only.
-- **Do** use the radius scale (8/9/10/12/14/16/18/999px) and nest inner corners one step smaller than the parent.
-- **Do** keep the shell rules: 232px sidebar and 1000px column on desktop; ≤899px sticky top bar, bottom tab bar and bottom-sheet modals; 16px form controls on phone.
-- **Do** expose state with `aria-current="page"` on active nav/tab and `aria-pressed` on chips, segments and period filters, and trap and restore focus in dialogs.
+- **Do** keep chrome monochrome ink: primary buttons, active section items/tabs/chips/segments are ink fill with `--on-primary` text (flipping to porcelain in the dark).
+- **Do** keep the data inks strict: jade = income/positive, amber = cost/due soon/next stop, vermilion = overdue/danger/now stop; structure and services stay ink.
+- **Do** build every panel from the glass recipe: translucent fill + backdrop blur (24px/170%) + top specular wash + light rim + inset highlight + offset shadow; solid fill fallback without blur.
+- **Do** keep the Bento Instrument: hero Service Line with folded stats, checklist, ledger, cost peek — never a row of repeated KPI tiles.
+- **Do** put the sections in the translucent segmented control under the page title on desktop, and keep the phone bottom capsule transparent with a brighter glass active pill + ink dot (no coloured fill).
+- **Do** use tabular lining numerals for every measurement; keep tracking at or above -0.04em.
+- **Do** make Service Line stops real buttons with aria-labels/titles; clamp the next-stop label 12–88%; honour prefers-reduced-motion on the now-stop pulse.
+- **Do** keep body/placeholder contrast ≥4.5:1 in both appearances; mark active nav/tab with `aria-current="page"` and chips/segments with `aria-pressed`; trap and restore dialog focus.
 
 ### Don't:
-- **Don't** add a light theme, white cards or light-grey borders; the interface is always dark (`color-scheme: dark`).
-- **Don't** use flat solid fills for buttons, chips, active states or badges — the specular cap and 4-stop gel are the material.
-- **Don't** use HTC green as a decorative wash or highlight non-active, non-positive content with it.
-- **Don't** apply coloured glow to resting neutral surfaces; glow is reserved for state.
-- **Don't** introduce a third typeface, a serif or condensed display type; one handset sans stack plus one mono stack only.
-- **Don't** use colours outside the token set — the legacy Android XML palette (#ECEEE9 paper, #16414D petrol, #F2C230 signal) predates this world and should not seed new UI.
-- **Don't** truncate KPI feet (wrap them) or let the odometer number or vehicle selector wrap; only secondary identity lines may ellipsize.
-- **Don't** use native select chevrons, browser default focus rings, or text smaller than 12px for body copy.
-- **Don't** shrink touch targets below 32px (34px icon buttons, 38px buttons, 40px fields, 54px tab items).
+- **Don't** reintroduce cobalt/blue, the old HTC Sense / Symbian Belle material (black gloss pseudo-3D bars, gel gradients, flip-clock digit tiles, green glows) or the legacy Android XML palette (#ECEEE9 / #16414D / #F2C230).
+- **Don't** give the bottom tab bar a coloured active fill or an opaque bar; it is clear glass with a brighter glass pill.
+- **Don't** add a third theme or hard-code theme colours outside `:root` and `:root[data-appearance="dark"]`.
+- **Don't** use gradient text, zero-offset coloured halos, hard offset shadows, dark 1px card borders, or coloured left-border strips on cards/rows.
+- **Don't** truncate stat labels or feet on phone (labels wrap/ellipsis is for overlong names only; stats go 2×2 and feet wrap; row meta clamps to two lines on phone).
+- **Don't** nest glass cards: reminders inside the Dashboard card are flat inset rows/checklist items.
+- **Don't** use native select chevrons, browser default focus rings, or body copy below 12px.
+- **Don't** shrink touch targets below 32px (38px icon buttons, 40px buttons, 44px fields, 54px tab items).

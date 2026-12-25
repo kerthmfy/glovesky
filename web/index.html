@@ -3,9 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#2f3840">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F3F0EA" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F0D0B" media="(prefers-color-scheme: dark)">
   <title>Glovesky</title>
+  <script>
+    (function () {
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      function apply() { document.documentElement.setAttribute('data-appearance', mq.matches ? 'dark' : 'light'); }
+      apply();
+      if (mq.addEventListener) mq.addEventListener('change', apply);
+      else if (mq.addListener) mq.addListener(apply);
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>

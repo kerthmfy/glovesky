@@ -24,12 +24,14 @@ One codebase serves all three shells:
 |---|---|---|
 | Domain logic (`GloveskyCore`) | `web/core.js` | macOS, Android WebView, plain browser (localStorage fallback) and Node tests |
 | UI (views, forms, reports) | `web/app.js`, `web/style.css`, `web/index.html` | served by the Mac app or bundled in the Android app |
-| Mac hub (store + HTTP server) | `Sources/macos/*.swift` | AppKit window with `WKWebView`; also runs headless with `--server-only` |
+| Mac hub (store + HTTP server + window) | `Sources/macos/` (Rust crate) | `tao` + `wry` window hosting `WKWebView`, `tiny_http` sync hub, `serde_json` store, `objc2-user-notifications`; also runs headless with `--server-only` |
 | Android shell | `Sources/android/` | `WebView` + Java bridge (`loadState`/`saveState`/`sync`/`saveBackup`) |
+
+The Mac crate is split for reading: `src/store.rs` (JSON store + last-write-wins merge), `src/server.rs` (HTTP routes, static UI, sync API), `src/net.rs` (LAN IPv4 addresses), `src/notifications.rs` (reminder scheduling via UserNotifications), `src/app.rs` (window, menu bar, native save/open panels over wry IPC) and `src/main.rs` (CLI flags and env).
 
 Data lives in `~/Library/Application Support/Glovesky/data.json` on the Mac and in the app's private files directory on Android. If a `~/Library/Application Support/DrivvoPersonal/data.json` from before the rename exists, the Mac app keeps using that folder so no records are lost.
 
-The interface is a dark-glass panel in the spirit of HTC Sense / Symbian Belle (2010–2012): glossy rounded widgets, gel buttons with HTC-green highlights and a flip-clock odometer. On Android it renders in Roboto; on macOS it falls back to Helvetica Neue.
+The interface is a liquid-glass panel that follows the system appearance — Porcelain Daylight (warm frosted glass) by day and Smoked Ink (warm dark translucent glass) by night. The odometer is drawn as a route (the Service Line): past services are ink stations already passed, the now-stop is vermilion, and odometer reminders are hollow amber next stops. Chrome is monochrome ink (buttons and active states are ink, not a brand colour); data inks carry meaning: jade for income, amber for costs and due-soon items, vermilion for overdue and danger. The dashboard is a Bento Instrument — hero Service Line with the month stats folded in, a compact reminders checklist, the recent ledger and a six-month cost peek — with sections in a translucent segmented control under the page title on desktop and a clear transparent glass capsule on phone. macOS and modern Android WebView only (an iOS 6 client is deferred).
 
 ## Sync protocol
 
@@ -44,7 +46,7 @@ The pairing code is shown in the Mac app under Garage → Sync with Android, tog
 
 ## Build
 
-Requirements: macOS 13+, Command Line Tools (`swiftc`, `codesign`); for Android: JDK 17+ and the Android SDK command-line tools (`platforms;android-35`, `build-tools;35.0.0`) under `~/Library/Android/sdk`.
+Requirements: macOS 13+, Xcode Command Line Tools (`codesign`), and a Rust toolchain (`cargo`/`rustc` via [rustup](https://rustup.rs), usually in `~/.cargo/bin`); for Android: JDK 17+ and the Android SDK command-line tools (`platforms;android-35`, `build-tools;35.0.0`) under `~/Library/Android/sdk`.
 
 ```bash
 ./scripts/build-macos.sh     # -> dist/Glovesky.app
@@ -68,4 +70,4 @@ node scripts/test-sync.mjs               # sync protocol against a live headless
 
 - macOS app + Android app + LAN sync: working.
 - Deleting a vehicle cascades tombstones to its records on both devices.
-- **Deferred:** an iOS 6 (Objective-C) client for legacy iPhones. The sync protocol is plain HTTP + JSON and the domain logic is ES5, so a future client can speak to the same hub.
+- **Deferred (still planned):** an iOS 6 (Objective-C) client for legacy iPhones. The sync protocol is plain HTTP + JSON and the domain logic is ES5, so a future client can speak to the same hub.

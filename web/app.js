@@ -327,19 +327,13 @@
     var el = $('sidebar');
     if (!el) return;
     var foot = state.mode === 'server'
-      ? '<b>On this Mac</b><br>Your data stays here. Phones sync over the local network.'
+      ? '<b>On this Mac</b> · your data stays here; phones sync over the local network.'
       : state.mode === 'android'
-        ? '<b>On this phone</b><br>Syncs with your Mac over Wi-Fi. Nothing in the cloud.'
-        : '<b>In this browser</b><br>No account, no subscription.';
-    var nav = v ? navList(v).map(function (it) {
-      return '<button class="nav-item' + (state.view === it.id ? ' active' : '') + '" data-act="nav" data-view="' + it.id + '"' + (state.view === it.id ? ' aria-current="page"' : '') + '>' +
-        icon(it.icon) + '<span>' + it.label + '</span>' +
-        (it.badge ? '<span class="nav-count alert">' + it.badge + '</span>' : '') + '</button>';
-    }).join('') : '';
+        ? '<b>On this phone</b> · syncs with your Mac over Wi-Fi. Nothing in the cloud.'
+        : '<b>In this browser</b> · no account, no subscription.';
     el.innerHTML =
       '<div class="brand"><div class="brand-mark">' + icon('dash') + '</div><div><div class="brand-name">Glovesky</div><div class="brand-sub">service book &amp; costs</div></div></div>' +
       (v ? '<div class="vehicle-switch">' + vehicleSelectHtml(v, 'vehicleSelectDesktop', true) + '</div>' : '') +
-      '<nav class="nav" aria-label="Sections">' + nav + '</nav>' +
       '<div class="sidebar-foot">' + foot + '</div>';
   }
 
@@ -367,6 +361,13 @@
     }).join('');
   }
 
+  function viewSegHtml(v) {
+    if (!v) return '';
+    return '<div class="view-seg" role="group" aria-label="Sections">' + navList(v).map(function (it) {
+      return '<button class="view-seg-item' + (state.view === it.id ? ' active' : '') + '" data-act="nav" data-view="' + it.id + '"' + (state.view === it.id ? ' aria-current="page"' : '') + '>' + it.label + (it.badge ? '<span class="view-seg-count">' + it.badge + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+
   function render() {
     var v = currentVehicle();
     renderSidebar(v);
@@ -379,12 +380,16 @@
       return;
     }
     var view = state.view;
-    if (view === 'services') main.innerHTML = renderServices(v);
-    else if (view === 'costs') main.innerHTML = renderCosts(v);
-    else if (view === 'reminders') main.innerHTML = renderReminders(v);
-    else if (view === 'reports') main.innerHTML = renderReports(v);
-    else if (view === 'garage') main.innerHTML = renderGarage(v);
-    else main.innerHTML = renderDashboard(v);
+    var html;
+    if (view === 'services') html = renderServices(v);
+    else if (view === 'costs') html = renderCosts(v);
+    else if (view === 'reminders') html = renderReminders(v);
+    else if (view === 'reports') html = renderReports(v);
+    else if (view === 'garage') html = renderGarage(v);
+    else html = renderDashboard(v);
+    main.innerHTML = html;
+    var head = main.querySelector('.page-head');
+    if (head) head.insertAdjacentHTML('afterend', viewSegHtml(v));
     updateSyncStatusDom();
   }
 
@@ -431,24 +436,116 @@
     return 'From the initial reading';
   }
 
-  function odoPanelHtml(v, curOdo, tracked) {
+  function linePos(x, start, span) {
+    return 2 + Math.max(0, Math.min(1, (Number(x) - start) / span)) * 96;
+  }
+
+  // The Service Line: the odometer as a route — past services are stops already
+  // passed, odometer reminders are the next stops ahead of "now".
+  function serviceLineHtml(v, recs, curOdo, tracked, extraHtml) {
     var u = unitOf(v);
-    var digits = C.group(curOdo, 0).split('').map(function (ch) {
-      if (ch === ',' || ch === '-') return '<span class="odo-sep">' + ch + '</span>';
-      return '<span class="odo-digit">' + ch + '</span>';
+    var start = C.startingOdometer(recs, v);
+    var dues = C.activeReminders(recs, v.id).filter(function (r) { return Number(r.dueOdometer) > 0; }).slice().sort(function (a, b) {
+      return Number(a.dueOdometer) - Number(b.dueOdometer);
+    });
+    var end = curOdo;
+    dues.forEach(function (r) { if (Number(r.dueOdometer) > end) end = Number(r.dueOdometer); });
+    var span = Math.max(1, end - start);
+    function pos(x) { return linePos(x, start, span); }
+
+    var services = C.entriesOfType(recs, v.id, 'service').filter(function (r) { return Number(r.odometer) > 0; }).sort(function (a, b) {
+      return Number(a.odometer) - Number(b.odometer);
+    });
+    if (services.length > 24) services = services.slice(services.length - 24);
+
+    var stops = services.map(function (r) {
+      var label = entryTitle(r) + ' · ' + C.group(Number(r.odometer), 0) + ' ' + u;
+      return '<button class="stop stop-past" style="left:' + pos(r.odometer).toFixed(1) + '%" data-act="edit" data-type="service" data-id="' + esc(r.id) + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"></button>';
     }).join('');
-    return '<section class="odo-panel" aria-label="Current odometer ' + C.group(curOdo, 0) + ' ' + u + '">' +
-      '<div class="odo-top"><span class="odo-label">Current odometer</span><span class="odo-vehicle">' + esc(vehicleLine(v)) + '</span></div>' +
-      '<div class="odo-digits">' + digits + '<span class="odo-unit">' + u + '</span></div>' +
-      '<div class="odo-foot"><span>Tracked <b>' + C.group(tracked, 0) + ' ' + u + '</b></span><span>' + esc(odoSourceText(v, curOdo)) + '</span></div>' +
+
+    var firstDue = dues.length ? dues[0] : null;
+    var dueStops = dues.slice(0, 6).map(function (r) {
+      var st = C.reminderStatus(r, v, curOdo, today());
+      var label = (r.title || r.kind || 'Reminder') + ' · ' + C.group(Number(r.dueOdometer), 0) + ' ' + u;
+      return '<button class="stop stop-due' + (st.state === 'overdue' ? ' is-overdue' : '') + '" style="left:' + pos(r.dueOdometer).toFixed(1) + '%" data-act="edit" data-type="reminder" data-id="' + esc(r.id) + '" aria-label="' + esc(label + ' — ' + st.reasons.join(' · ')) + '" title="' + esc(label) + '"></button>';
+    }).join('');
+
+    var nextLabel = '';
+    if (firstDue) {
+      var labelPos = Math.min(88, Math.max(12, pos(firstDue.dueOdometer)));
+      nextLabel = '<span class="stop-label" style="left:' + labelPos.toFixed(1) + '%">' + esc(firstDue.title || firstDue.kind || 'Reminder') + ' · ' + C.group(Number(firstDue.dueOdometer), 0) + ' ' + u + '</span>';
+    }
+
+    var nowPos = pos(curOdo).toFixed(1);
+    var lastSvc = services.length ? services[services.length - 1] : null;
+    var lineSummary = 'Odometer route from ' + C.group(start, 0) + ' to ' + C.group(end, 0) + ' ' + u + '. Now ' + C.group(curOdo, 0) + ' ' + u + '.' +
+      (lastSvc ? ' Last service ' + entryTitle(lastSvc) + ' at ' + C.group(Number(lastSvc.odometer), 0) + ' ' + u + '.' : '') +
+      (firstDue ? ' Next due ' + (firstDue.title || firstDue.kind || 'Reminder') + ' at ' + C.group(Number(firstDue.dueOdometer), 0) + ' ' + u + '.' : '');
+
+    var nextDueHtml = '';
+    if (firstDue) {
+      var nst = C.reminderStatus(firstDue, v, curOdo, today());
+      nextDueHtml = '<span>Next <b>' + esc(firstDue.title || firstDue.kind || 'Reminder') + '</b> at ' + C.group(Number(firstDue.dueOdometer), 0) + ' ' + u + ' · ' + esc(nst.reasons.join(' · ')) + '</span>';
+    }
+
+    return '<section class="line-panel" aria-label="Current odometer ' + C.group(curOdo, 0) + ' ' + u + '">' +
+      '<div class="line-top">' +
+        '<div><div class="line-label">Current odometer</div>' +
+        '<div class="line-value"><span class="num">' + C.group(curOdo, 0) + '</span><span class="line-unit">' + u + '</span></div></div>' +
+        '<div class="line-vehicle">' + esc(vehicleLine(v)) + '</div>' +
+      '</div>' +
+      '<div class="line-track" role="group" aria-label="' + esc(lineSummary) + '">' +
+        '<span class="line-base"></span>' +
+        '<span class="line-past" style="width:' + nowPos + '%"></span>' +
+        '<span class="line-future" style="left:' + nowPos + '%"></span>' +
+        stops + dueStops + nextLabel +
+        '<span class="stop stop-now" style="left:' + nowPos + '%" aria-hidden="true"></span>' +
+      '</div>' +
+      '<div class="line-foot"><span>Tracked <b>' + C.group(tracked, 0) + ' ' + u + '</b></span><span>' + esc(odoSourceText(v, curOdo)) + '</span>' + nextDueHtml + '</div>' +
+      (extraHtml || '') +
     '</section>';
   }
 
-  function kpiTile(chipCls, iconName, label, value, foot, valueCls) {
-    return '<div class="kpi">' +
-      '<div class="kpi-head"><span class="kpi-chip ' + chipCls + '">' + icon(iconName) + '</span><span class="kpi-label">' + esc(label) + '</span></div>' +
-      '<div class="kpi-value ' + (valueCls || '') + '">' + value + '</div>' +
-      '<div class="kpi-foot">' + esc(foot) + '</div>' +
+  function statCellHtml(label, value, foot, cls) {
+    return '<div class="stat"><div class="stat-label">' + esc(label) + '</div><div class="stat-value' + (cls ? ' ' + cls : '') + '">' + value + '</div><div class="stat-foot">' + esc(foot) + '</div></div>';
+  }
+
+  function checkItemHtml(rem, status, v) {
+    var due = [];
+    if (rem.dueDate) due.push(C.fmtDate(rem.dueDate));
+    if (rem.dueOdometer) due.push(C.group(Number(rem.dueOdometer), 0) + ' ' + C.distanceUnit(v));
+    var meta = (due.length ? due.join(' · ') + ' · ' : '') + status.reasons.join(' · ');
+    var cls = status.state === 'overdue' ? ' overdue' : status.state === 'soon' ? ' soon' : '';
+    return '<div class="check-item s-' + status.state + '">' +
+      '<span class="check-dot"></span>' +
+      '<button class="check-main" data-act="edit" data-type="reminder" data-id="' + esc(rem.id) + '">' +
+        '<span class="check-title">' + esc(rem.title || rem.kind || 'Reminder') + '</span>' +
+        '<span class="check-meta' + cls + '">' + esc(meta) + '</span>' +
+      '</button>' +
+      (rem.active !== false ? '<button class="check-btn" data-act="done" data-id="' + esc(rem.id) + '" aria-label="Mark done" title="Mark done">' + icon('check') + '</button>' : '') +
+    '</div>';
+  }
+
+  function chartPeekHtml(v, recs, t) {
+    var months = C.monthTotals(recs, v.id, 6, t);
+    var max = 1, total = 0;
+    months.forEach(function (m) { if (m.cost > max) max = m.cost; total += m.cost; });
+    var cols = months.map(function (m) {
+      var h = m.cost > 0 ? Math.max(6, Math.round(m.cost / max * 100)) : 0;
+      var segs = '';
+      if (m.cost > 0) {
+        if (m.services > 0) segs += '<i class="peek-s" style="flex-grow:' + m.services + '"></i>';
+        if (m.expenses > 0) segs += '<i class="peek-e" style="flex-grow:' + m.expenses + '"></i>';
+        if (!segs) segs = '<i class="peek-s" style="flex-grow:1"></i>';
+      }
+      return '<div class="peek-col" title="' + esc(m.label + ' ' + m.year + ' — ' + money(m.cost)) + '">' +
+        '<span class="peek-plot">' + (h ? '<span class="peek-bar" style="height:' + h + '%">' + segs + '</span>' : '<span class="peek-bar zero"></span>') + '</span>' +
+        '<span class="peek-label">' + esc(m.label) + '</span></div>';
+    }).join('');
+    return '<div class="card bento-card bento-peek">' +
+      '<div class="card-head"><h2>Cost, 6 months</h2><span class="spacer"></span><button class="link-btn" data-act="nav" data-view="reports">Reports</button></div>' +
+      '<div class="peek-body"><div class="peek-cols" role="img" aria-label="Monthly cost for the last six months">' + cols + '</div>' +
+      '<p class="peek-foot">Six-month total <b>' + money(total) + '</b></p></div>' +
     '</div>';
   }
 
@@ -519,23 +616,21 @@
     var allTot = C.totals(recs, v.id);
     var costPer = tracked > 0 ? allTot.cost / tracked : null;
 
-    var kpis = '<section class="kpis">' +
-      kpiTile('copper', 'receipt', 'Spent this month', money(mTot.cost), 'Services ' + money(mTot.services) + ' · Other ' + money(mTot.expenses)) +
-      kpiTile('good', 'coins', 'Income this month', money(mTot.income), 'Balance ' + money(mTot.balance), mTot.balance < 0 ? 'negative' : '') +
-      kpiTile('petrol', 'dash', 'Cost per ' + u, costPer == null ? '—' : money(costPer), 'All time · ' + C.group(tracked, 0) + ' ' + u + ' tracked') +
-      kpiTile('slate', 'car', 'Distance tracked', C.group(tracked, 0) + ' ' + u, 'Since ' + C.group(startOdo, 0) + ' ' + u) +
-    '</section>';
+    var stats = '<div class="line-stats">' +
+      statCellHtml('Spent this month', money(mTot.cost), 'Services ' + money(mTot.services) + ' · Other ' + money(mTot.expenses), 'cost') +
+      statCellHtml('Income this month', money(mTot.income), 'Balance ' + money(mTot.balance), 'income') +
+      statCellHtml('Cost per ' + u, costPer == null ? '—' : money(costPer), 'All time · ' + C.group(tracked, 0) + ' ' + u + ' tracked', '') +
+      statCellHtml('Distance tracked', C.group(tracked, 0) + ' ' + u, 'Since ' + C.group(startOdo, 0) + ' ' + u, '') +
+    '</div>';
 
     var sorted = C.sortReminders(recs, v, t);
-    var attn = sorted.filter(function (x) { return x.status.state === 'overdue' || x.status.state === 'soon'; }).slice(0, 3);
-    var attnHtml;
-    if (attn.length) {
-      attnHtml = '<div class="rem-list">' + attn.map(function (x) { return reminderCardHtml(x.reminder, x.status, v, true); }).join('') + '</div>';
-    } else if (sorted.length) {
-      var nx = sorted[0];
-      attnHtml = '<div class="card-pad"><p class="footnote">Nothing due in the next 30 days or 500 ' + u + '. Next up: <b>' + esc(nx.reminder.title || nx.reminder.kind || 'Reminder') + '</b> — ' + esc(nx.status.reasons.join(' · ')) + '.</p></div>';
+    var due = sorted.filter(function (x) { return x.status.state === 'overdue' || x.status.state === 'soon'; }).slice(0, 4);
+    var dueList = due.length ? due : sorted.slice(0, 1);
+    var dueHtml;
+    if (dueList.length) {
+      dueHtml = '<div class="check-list">' + dueList.map(function (x) { return checkItemHtml(x.reminder, x.status, v); }).join('') + '</div>';
     } else {
-      attnHtml = '<div class="card-pad"><p class="footnote">No reminders yet. Set one for your next oil change or insurance renewal — by date, by odometer, or both. <button class="link-btn" data-act="add" data-type="reminder">Add a reminder</button></p></div>';
+      dueHtml = '<div class="card-pad"><p class="footnote">No reminders yet. Set one for your next oil change or insurance renewal — by date, by odometer, or both. <button class="link-btn" data-act="add" data-type="reminder">Add a reminder</button></p></div>';
     }
 
     var recent = C.timeline(recs, v.id).slice(0, 5);
@@ -545,10 +640,12 @@
 
     return '<div class="page-head"><div><h1>Dashboard</h1><p class="page-sub">The month at a glance, and what needs attention.</p></div>' +
       '<div class="page-actions"><button class="btn btn-primary" data-act="add-menu">' + icon('plus') + '<span>Add</span></button></div></div>' +
-      odoPanelHtml(v, curOdo, tracked) +
-      kpis +
-      '<div class="section"><div class="card"><div class="card-head"><h2>Needs attention</h2><span class="spacer"></span><button class="link-btn" data-act="nav" data-view="reminders">All reminders</button></div>' + attnHtml + '</div></div>' +
-      '<div class="section"><div class="card"><div class="card-head"><h2>Recent</h2><span class="spacer"></span><button class="link-btn" data-act="nav" data-view="services">All services</button></div>' + recentHtml + '</div></div>';
+      '<div class="bento">' +
+        serviceLineHtml(v, recs, curOdo, tracked, stats) +
+        '<div class="card bento-card bento-due"><div class="card-head"><h2>Needs attention</h2><span class="spacer"></span><button class="link-btn" data-act="nav" data-view="reminders">All reminders</button></div>' + dueHtml + '</div>' +
+        '<div class="card bento-card bento-recent"><div class="card-head"><h2>Recent</h2><span class="spacer"></span><button class="link-btn" data-act="nav" data-view="services">All services</button></div>' + recentHtml + '</div>' +
+        chartPeekHtml(v, recs, t) +
+      '</div>';
   }
 
   // ---------- services ----------
@@ -1501,6 +1598,11 @@
       } catch (e) { toast('Could not save the backup.'); }
       return;
     }
+    if (window.ipc && typeof window.ipc.postMessage === 'function') {
+      window.ipc.postMessage(JSON.stringify({ action: 'export', filename: filename, json: json }));
+      toast('Choose where to save the backup');
+      return;
+    }
     if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native) {
       window.webkit.messageHandlers.native.postMessage({ action: 'export', filename: filename, json: json });
       toast('Choose where to save the backup');
@@ -1546,6 +1648,42 @@
     persist();
     render();
     toast(drivvoSummary(res.counts));
+  }
+
+  function applyBackupText(text) {
+    var parsed = null;
+    try { parsed = JSON.parse(String(text)); } catch (err) { parsed = null; }
+    var incoming = null;
+    if (Array.isArray(parsed)) incoming = parsed;
+    else if (parsed && Array.isArray(parsed.records)) incoming = parsed.records;
+    if (!incoming) { toast('That file is not a Glovesky backup.'); return; }
+    var clean = incoming.filter(function (r) { return r && typeof r === 'object' && typeof r.id === 'string' && r.id; });
+    if (!clean.length) { toast('No records found in that backup.'); return; }
+    state.doc.records = C.mergeRecords(state.doc.records, clean);
+    persist();
+    render();
+    toast('Imported ' + plural(clean.length, 'record'));
+  }
+
+  function applyImportText(text, mode) {
+    text = String(text == null ? '' : text);
+    var trimmed = text.replace(/^\uFEFF/, '').trim();
+    var looksJson = trimmed.charAt(0) === '{' || trimmed.charAt(0) === '[';
+    if (mode === 'drivvo' || !looksJson) { applyDrivvoCsv(text); return; }
+    applyBackupText(text);
+  }
+
+  // The Mac shell hands files back after its native open panel.
+  window.__gloveskyImport = applyImportText;
+
+  function pickImport(mode) {
+    importMode = mode;
+    if (window.ipc && typeof window.ipc.postMessage === 'function') {
+      window.ipc.postMessage(JSON.stringify({ action: 'import', mode: mode }));
+      return;
+    }
+    var fi = $('importFile');
+    if (fi) fi.click();
   }
 
   // ---------- android sync ----------
@@ -1712,16 +1850,12 @@
     if (act === 'export') { e.preventDefault(); exportBackup(); return; }
     if (act === 'import') {
       e.preventDefault();
-      importMode = 'backup';
-      var fi = $('importFile');
-      if (fi) fi.click();
+      pickImport('backup');
       return;
     }
     if (act === 'import-drivvo') {
       e.preventDefault();
-      importMode = 'drivvo';
-      var fd = $('importFile');
-      if (fd) fd.click();
+      pickImport('drivvo');
       return;
     }
     if (act === 'add-item') {
@@ -1802,22 +1936,7 @@
       if (!file) return;
       var reader = new FileReader();
       reader.onload = function () {
-        var text = String(reader.result);
-        var trimmed = text.replace(/^\uFEFF/, '').trim();
-        var looksJson = trimmed.charAt(0) === '{' || trimmed.charAt(0) === '[';
-        if (importMode === 'drivvo' || !looksJson) { applyDrivvoCsv(text); return; }
-        var parsed = null;
-        try { parsed = JSON.parse(String(reader.result)); } catch (err) { parsed = null; }
-        var incoming = null;
-        if (Array.isArray(parsed)) incoming = parsed;
-        else if (parsed && Array.isArray(parsed.records)) incoming = parsed.records;
-        if (!incoming) { toast('That file is not a Glovesky backup.'); return; }
-        var clean = incoming.filter(function (r) { return r && typeof r === 'object' && typeof r.id === 'string' && r.id; });
-        if (!clean.length) { toast('No records found in that backup.'); return; }
-        state.doc.records = C.mergeRecords(state.doc.records, clean);
-        persist();
-        render();
-        toast('Imported ' + plural(clean.length, 'record'));
+        applyImportText(reader.result, importMode);
       };
       reader.onerror = function () { toast('Could not read that file.'); };
       reader.readAsText(file);

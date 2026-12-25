@@ -1,9 +1,13 @@
 # build output
 .build/
 dist/
+Sources/macos/target/
 *.dSYM/
 .DS_Store
 
 # local tool state
 .agents/
 .impeccable/
+
+# local notes (kept out of the repo)
+*-LESSON.md
