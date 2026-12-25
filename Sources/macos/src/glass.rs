@@ -14,8 +14,8 @@ use objc2::runtime::{AnyClass, Bool};
 use objc2::{define_class, msg_send, sel, AnyThread};
 use objc2_app_kit::{
     NSAutoresizingMaskOptions, NSButton, NSButtonType, NSCellImagePosition, NSColor,
-    NSControlStateValueOff, NSControlStateValueOn, NSGlassEffectView, NSGlassEffectViewStyle,
-    NSImage, NSView, NSWindow,
+    NSControlStateValueOff, NSControlStateValueOn, NSFontWeightMedium, NSGlassEffectView,
+    NSGlassEffectViewStyle, NSImage, NSImageView, NSImageSymbolConfiguration, NSView, NSWindow,
 };
 use objc2_foundation::{MainThreadMarker, NSObject, NSPoint, NSRect, NSSize, NSString};
 use tao::platform::macos::WindowExtMacOS;
@@ -38,6 +38,7 @@ thread_local! {
     static RAIL_TARGET: RefCell<Option<Retained<RailTarget>>> = const { RefCell::new(None) };
     static RAIL_VIEW: RefCell<Option<Retained<NSGlassEffectView>>> = const { RefCell::new(None) };
     static RAIL_BUTTONS: RefCell<Vec<Retained<NSButton>>> = const { RefCell::new(Vec::new()) };
+    static RAIL_HIGHLIGHT: RefCell<Option<Retained<NSImageView>>> = const { RefCell::new(None) };
 }
 
 define_class!(
@@ -129,6 +130,14 @@ fn install_rail(mtm: MainThreadMarker, host: &NSView, host_height: f64) -> bool 
     let container = NSView::new(mtm);
     container.setFrame(NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(W, H)));
 
+    let highlight = NSImageView::new(mtm);
+    if let Some(circle) = symbol("circle.fill", 44.0) {
+        highlight.setImage(Some(&circle));
+    }
+    highlight.setContentTintColor(Some(&NSColor::labelColor()));
+    highlight.setHidden(true);
+    container.addSubview(&highlight);
+
     let target = RailTarget::new();
     let mut buttons = Vec::new();
     for i in 0..RAIL_IDS.len() {
@@ -137,8 +146,7 @@ fn install_rail(mtm: MainThreadMarker, host: &NSView, host_height: f64) -> bool 
         btn.setBordered(false);
         btn.setImagePosition(NSCellImagePosition::ImageOnly);
         btn.setTitle(&NSString::from_str(""));
-        if let Some(img) = symbol(SYMBOLS_OFF[i]) {
-            img.setSize(NSSize::new(20.0, 20.0));
+        if let Some(img) = symbol(SYMBOLS_OFF[i], 21.0) {
             btn.setImage(Some(&img));
         }
         btn.setContentTintColor(Some(&NSColor::secondaryLabelColor()));
@@ -159,11 +167,27 @@ fn install_rail(mtm: MainThreadMarker, host: &NSView, host_height: f64) -> bool 
     RAIL_TARGET.with(|t| *t.borrow_mut() = Some(target));
     RAIL_VIEW.with(|v| *v.borrow_mut() = Some(glass));
     RAIL_BUTTONS.with(|b| *b.borrow_mut() = buttons);
+    RAIL_HIGHLIGHT.with(|h| *h.borrow_mut() = Some(highlight));
     true
 }
 
-fn symbol(name: &str) -> Option<Retained<NSImage>> {
-    NSImage::imageWithSystemSymbolName_accessibilityDescription(&NSString::from_str(name), None)
+// SF Symbol at a fixed point size and medium weight; falls back to the
+// unconfigured symbol when a configuration is unavailable.
+fn symbol(name: &str, size: f64) -> Option<Retained<NSImage>> {
+    let base = NSImage::imageWithSystemSymbolName_accessibilityDescription(
+        &NSString::from_str(name),
+        None,
+    )?;
+    let cfg = NSImageSymbolConfiguration::configurationWithPointSize_weight(size, unsafe {
+        NSFontWeightMedium
+    });
+    if let Some(img) = base.imageWithSymbolConfiguration(&cfg) {
+        img.setSize(NSSize::new(size, size));
+        Some(img)
+    } else {
+        base.setSize(NSSize::new(size, size));
+        Some(base)
+    }
 }
 
 // Called from the web view's IPC when the page changes section (or "" when
@@ -180,14 +204,28 @@ pub fn set_active_view(view: &str) {
         for (i, btn) in buttons.iter().enumerate() {
             let on = Some(i) == idx;
             btn.setState(if on { NSControlStateValueOn } else { NSControlStateValueOff });
-            let tint = if on { NSColor::labelColor() } else { NSColor::secondaryLabelColor() };
+            let tint = if on { NSColor::textBackgroundColor() } else { NSColor::secondaryLabelColor() };
             btn.setContentTintColor(Some(&tint));
-            if let Some(img) = symbol(if on { SYMBOLS_ON[i] } else { SYMBOLS_OFF[i] })
-                .or_else(|| symbol(SYMBOLS_OFF[i]))
+            if on {
+                RAIL_HIGHLIGHT.with(|h| {
+                    if let Some(hl) = &*h.borrow() {
+                        hl.setFrame(btn.frame());
+                        hl.setHidden(false);
+                    }
+                });
+            }
+            if let Some(img) = symbol(if on { SYMBOLS_ON[i] } else { SYMBOLS_OFF[i] }, 21.0)
+                .or_else(|| symbol(SYMBOLS_OFF[i], 21.0))
             {
-                img.setSize(NSSize::new(20.0, 20.0));
                 btn.setImage(Some(&img));
             }
+        }
+        if idx.is_none() {
+            RAIL_HIGHLIGHT.with(|h| {
+                if let Some(hl) = &*h.borrow() {
+                    hl.setHidden(true);
+                }
+            });
         }
     });
 }
