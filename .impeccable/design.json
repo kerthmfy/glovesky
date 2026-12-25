@@ -1,0 +1,583 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T15:38:29Z",
+  "title": "Design System: Glovesky",
+  "extensions": {
+    "colorMeta": {
+      "obsidian-void": {
+        "role": "neutral",
+        "displayName": "Obsidian Void",
+        "canonical": "oklch(14.8% 0.004 228.8)",
+        "tonalRamp": [
+          "oklch(15% 0.004 228.8)",
+          "oklch(27% 0.004 228.8)",
+          "oklch(38% 0.004 228.8)",
+          "oklch(50% 0.004 228.8)",
+          "oklch(61% 0.004 228.8)",
+          "oklch(73% 0.004 228.8)",
+          "oklch(84% 0.004 228.8)",
+          "oklch(95% 0.004 228.8)"
+        ]
+      },
+      "obsidian-glass": {
+        "role": "neutral",
+        "displayName": "Obsidian Glass",
+        "canonical": "oklch(24.0% 0.011 242.2)",
+        "tonalRamp": [
+          "oklch(15% 0.011 242.2)",
+          "oklch(27% 0.011 242.2)",
+          "oklch(38% 0.011 242.2)",
+          "oklch(50% 0.011 242.2)",
+          "oklch(61% 0.011 242.2)",
+          "oklch(73% 0.011 242.2)",
+          "oklch(84% 0.011 242.2)",
+          "oklch(95% 0.011 242.2)"
+        ]
+      },
+      "silver": {
+        "role": "neutral",
+        "displayName": "Silver",
+        "canonical": "oklch(96.8% 0.005 228.8)",
+        "tonalRamp": [
+          "oklch(15% 0.005 228.8)",
+          "oklch(27% 0.005 228.8)",
+          "oklch(38% 0.005 228.8)",
+          "oklch(50% 0.005 228.8)",
+          "oklch(61% 0.005 228.8)",
+          "oklch(73% 0.005 228.8)",
+          "oklch(84% 0.005 228.8)",
+          "oklch(95% 0.005 228.8)"
+        ]
+      },
+      "silver-mute": {
+        "role": "neutral",
+        "displayName": "Silver Mute",
+        "canonical": "oklch(79.5% 0.017 236.8)",
+        "tonalRamp": [
+          "oklch(15% 0.017 236.8)",
+          "oklch(27% 0.017 236.8)",
+          "oklch(38% 0.017 236.8)",
+          "oklch(50% 0.017 236.8)",
+          "oklch(61% 0.017 236.8)",
+          "oklch(73% 0.017 236.8)",
+          "oklch(84% 0.017 236.8)",
+          "oklch(95% 0.017 236.8)"
+        ]
+      },
+      "steel-mute": {
+        "role": "neutral",
+        "displayName": "Steel Mute",
+        "canonical": "oklch(71.1% 0.020 237.9)",
+        "tonalRamp": [
+          "oklch(15% 0.020 237.9)",
+          "oklch(27% 0.020 237.9)",
+          "oklch(38% 0.020 237.9)",
+          "oklch(50% 0.020 237.9)",
+          "oklch(61% 0.020 237.9)",
+          "oklch(73% 0.020 237.9)",
+          "oklch(84% 0.020 237.9)",
+          "oklch(95% 0.020 237.9)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(32.0% 0.015 240.4)",
+        "tonalRamp": [
+          "oklch(15% 0.015 240.4)",
+          "oklch(27% 0.015 240.4)",
+          "oklch(38% 0.015 240.4)",
+          "oklch(50% 0.015 240.4)",
+          "oklch(61% 0.015 240.4)",
+          "oklch(73% 0.015 240.4)",
+          "oklch(84% 0.015 240.4)",
+          "oklch(95% 0.015 240.4)"
+        ]
+      },
+      "htc-signal-green": {
+        "role": "primary",
+        "displayName": "HTC Signal Green",
+        "canonical": "oklch(79.6% 0.181 127.8)",
+        "tonalRamp": [
+          "oklch(15% 0.181 127.8)",
+          "oklch(27% 0.181 127.8)",
+          "oklch(38% 0.181 127.8)",
+          "oklch(50% 0.181 127.8)",
+          "oklch(61% 0.181 127.8)",
+          "oklch(73% 0.181 127.8)",
+          "oklch(84% 0.181 127.8)",
+          "oklch(95% 0.181 127.8)"
+        ]
+      },
+      "lime-glow": {
+        "role": "primary",
+        "displayName": "Lime Glow",
+        "canonical": "oklch(92.3% 0.139 123.5)",
+        "tonalRamp": [
+          "oklch(15% 0.139 123.5)",
+          "oklch(27% 0.139 123.5)",
+          "oklch(38% 0.139 123.5)",
+          "oklch(50% 0.139 123.5)",
+          "oklch(61% 0.139 123.5)",
+          "oklch(73% 0.139 123.5)",
+          "oklch(84% 0.139 123.5)",
+          "oklch(95% 0.139 123.5)"
+        ]
+      },
+      "moss-deep": {
+        "role": "primary",
+        "displayName": "Moss Deep",
+        "canonical": "oklch(60.5% 0.160 131.8)",
+        "tonalRamp": [
+          "oklch(15% 0.160 131.8)",
+          "oklch(27% 0.160 131.8)",
+          "oklch(38% 0.160 131.8)",
+          "oklch(50% 0.160 131.8)",
+          "oklch(61% 0.160 131.8)",
+          "oklch(73% 0.160 131.8)",
+          "oklch(84% 0.160 131.8)",
+          "oklch(95% 0.160 131.8)"
+        ]
+      },
+      "green-ink": {
+        "role": "primary",
+        "displayName": "Green Ink",
+        "canonical": "oklch(20.6% 0.055 129.5)",
+        "tonalRamp": [
+          "oklch(15% 0.055 129.5)",
+          "oklch(27% 0.055 129.5)",
+          "oklch(38% 0.055 129.5)",
+          "oklch(50% 0.055 129.5)",
+          "oklch(61% 0.055 129.5)",
+          "oklch(73% 0.055 129.5)",
+          "oklch(84% 0.055 129.5)",
+          "oklch(95% 0.055 129.5)"
+        ]
+      },
+      "petrol-ice": {
+        "role": "secondary",
+        "displayName": "Petrol Ice",
+        "canonical": "oklch(77.0% 0.111 228.3)",
+        "tonalRamp": [
+          "oklch(15% 0.111 228.3)",
+          "oklch(27% 0.111 228.3)",
+          "oklch(38% 0.111 228.3)",
+          "oklch(50% 0.111 228.3)",
+          "oklch(61% 0.111 228.3)",
+          "oklch(73% 0.111 228.3)",
+          "oklch(84% 0.111 228.3)",
+          "oklch(95% 0.111 228.3)"
+        ]
+      },
+      "petrol-highlight": {
+        "role": "secondary",
+        "displayName": "Petrol Highlight",
+        "canonical": "oklch(88.2% 0.069 223.3)",
+        "tonalRamp": [
+          "oklch(15% 0.069 223.3)",
+          "oklch(27% 0.069 223.3)",
+          "oklch(38% 0.069 223.3)",
+          "oklch(50% 0.069 223.3)",
+          "oklch(61% 0.069 223.3)",
+          "oklch(73% 0.069 223.3)",
+          "oklch(84% 0.069 223.3)",
+          "oklch(95% 0.069 223.3)"
+        ]
+      },
+      "petrol-deep": {
+        "role": "secondary",
+        "displayName": "Petrol Deep",
+        "canonical": "oklch(56.3% 0.106 232.7)",
+        "tonalRamp": [
+          "oklch(15% 0.106 232.7)",
+          "oklch(27% 0.106 232.7)",
+          "oklch(38% 0.106 232.7)",
+          "oklch(50% 0.106 232.7)",
+          "oklch(61% 0.106 232.7)",
+          "oklch(73% 0.106 232.7)",
+          "oklch(84% 0.106 232.7)",
+          "oklch(95% 0.106 232.7)"
+        ]
+      },
+      "copper-ember": {
+        "role": "tertiary",
+        "displayName": "Copper Ember",
+        "canonical": "oklch(78.8% 0.157 63.2)",
+        "tonalRamp": [
+          "oklch(15% 0.157 63.2)",
+          "oklch(27% 0.157 63.2)",
+          "oklch(38% 0.157 63.2)",
+          "oklch(50% 0.157 63.2)",
+          "oklch(61% 0.157 63.2)",
+          "oklch(73% 0.157 63.2)",
+          "oklch(84% 0.157 63.2)",
+          "oklch(95% 0.157 63.2)"
+        ]
+      },
+      "copper-highlight": {
+        "role": "tertiary",
+        "displayName": "Copper Highlight",
+        "canonical": "oklch(87.0% 0.100 69.8)",
+        "tonalRamp": [
+          "oklch(15% 0.100 69.8)",
+          "oklch(27% 0.100 69.8)",
+          "oklch(38% 0.100 69.8)",
+          "oklch(50% 0.100 69.8)",
+          "oklch(61% 0.100 69.8)",
+          "oklch(73% 0.100 69.8)",
+          "oklch(84% 0.100 69.8)",
+          "oklch(95% 0.100 69.8)"
+        ]
+      },
+      "amber-signal": {
+        "role": "tertiary",
+        "displayName": "Amber Signal",
+        "canonical": "oklch(87.7% 0.144 87.2)",
+        "tonalRamp": [
+          "oklch(15% 0.144 87.2)",
+          "oklch(27% 0.144 87.2)",
+          "oklch(38% 0.144 87.2)",
+          "oklch(50% 0.144 87.2)",
+          "oklch(61% 0.144 87.2)",
+          "oklch(73% 0.144 87.2)",
+          "oklch(84% 0.144 87.2)",
+          "oklch(95% 0.144 87.2)"
+        ]
+      },
+      "brake-red": {
+        "role": "tertiary",
+        "displayName": "Brake Red",
+        "canonical": "oklch(70.8% 0.185 28.0)",
+        "tonalRamp": [
+          "oklch(15% 0.185 28.0)",
+          "oklch(27% 0.185 28.0)",
+          "oklch(38% 0.185 28.0)",
+          "oklch(50% 0.185 28.0)",
+          "oklch(61% 0.185 28.0)",
+          "oklch(73% 0.185 28.0)",
+          "oklch(84% 0.185 28.0)",
+          "oklch(95% 0.185 28.0)"
+        ]
+      },
+      "brake-red-deep": {
+        "role": "tertiary",
+        "displayName": "Brake Red Deep",
+        "canonical": "oklch(54.2% 0.199 29.7)",
+        "tonalRamp": [
+          "oklch(15% 0.199 29.7)",
+          "oklch(27% 0.199 29.7)",
+          "oklch(38% 0.199 29.7)",
+          "oklch(50% 0.199 29.7)",
+          "oklch(61% 0.199 29.7)",
+          "oklch(73% 0.199 29.7)",
+          "oklch(84% 0.199 29.7)",
+          "oklch(95% 0.199 29.7)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Onboarding hero headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Every page title (h1)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Row titles, reminder titles, menu items and vehicle names."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Page subtitles, descriptions, modal copy and footnotes."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase field labels, KPI labels, chart titles and eyebrows."
+      },
+      "odometer": {
+        "displayName": "Odometer",
+        "purpose": "Flip-clock digits and machine readouts."
+      }
+    },
+    "shadows": [
+      {
+        "name": "widget-drop",
+        "value": "0 2px 0 rgba(0, 0, 0, .55), 0 14px 26px -16px rgba(0, 0, 0, .95)",
+        "purpose": "Under every glass widget, KPI tile and card (--drop)."
+      },
+      {
+        "name": "glass-bevel",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .04)",
+        "purpose": "Top specular line and inner hairline on cards and KPI tiles."
+      },
+      {
+        "name": "gel-button-rest",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(0, 0, 0, .5), 0 1px 2px rgba(0, 0, 0, .7)",
+        "purpose": "Every glass button at rest; active swaps to inset 0 2px 6px rgba(0, 0, 0, .6) and translates 1px down."
+      },
+      {
+        "name": "primary-green-halo",
+        "value": "0 0 14px -4px rgba(155, 209, 63, .65)",
+        "purpose": "Added to primary buttons, active nav/tab/chip/segments and the Done button."
+      },
+      {
+        "name": "odometer-bezel",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 1px rgba(255, 255, 255, .05), inset 0 -10px 18px rgba(0, 0, 0, .55), 0 0 0 2px #262d33, 0 0 0 3px #000, 0 2px 0 rgba(0, 0, 0, .6), 0 18px 30px -16px rgba(0, 0, 0, .95)",
+        "purpose": "The flip-clock gauge housing."
+      },
+      {
+        "name": "digit-tile",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -2px 4px rgba(0, 0, 0, .65), 0 2px 3px rgba(0, 0, 0, .7)",
+        "purpose": "Each odometer digit tile."
+      },
+      {
+        "name": "modal-lift",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 1px rgba(255, 255, 255, .05), 0 30px 60px -18px #000, 0 8px 20px rgba(0, 0, 0, .7)",
+        "purpose": "Modal sheets."
+      },
+      {
+        "name": "recessed-well",
+        "value": "inset 0 2px 4px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .1)",
+        "purpose": "Inputs, selects, textareas, total lines and the segmented track."
+      },
+      {
+        "name": "status-rail-glow",
+        "value": "inset 2px 0 10px -5px rgba(255, 106, 92, .85)",
+        "purpose": "Reminder card left rail glow in the status colour (red overdue, rgba(255, 182, 61, .75) soon, rgba(79, 182, 226, .65) ok)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-transition",
+        "value": "0.1s–0.12s ease",
+        "purpose": "Hover and active feedback on buttons, rows, nav items, chips and fields."
+      },
+      {
+        "name": "modal-fade",
+        "value": "fadeIn 0.14s ease-out",
+        "purpose": "Modal backdrop fade-in."
+      },
+      {
+        "name": "modal-pop",
+        "value": "popIn 0.16s ease-out",
+        "purpose": "Modal sheet entrance on desktop (8px rise + 0.99 scale)."
+      },
+      {
+        "name": "sheet-rise",
+        "value": "sheetIn 0.2s ease-out",
+        "purpose": "Bottom-sheet modal entrance on phone (22px rise)."
+      },
+      {
+        "name": "toast-rise",
+        "value": "toastIn 0.18s ease-out",
+        "purpose": "Toast entrance."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation: none !important; transition: none !important",
+        "purpose": "prefers-reduced-motion disables all animation and transition."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "kpi-collapse",
+        "value": "1080px",
+        "purpose": "KPI band drops from 4 to 2 columns."
+      },
+      {
+        "name": "mobile-shell",
+        "value": "899px",
+        "purpose": "Sidebar hidden; sticky top bar + bottom tab bar appear; modals become bottom sheets; form controls 16px."
+      },
+      {
+        "name": "compact-phone",
+        "value": "420px",
+        "purpose": "KPI value 18px, odometer 30×44px tiles, single-column forms, reminder actions wrap."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Gel Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single primary action on a page: HTC-green gel with a specular cap, black-green rim and green halo.",
+      "html": "<button class=\"ds-btn ds-btn-primary\" type=\"button\">\n  <svg class=\"ds-ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>\n  <span>Add service</span>\n</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 15px; border-radius: 10px; border: 1px solid #000; font-family: var(--font, \"Nokia Sans\", Roboto, \"Helvetica Neue\", Arial, sans-serif); font-weight: 700; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; user-select: none; transition: filter .1s, transform .05s; }\n.ds-ic { width: 17px; height: 17px; flex: none; display: block; }\n.ds-btn-primary { background: linear-gradient(180deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .1) 46%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #a8db4d 0%, #86bf34 46%, #629c17 53%, #79b328 100%); border-color: #24400a; color: var(--green-ink, #0f1c00); text-shadow: 0 1px 0 rgba(255, 255, 255, .35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 0 rgba(0, 0, 0, .3), 0 1px 2px rgba(0, 0, 0, .7), 0 0 14px -4px rgba(155, 209, 63, .65); }\n.ds-btn-primary:hover { filter: brightness(1.14); }\n.ds-btn-primary:active { transform: translateY(1px); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .06), 0 1px 0 rgba(0, 0, 0, .5); }\n.ds-btn-primary:focus-visible { outline: 2px solid var(--green-hi, #d3f58a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Glass Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Neutral glass action (export, import, cancel, switch vehicle) with a slate gel body and silver text.",
+      "html": "<button class=\"ds-btn ds-btn-ghost\" type=\"button\">\n  <svg class=\"ds-ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4v11\"/><path d=\"M7.5 11.5L12 16l4.5-4.5\"/><path d=\"M4.5 20h15\"/></svg>\n  <span>Export backup</span>\n</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 15px; border-radius: 10px; border: 1px solid #000; font-family: var(--font, \"Nokia Sans\", Roboto, \"Helvetica Neue\", Arial, sans-serif); font-weight: 700; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; user-select: none; transition: filter .1s, transform .05s; }\n.ds-ic { width: 17px; height: 17px; flex: none; display: block; }\n.ds-btn-ghost { background: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .04) 46%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #4c5660 0%, #2f373e 48%, #23292e 53%, #2f373d 100%); border-color: #000; color: #dde6eb; text-shadow: 0 1px 0 rgba(0, 0, 0, .65); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(0, 0, 0, .5), 0 1px 2px rgba(0, 0, 0, .7); }\n.ds-btn-ghost:hover { filter: brightness(1.14); }\n.ds-btn-ghost:active { transform: translateY(1px); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .06), 0 1px 0 rgba(0, 0, 0, .5); }\n.ds-btn-ghost:focus-visible { outline: 2px solid var(--green-hi, #d3f58a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Solid Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger-solid",
+      "description": "Destructive confirmation (delete vehicle, delete record): Brake Red gel with white text.",
+      "html": "<button class=\"ds-btn ds-btn-solid\" type=\"button\"><span>Delete vehicle</span></button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 15px; border-radius: 10px; border: 1px solid #000; font-family: var(--font, \"Nokia Sans\", Roboto, \"Helvetica Neue\", Arial, sans-serif); font-weight: 700; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; user-select: none; transition: filter .1s, transform .05s; }\n.ds-ic { width: 17px; height: 17px; flex: none; display: block; }\n.ds-btn-solid { background: linear-gradient(180deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .1) 46%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #f78c80 0%, #dc3527 46%, #bf2316 53%, #cc2b1c 100%); border-color: #5f0d06; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(0, 0, 0, .35), 0 1px 2px rgba(0, 0, 0, .7); }\n.ds-btn-solid:hover { filter: brightness(1.14); }\n.ds-btn-solid:active { transform: translateY(1px); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .06), 0 1px 0 rgba(0, 0, 0, .5); }\n.ds-btn-solid:focus-visible { outline: 2px solid var(--green-hi, #d3f58a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Recessed Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "A dark recessed well with black rim, inset shadow and a green focus ring; uppercase 10.5px label above.",
+      "html": "<div class=\"ds-field\">\n  <label class=\"ds-label\" for=\"ds-amount\">Amount (₱)</label>\n  <input class=\"ds-input\" id=\"ds-amount\" type=\"text\" inputmode=\"decimal\" placeholder=\"0.00\" value=\"1,250.00\">\n  <span class=\"ds-hint\">Used for every amount, on this device.</span>\n</div>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 5px; width: 220px; font-family: var(--font, \"Nokia Sans\", Roboto, \"Helvetica Neue\", Arial, sans-serif); }\n.ds-label { font-size: 10.5px; font-weight: 700; color: #96a5ae; letter-spacing: .07em; text-transform: uppercase; }\n.ds-input { width: 100%; box-sizing: border-box; height: 40px; border: 1px solid #000; border-radius: 9px; padding: 0 11px; background: linear-gradient(180deg, #090c0e 0%, #11161a 100%); color: #eaf1f4; font-family: inherit; font-size: 14.5px; min-width: 0; caret-color: var(--green-hi, #d3f58a); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .1); transition: border-color .12s, box-shadow .12s; }\n.ds-input::placeholder { color: #8f9ba4; }\n.ds-input:focus { outline: none; border-color: var(--green, #9bd13f); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .8), 0 0 0 2px rgba(155, 209, 63, .32), 0 0 12px rgba(155, 209, 63, .4); }\n.ds-input:focus-visible { outline: 2px solid var(--green-hi, #d3f58a); outline-offset: 2px; }\n.ds-hint { font-size: 12px; color: var(--text-3, #97a4ad); }"
+    },
+    {
+      "name": "Glass Widget Card",
+      "kind": "card",
+      "refersTo": "glass-card",
+      "description": "Dark-glass panel with a chrome header strip, green inner underline, 14px radius and cast drop shadow.",
+      "html": "<section class=\"ds-card\">\n  <div class=\"ds-card-head\"><h3>Needs attention</h3><span class=\"ds-spacer\"></span><span class=\"ds-link\">All reminders</span></div>\n  <div class=\"ds-card-pad\"><p class=\"ds-footnote\">Nothing due in the next 30 days. Next up: <b>Oil change</b> — in 22 days.</p></div>\n</section>",
+      "css": ".ds-card { width: 340px; max-width: 100%; box-sizing: border-box; color: var(--text, #f1f5f7); font-family: var(--font, \"Nokia Sans\", Roboto, \"Helvetica Neue\", Arial, sans-serif); background-color: #1b2024; background-image: linear-gradient(180deg, rgba(255, 255, 255, .17) 0%, rgba(255, 255, 255, .04) 14%, rgba(255, 255, 255, 0) 34%), linear-gradient(180deg, #39424a 0%, #252c32 44%, #1a1f23 50%, #21272c 100%); border: 1px solid #000; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .035), 0 2px 0 rgba(0, 0, 0, .55), 0 14px 26px -16px rgba(0, 0, 0, .95); overflow: hidden; }\n.ds-card-head { display: flex; align-items: center; gap: 10px; padding: 11px 18px; background: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .04) 46%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #434d55 0%, #2c343b 48%, #22292f 53%, #2a3137 100%); border-bottom: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), inset 0 -1px 0 rgba(155, 209, 63, .35); }\n.ds-card-head h3 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #e6eef2; text-shadow: 0 1px 0 rgba(0, 0, 0, .75); }\n.ds-spacer { flex: 1; }\n.ds-link { font-size: 13.5px; font-weight: 700; color: var(--green-hi, #d3f58a); text-shadow: 0 0 10px rgba(155, 209, 63, .25); cursor: pointer; }\n.ds-link:hover { text-decoration: underline; text-underline-offset: 3px; color: #e6ffb8; }\n.ds-card-pad { padding: 18px 20px; }\n.ds-footnote { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-3, #97a4ad); }\n.ds-footnote b { color: #edf4f7; font-weight: 800; }"
+    },
+    {
+      "name": "KPI Tile",
+      "kind": "custom",
+      "refersTo": "kpi-tile",
+      "description": "Glass metric tile: 28px gradient icon chip, uppercase label, tabular value with soft glow, wrapping foot.",
+      "html": "<div class=\"ds-kpi\">\n  <div class=\"ds-kpi-head\">\n    <span class=\"ds-kpi-chip\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 3.5h12v17l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6-2.4-1.6V3.5z\"/><path d=\"M9 8.5h6M9 12.5h6\"/></svg></span>\n    <span class=\"ds-kpi-label\">Spent this month</span>\n  </div>\n  <div class=\"ds-kpi-value\">₱12,480.50</div>\n  <div class=\"ds-kpi-foot\">Services ₱3,200.00 · Other ₱9,280.50</div>\n</div>",
+      "css": ".ds-kpi { width: 220px; min-width: 0; box-sizing: border-box; color: var(--text, #f1f5f7); font-family: var(--font, \"Nokia Sans\", Roboto, \"Helvetica Neue\", Arial, sans-serif); background-color: #1b2024; background-image: linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .05) 22%, rgba(255, 255, 255, 0) 44%), linear-gradient(180deg, #3b444b 0%, #262d33 44%, #1a1f23 50%, #22282d 100%); border: 1px solid #000; border-radius: 14px; padding: 14px 15px 13px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .04), 0 2px 0 rgba(0, 0, 0, .55), 0 14px 26px -16px rgba(0, 0, 0, .95); }\n.ds-kpi-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }\n.ds-kpi-chip { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; flex: none; border: 1px solid rgba(0, 0, 0, .8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(0, 0, 0, .35), 0 1px 1px rgba(0, 0, 0, .65); background: linear-gradient(180deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .08) 48%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #ffcf98 0%, #ff9d47 48%, #cc6c14 100%); color: #331a00; }\n.ds-kpi-chip .ds-ic { width: 16px; height: 16px; display: block; }\n.ds-kpi-label { font-size: 10.5px; font-weight: 700; color: #9fb0b9; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 0 #000; }\n.ds-kpi-value { font-size: 23px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f6fafc; text-shadow: 0 1px 0 #000, 0 0 16px rgba(155, 209, 63, .14); font-variant-numeric: tabular-nums lining-nums; }\n.ds-kpi-foot { margin-top: 7px; font-size: 12.5px; line-height: 1.4; color: var(--text-3, #97a4ad); white-space: normal; overflow-wrap: anywhere; }"
+    },
+    {
+      "name": "Flip-Clock Odometer",
+      "kind": "custom",
+      "refersTo": "odometer-panel",
+      "description": "The signature gauge: a recessed bezel holding split black-glazed digit tiles in mono, silver digits, Lime Glow unit.",
+      "html": "<section class=\"ds-odo\" aria-label=\"Current odometer 38,412 km\">\n  <div class=\"ds-odo-top\"><span class=\"ds-odo-label\">Current odometer</span><span class=\"ds-odo-vehicle\">2019 · Honda Civic RS Turbo</span></div>\n  <div class=\"ds-odo-digits\"><span class=\"ds-odo-digit\">3</span><span class=\"ds-odo-digit\">8</span><span class=\"ds-odo-sep\">,</span><span class=\"ds-odo-digit\">4</span><span class=\"ds-odo-digit\">1</span><span class=\"ds-odo-digit\">2</span><span class=\"ds-odo-unit\">km</span></div>\n  <div class=\"ds-odo-foot\">Tracked <b>38,412 km</b> · Last reading on 22 Dec 2026</div>\n</section>",
+      "css": ".ds-odo { position: relative; overflow: hidden; box-sizing: border-box; width: 100%; max-width: 560px; color: #ecf3f6; font-family: var(--font, \"Nokia Sans\", Roboto, \"Helvetica Neue\", Arial, sans-serif); border: 1px solid #000; border-radius: 18px; padding: 22px 24px 18px; background-color: #0a0d0f; background-image: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .02) 4%, rgba(255, 255, 255, 0) 9%), radial-gradient(130% 160% at 18% 0%, #2c3d47 0%, #121c21 44%, #070a0c 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 1px rgba(255, 255, 255, .05), inset 0 -10px 18px rgba(0, 0, 0, .55), 0 0 0 2px #262d33, 0 0 0 3px #000, 0 2px 0 rgba(0, 0, 0, .6), 0 18px 30px -16px rgba(0, 0, 0, .95); }\n.ds-odo::before { content: \"\"; position: absolute; left: 2px; right: 2px; top: 2px; height: 44%; border-radius: 16px 16px 60% 60% / 16px 16px 26px 26px; background: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .04) 55%, rgba(255, 255, 255, 0) 100%); pointer-events: none; }\n.ds-odo-top { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }\n.ds-odo-label { flex: none; white-space: nowrap; font-size: 10.5px; font-weight: 700; color: #9db7c2; letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 1px 0 #000; }\n.ds-odo-vehicle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: #d9e6ea; font-weight: 700; text-shadow: 0 1px 0 rgba(0, 0, 0, .65); }\n.ds-odo-digits { position: relative; display: flex; align-items: flex-end; gap: 4px; flex-wrap: wrap; }\n.ds-odo-digit { width: 46px; height: 62px; display: grid; place-items: center; font-family: var(--mono, \"Roboto Mono\", \"Droid Sans Mono\", Menlo, Consolas, monospace); font-size: 34px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: #f7fafc; text-shadow: 0 0 10px rgba(255, 255, 255, .28), 0 -1px 0 rgba(0, 0, 0, .9); background: linear-gradient(180deg, #6b757d 0%, #3c444b 42%, #20262b 50%, #161a1e 100%); border: 1px solid #000; border-radius: 8px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -2px 4px rgba(0, 0, 0, .65), 0 2px 3px rgba(0, 0, 0, .7); position: relative; }\n.ds-odo-digit::before { content: \"\"; position: absolute; left: 2px; right: 2px; top: 2px; height: 43%; border-radius: 6px 6px 10px 10px; background: linear-gradient(180deg, rgba(255, 255, 255, .3) 0%, rgba(255, 255, 255, .04) 70%, rgba(255, 255, 255, 0) 100%); pointer-events: none; }\n.ds-odo-digit::after { content: \"\"; position: absolute; left: 2px; right: 2px; top: 50%; height: 2px; background: linear-gradient(180deg, rgba(0, 0, 0, .9), rgba(255, 255, 255, .08)); pointer-events: none; }\n.ds-odo-sep { font-family: var(--mono, \"Roboto Mono\", Menlo, Consolas, monospace); font-size: 28px; font-weight: 800; color: #c2ced6; text-shadow: 0 1px 0 #000; padding: 0 2px 9px; }\n.ds-odo-unit { font-size: 14px; font-weight: 800; color: var(--green-hi, #d3f58a); margin: 0 0 10px 8px; letter-spacing: .05em; text-shadow: 0 0 9px rgba(155, 209, 63, .6), 0 1px 0 #000; }\n.ds-odo-foot { position: relative; margin-top: 14px; font-size: 13px; color: #a3bcc6; display: flex; flex-wrap: wrap; gap: 4px 14px; }\n.ds-odo-foot b { color: #f2f8fa; font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 #000; }"
+    },
+    {
+      "name": "Reminder Status Card",
+      "kind": "custom",
+      "refersTo": "reminder-card",
+      "description": "Glass reminder row with a 5px coloured status rail and glow, countdown, green Done gel button and status pill.",
+      "html": "<div class=\"ds-rem ds-rem-soon\">\n  <span class=\"ds-row-ic\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3.5l7 2.6v5.6c0 4.2-2.8 7.2-7 8.8-4.2-1.6-7-4.6-7-8.8V6.1l7-2.6z\"/></svg></span>\n  <div class=\"ds-rem-main\">\n    <span class=\"ds-rem-title\">Renew the comprehensive insurance policy</span>\n    <span class=\"ds-rem-due\">5 Jan 2027</span>\n    <span class=\"ds-rem-left\"><svg class=\"ds-ic-sm\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/></svg><span>in 11 days</span></span>\n  </div>\n  <div class=\"ds-rem-actions\">\n    <button class=\"ds-btn-done\" type=\"button\" aria-label=\"Mark done\"><svg class=\"ds-ic-sm\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><span>Done</span></button>\n    <span class=\"ds-pill ds-pill-soon\">Due soon</span>\n  </div>\n</div>",
+      "css": ".ds-rem { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; max-width: 520px; color: var(--text, #f1f5f7); font-family: var(--font, \"Nokia Sans\", Roboto, \"Helvetica Neue\", Arial, sans-serif); background-color: #1b2024; background-image: linear-gradient(180deg, rgba(255, 255, 255, .17) 0%, rgba(255, 255, 255, .03) 18%, rgba(255, 255, 255, 0) 42%), linear-gradient(180deg, #3a434a 0%, #252c32 44%, #1a1f23 50%, #21272c 100%); border: 1px solid #000; border-radius: 12px; border-left: 5px solid #414c54; padding: 12px 14px 12px 12px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 2px 0 rgba(0, 0, 0, .45), 0 10px 16px -14px rgba(0, 0, 0, .95); }\n.ds-rem-soon { border-left-color: #ffb63d; box-shadow: inset 2px 0 10px -5px rgba(255, 182, 61, .75), inset 0 1px 0 rgba(255, 255, 255, .2), 0 2px 0 rgba(0, 0, 0, .45); }\n.ds-rem-overdue { border-left-color: #ff5347; box-shadow: inset 2px 0 10px -5px rgba(255, 106, 92, .85), inset 0 1px 0 rgba(255, 255, 255, .2), 0 2px 0 rgba(0, 0, 0, .45); }\n.ds-row-ic { width: 36px; height: 36px; border-radius: 10px; flex: none; display: grid; place-items: center; border: 1px solid rgba(0, 0, 0, .8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(0, 0, 0, .35), 0 1px 1px rgba(0, 0, 0, .65); background: linear-gradient(180deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .08) 48%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #ffcf98 0%, #ff9d47 48%, #cc6c14 100%); color: #331a00; }\n.ds-row-ic .ds-ic { width: 18px; height: 18px; display: block; }\n.ds-rem-main { flex: 1; min-width: 0; }\n.ds-rem-title { display: block; font-weight: 700; font-size: 14.5px; letter-spacing: -0.005em; color: #eff5f8; }\n.ds-rem-due { display: block; font-size: 12.5px; color: #96a5ae; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.ds-rem-left { display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; margin-top: 4px; color: var(--orange-2, #ffc98b); text-shadow: 0 0 8px rgba(255, 182, 61, .3); }\n.ds-ic-sm { width: 14px; height: 14px; display: block; flex: none; }\n.ds-rem-actions { display: flex; align-items: center; gap: 6px; flex: none; }\n.ds-btn-done { height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid #24400a; background: linear-gradient(180deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .1) 46%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #a8db4d 0%, #86bf34 48%, #629c17 53%, #79b328 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(0, 0, 0, .3), 0 1px 1px rgba(0, 0, 0, .65); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; color: var(--green-ink, #0f1c00); text-shadow: 0 1px 0 rgba(255, 255, 255, .35); }\n.ds-btn-done:hover { filter: brightness(1.14); }\n.ds-btn-done:focus-visible { outline: 2px solid var(--green-hi, #d3f58a); outline-offset: 2px; }\n.ds-btn-done .ds-ic-sm { width: 15px; height: 15px; }\n.ds-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; border: 1px solid rgba(0, 0, 0, .85); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(0, 0, 0, .25), 0 1px 1px rgba(0, 0, 0, .55); text-shadow: 0 1px 0 rgba(255, 255, 255, .22); }\n.ds-pill-soon { background: linear-gradient(180deg, rgba(255, 255, 255, .42) 0%, rgba(255, 255, 255, .05) 48%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #ffe08e 0%, #f0a916 52%, #d9930c 100%); color: #2e1e00; }\n.ds-pill-overdue { background: linear-gradient(180deg, rgba(255, 255, 255, .38) 0%, rgba(255, 255, 255, .05) 48%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #f27d70 0%, #cf3323 52%, #b21f12 100%); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .55); }"
+    },
+    {
+      "name": "Period Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip-active",
+      "description": "Pill filter chips for report periods; the active chip is the HTC-green gel with Green Ink text and a green halo.",
+      "html": "<div class=\"ds-chips\" role=\"group\" aria-label=\"Report period\">\n  <button class=\"ds-chip ds-chip-active\" type=\"button\" aria-pressed=\"true\">This month</button>\n  <button class=\"ds-chip\" type=\"button\" aria-pressed=\"false\">3 months</button>\n  <button class=\"ds-chip\" type=\"button\" aria-pressed=\"false\">This year</button>\n</div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--font, \"Nokia Sans\", Roboto, \"Helvetica Neue\", Arial, sans-serif); }\n.ds-chip { height: 34px; padding: 0 15px; border-radius: 999px; border: 1px solid #000; background: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .04) 46%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #3d464e 0%, #262d33 48%, #1c2125 53%, #272e33 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 2px rgba(0, 0, 0, .65); font-family: inherit; font-weight: 700; font-size: 13.5px; color: #b3c1c9; cursor: pointer; text-shadow: 0 1px 0 rgba(0, 0, 0, .55); transition: filter .1s, color .1s; }\n.ds-chip:hover { color: #fff; filter: brightness(1.15); }\n.ds-chip:focus-visible { outline: 2px solid var(--green-hi, #d3f58a); outline-offset: 2px; }\n.ds-chip-active { background: linear-gradient(180deg, rgba(255, 255, 255, .45) 0%, rgba(255, 255, 255, .08) 46%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #a4d94a 0%, #7fba2c 48%, #5d9715 53%, #72ac22 100%); border-color: #24400a; color: var(--green-ink, #0f1c00); text-shadow: 0 1px 0 rgba(255, 255, 255, .32); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 1px 2px rgba(0, 0, 0, .7), 0 0 12px -4px rgba(155, 209, 63, .65); }"
+    },
+    {
+      "name": "Sidebar Navigation Item",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Sidebar nav rows: transparent idle items, HTC-green gel active item with Green Ink text and glow, red count badge.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Sections\">\n  <button class=\"ds-nav-item ds-nav-item-active\" type=\"button\" aria-current=\"page\"><svg class=\"ds-nav-ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 16.5a8 8 0 1 1 15 0\"/><path d=\"M12 14l3.2-4.4\"/><circle cx=\"12\" cy=\"14.4\" r=\"1.2\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M4 20h16\"/></svg><span>Dashboard</span></button>\n  <button class=\"ds-nav-item\" type=\"button\"><svg class=\"ds-nav-ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14.6 6.4a4.4 4.4 0 0 0-5.9 5.6L3.9 16.8a1.55 1.55 0 0 0 2.2 2.2l4.8-4.8a4.4 4.4 0 0 0 5.6-5.9l-2.7 2.7-1.9-1.9 2.7-2.7z\"/></svg><span>Services</span></button>\n  <button class=\"ds-nav-item\" type=\"button\"><svg class=\"ds-nav-ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6.2 16V11a5.8 5.8 0 1 1 11.6 0v5l1.6 2.1H4.6L6.2 16z\"/><path d=\"M10 20.2a2.1 2.1 0 0 0 4 0\"/></svg><span>Reminders</span><span class=\"ds-nav-count\">1</span></button>\n</nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 3px; width: 208px; padding: 10px; border-radius: 14px; box-sizing: border-box; font-family: var(--font, \"Nokia Sans\", Roboto, \"Helvetica Neue\", Arial, sans-serif); background-color: #121618; background-image: linear-gradient(180deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, 0) 8%, rgba(0, 0, 0, .28) 100%), repeating-linear-gradient(90deg, rgba(255, 255, 255, .018) 0 2px, transparent 2px 4px), linear-gradient(180deg, #20282d 0%, #101416 100%); border: 1px solid #000; }\n.ds-nav-item { display: flex; align-items: center; gap: 11px; height: 40px; padding: 0 10px 0 12px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: #aebbc2; font-family: inherit; font-weight: 600; font-size: 14px; text-align: left; cursor: pointer; position: relative; text-shadow: 0 1px 0 rgba(0, 0, 0, .55); transition: background .12s, color .12s; }\n.ds-nav-item:hover { background: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .03)); color: #f2f7f9; border-color: rgba(0, 0, 0, .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }\n.ds-nav-item:focus-visible { outline: 2px solid var(--green-hi, #d3f58a); outline-offset: 2px; }\n.ds-nav-ic { width: 20px; height: 20px; display: block; flex: none; }\n.ds-nav-item-active { background: linear-gradient(180deg, rgba(255, 255, 255, .42) 0%, rgba(255, 255, 255, .08) 46%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #a4d94a 0%, #7fba2c 48%, #5d9715 53%, #72ac22 100%); color: var(--green-ink, #0f1c00); border-color: #24400a; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(0, 0, 0, .28), 0 1px 2px rgba(0, 0, 0, .7), 0 0 14px -4px rgba(155, 209, 63, .6); text-shadow: 0 1px 0 rgba(255, 255, 255, .3); font-weight: 700; }\n.ds-nav-count { margin-left: auto; font-size: 11px; font-weight: 800; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .55); background: linear-gradient(180deg, rgba(255, 255, 255, .45) 0%, rgba(255, 255, 255, .05) 48%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #f27d70 0%, #cf3323 52%, #b21f12 100%); border: 1px solid #5f0d06; border-radius: 999px; padding: 1px 7px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 1px 1px rgba(0, 0, 0, .6); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Pocket Service Book",
+    "overview": "Glovesky is the glovebox logbook you can actually trust: private, always at hand, plain-spoken about what was done and what it cost. It is calm and honest — no account, no ads, no subscription — and the interface should read as a dependable record, not a toy. The user picked this quieter, paper-plain anchor over an era-literal retro trip, and it shows in the restraint: one clear page title, one primary action, numbers that tabulate cleanly, copy that says exactly what will happen.\n\nThe material that carries the book is the pinned HTC Sense / Symbian Belle glass of 2010–2012 handsets. Every widget is a rounded black-glass tile with a steel-grey body gradient, a white top specular cap, a 1px black rim and a cast shadow; primary controls are HTC-green gel buttons that press down a pixel when held; the odometer is a flip-clock readout of silver digits on split black-glazed tiles. The logbook supplies the order and the honesty; the glass supplies the era and the touchability. Brand lives in exact details — green only where something is on, LED glow only where something is alerting, mono digits only where a machine speaks.\n\nThe app is always dark. Desktop is a two-panel instrument panel (232px sidebar + 1000px content column) for sitting down with the records and reports; phone (≤899px) is one column with a sticky top bar and a bottom tab bar for one-thumb logging at the fuel pump. Copy is plain first-person English (\"Your data stays here\", \"Nothing due in the next 30 days\"), never marketing.",
+    "keyCharacteristics": [
+      "Dark glass panels with a specular cap, 1px black rim, inset bevel and cast shadow on every raised surface.",
+      "One luminous accent — HTC Signal Green — for primary actions, active states and positive values.",
+      "Semantic status families — Petrol Ice for services/distance/sync, Copper Ember for costs, Amber Signal for due soon, Brake Red for overdue/danger — always with matching glow.",
+      "Signature hardware moments: the flip-clock odometer, the green LCD pairing code, mono sync addresses.",
+      "Desktop sidebar shell with a fixed bottom tab bar, sticky top bar and bottom-sheet modals on phone.",
+      "One handset sans stack for all human text; mono with tabular numerals for machine readouts and money."
+    ],
+    "rules": [
+      {
+        "name": "The One Green Signal Rule",
+        "body": "HTC Signal Green is reserved for \"on\": the primary action on a page, the active navigation state, the chosen chip or segment, positive money and the Done action. It never fills a background or decorates a heading; its rarity is what makes active state legible.",
+        "section": "colors"
+      },
+      {
+        "name": "The Semantic Hue Rule",
+        "body": "A hue family means exactly one thing everywhere: Petrol Ice is services/distance/sync, Copper Ember is cost, Amber Signal is due soon, Brake Red is overdue/danger/negative. A colour never migrates to a meaning outside its family.",
+        "section": "colors"
+      },
+      {
+        "name": "The Always-Dark Rule",
+        "body": "There is no light theme. The document sets `color-scheme: dark`, native date pickers and select menus stay dark, and every surface is obsidian glass with silver text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Uppercase Micro-Label Rule",
+        "body": "Any text below 12.5px is an uppercase, 700–800 weight, 0.05–0.14em tracked label — never a sentence and never a lowercase hint.",
+        "section": "typography"
+      },
+      {
+        "name": "The Machine Digits Rule",
+        "body": "Money, KPI values, chart axis labels, odometer figures, distances and counts use tabular lining numerals. Mono and wide tracking (0.01–0.18em) appear only on the odometer and LCD/address readouts.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two-Stack Rule",
+        "body": "One handset sans stack for everything a person reads; the mono stack is for machines — flip digits, pairing code, sync address, chart axis ticks. No third typeface.",
+        "section": "typography"
+      },
+      {
+        "name": "The 232/1000 Frame Rule",
+        "body": "Desktop keeps the 232px sidebar and the 1000px content column; no page stretches to the full monitor width. The sidebar is navigation, the page column is the book.",
+        "section": "layout"
+      },
+      {
+        "name": "The Thumb-Bottom Rule",
+        "body": "On phone, every section lives in the bottom tab bar (Garage stays in the top bar), the page's single primary action is a full-width gel button under the page title, and every dialog rises from the bottom as a sheet.",
+        "section": "layout"
+      },
+      {
+        "name": "The Black Rim Rule",
+        "body": "Every raised or recessed surface is bounded by `border: 1px solid #000` (or rgba(0, 0, 0, .8)) and at least one inset white top highlight. No surface floats on a soft shadow alone, and no border is a light grey line.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Glow-Means-State Rule",
+        "body": "Coloured box-shadow glow appears only on state: active and primary green controls, overdue/due-soon/ok reminder rails and pills, the LCD pairing code and the odometer unit. Neutral resting surfaces stay glow-free.",
+        "section": "elevation"
+      },
+      {
+        "name": "The 4-Stop Gel Rule",
+        "body": "Every interactive fill is layered: a white specular gradient covering the top half (0% to about 46%, hard-cut at about 52%) over a 4-stop vertical body gradient. Flat solid fills are not used for buttons, chips, tabs, active states or badges.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Rim-and-Inset Rule",
+        "body": "Depth is always carried by the 1px black rim plus the inset top highlight; corners stay within the radius scale and never nest at the same size as their parent.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Pill-Is-Status-or-Filter Rule",
+        "body": "Only three things are fully round: status pills, filter chips and numeric count badges/tracks. Cards, buttons and inputs stay rectangular with their scale radius.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do draw every colour from the `:root` custom properties in `web/style.css` and name colours by the era-named tokens in this document.",
+      "Do give every raised surface the full glass recipe: 4-stop vertical body gradient, white top-half specular cap, 1px black rim, inset top highlight and `--drop`.",
+      "Do use the 4-stop gel recipe (specular cap over 4-stop body) for every button, chip, active nav/tab/segment and badge, and press interactive elements 1px down with an inset shadow on `:active`.",
+      "Do keep HTC Signal Green for primary, active and positive only, and keep coloured glow for state (active, primary, overdue, due soon, ok, LCD, odometer unit).",
+      "Do set all money, counts, axis labels and odometer digits in tabular lining numerals; keep the mono stack for machine readouts only.",
+      "Do use the radius scale (8/9/10/12/14/16/18/999px) and nest inner corners one step smaller than the parent.",
+      "Do keep the shell rules: 232px sidebar and 1000px column on desktop; ≤899px sticky top bar, bottom tab bar and bottom-sheet modals; 16px form controls on phone.",
+      "Do expose state with `aria-current=\"page\"` on active nav/tab and `aria-pressed` on chips, segments and period filters, and trap and restore focus in dialogs."
+    ],
+    "donts": [
+      "Don't add a light theme, white cards or light-grey borders; the interface is always dark (`color-scheme: dark`).",
+      "Don't use flat solid fills for buttons, chips, active states or badges — the specular cap and 4-stop gel are the material.",
+      "Don't use HTC green as a decorative wash or highlight non-active, non-positive content with it.",
+      "Don't apply coloured glow to resting neutral surfaces; glow is reserved for state.",
+      "Don't introduce a third typeface, a serif or condensed display type; one handset sans stack plus one mono stack only.",
+      "Don't use colours outside the token set — the legacy Android XML palette (#ECEEE9 paper, #16414D petrol, #F2C230 signal) predates this world and should not seed new UI.",
+      "Don't truncate KPI feet (wrap them) or let the odometer number or vehicle selector wrap; only secondary identity lines may ellipsize.",
+      "Don't use native select chevrons, browser default focus rings, or text smaller than 12px for body copy.",
+      "Don't shrink touch targets below 32px (34px icon buttons, 38px buttons, 40px fields, 54px tab items)."
+    ]
+  }
+}

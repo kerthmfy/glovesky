@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "execution_step": "steps/step-09-finish.md",
+  "tasks": [
+    {"id": "scaffold", "objective": "Project layout, .gitignore, README", "dependencies": [], "validation": ["files exist"], "status": "complete"},
+    {"id": "core-js", "objective": "Shared web/core.js domain logic + Node unit tests", "dependencies": ["scaffold"], "validation": ["node --test web/tests/core.test.mjs passes (18 tests)"], "status": "complete"},
+    {"id": "mac-server", "objective": "Swift JSON store + embedded HTTP server (ping, sync, loopback ui routes, static web) + server-only mode", "dependencies": ["scaffold"], "validation": ["swiftc builds", "curl checks pass", "wrong pair code 401"], "status": "complete"},
+    {"id": "mac-app-ui", "objective": "Web UI (HTC Sense/Symbian glass restyle, currency picker with PHP default) + AppKit/WKWebView macOS app bundle + build script", "dependencies": ["core-js", "mac-server"], "validation": ["build-macos.sh produces signed dist/Drivvo Personal.app"], "status": "complete"},
+    {"id": "ui-e2e", "objective": "Browser E2E against server-only app: vehicle, fill-ups with consumption, expense, reminder, reports, currency switch, reload persistence", "dependencies": ["mac-app-ui"], "validation": ["browse flow + screenshots"], "status": "complete"},
+    {"id": "android-sdk", "objective": "Android SDK cmdline-tools + platforms;android-35 + build-tools;35.0.0", "dependencies": [], "validation": ["tools present"], "status": "complete"},
+    {"id": "android-app", "objective": "Android WebView shell (Java bridge: state file + sync HTTP), manifest/res, SDK-direct build script -> signed APK", "dependencies": ["core-js", "android-sdk"], "validation": ["apksigner verify", "APK contents", "on-device launch UNAVAILABLE (no device/emulator)"], "status": "complete"},
+    {"id": "sync-e2e", "objective": "Automated simulated-client sync test against server-only hub: push/pull, LWW conflict, tombstone, pair code rejection", "dependencies": ["mac-server", "core-js"], "validation": ["node scripts/test-sync.mjs passes (12 checks)"], "status": "complete"},
+    {"id": "review-validate", "objective": "README, self-review, APEX validate/examine, finish", "dependencies": ["mac-app-ui", "android-app", "ui-e2e", "sync-e2e"], "validation": ["re-run all checks: green"], "status": "complete"}
+  ]
+}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#2f3840">
+  <title>Glovesky</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar" id="sidebar" aria-label="Navigation"></aside>
+    <div class="main-wrap">
+      <header class="mobile-top" id="mobileTop"></header>
+      <main class="main" id="main"></main>
+    </div>
+    <nav class="tabbar" id="tabbar" aria-label="Sections"></nav>
+  </div>
+  <div id="modalRoot"></div>
+  <div class="toast-root" id="toastRoot" aria-live="polite"></div>
+  <input type="file" id="importFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" hidden>
+  <datalist id="serviceTypeList"></datalist>
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
