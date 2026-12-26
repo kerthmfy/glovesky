@@ -16,7 +16,7 @@ libc = "0.2"
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSProcessInfo", "NSString", "NSCalendar", "NSDate", "NSError", "NSObject", "NSBundle", "NSHost"] }
 objc2-user-notifications = "0.3"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "NSGlassEffectView", "NSView", "NSResponder", "NSWindow", "NSButton", "NSButtonCell", "NSCell", "NSControl", "NSImage", "NSColor", "NSFontDescriptor", "NSImageView"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "NSApplication", "NSAppearance", "NSGlassEffectView", "NSView", "NSResponder", "NSWindow", "NSButton", "NSButtonCell", "NSCell", "NSControl", "NSImage", "NSColor", "NSFontDescriptor", "NSImageView"] }
 block2 = "0.6"
 
 [profile.release]

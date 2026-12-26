@@ -60,8 +60,57 @@
   };
 
   function icon(name, cls) {
+    if (document.documentElement.getAttribute('data-platform') === 'android') {
+      var ms = MATERIAL_ICONS[name] || 'circle';
+      return '<span class="msym ic ' + (cls || '') + '" aria-hidden="true">' + ms + '</span>';
+    }
     return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
   }
+
+  // Icon names for Material Symbols Rounded on Android (the Mac keeps Phosphor).
+  var MATERIAL_ICONS = {
+    dash: 'dashboard',
+    wrench: 'build',
+    receipt: 'receipt_long',
+    bell: 'notifications',
+    chart: 'bar_chart',
+    car: 'directions_car',
+    plus: 'add',
+    pencil: 'edit',
+    trash: 'delete',
+    check: 'check',
+    x: 'close',
+    chevronRight: 'chevron_right',
+    sync: 'sync',
+    download: 'download',
+    upload: 'upload',
+    calendar: 'calendar_month',
+    pin: 'location_on',
+    clock: 'schedule',
+    coins: 'payments',
+    shield: 'shield',
+    doc: 'description',
+    oil: 'oil_barrel',
+    spark: 'bolt',
+    battery: 'battery_full',
+    tire: 'tire_repair',
+    steer: 'settings_input_component',
+    brake: 'album',
+    wash: 'local_car_wash',
+    fuel: 'local_gas_station',
+    filter: 'filter_alt',
+    inspect: 'search',
+    road: 'add_road',
+    engine: 'settings',
+    air: 'air',
+    sign: 'signpost',
+    dashLine: 'dashboard',
+    wrenchLine: 'build',
+    receiptLine: 'receipt_long',
+    bellLine: 'notifications',
+    chartLine: 'bar_chart',
+    carLine: 'directions_car'
+  };
 
   // Text-only wordmark: bespoke geometric caps with the V drawn as a
   // forked wrench / holder tool — pin tips, pivot boss and a handle tail
@@ -77,19 +126,27 @@
   var state = {
     mode: 'local',
     doc: C.normalizeDoc(null),
-    prefs: { currency: C.DEFAULT_CURRENCY, selectedVehicleId: '' },
+    prefs: { currency: C.DEFAULT_CURRENCY, selectedVehicleId: '', appearance: 'system' },
     meta: null,
     deviceId: 'web',
     view: 'dash',
     period: 'month',
     costsTab: 'costs',
     syncStatus: null,
+    discovery: { status: 'idle', hubs: [], error: '' },
+    pairRequests: [],
     saveChain: Promise.resolve(),
     modal: null
   };
 
   var syncInFlight = false;
   var importMode = 'backup';
+  var pairing = null;
+  var pairChoice = null;
+  var discoverTimer = null;
+  var scanPrevStatus = null;
+  var lineState = null;
+  var lineGroups = [];
 
   // ---------- small helpers ----------
 
@@ -103,6 +160,26 @@
 
   function currencySymbol() { return C.currencySymbol(state.prefs.currency); }
   function money(n) { return C.money(n, currencySymbol()); }
+
+  function normalizeAppearance(mode) {
+    return mode === 'light' || mode === 'dark' ? mode : 'system';
+  }
+
+  // Applies the stored appearance to the page and tells the native shells to
+  // match: the Mac window appearance (glass rail + system glass) and Android's
+  // window and system bars.
+  function applyAppearance(mode) {
+    var pref = normalizeAppearance(mode);
+    state.prefs.appearance = pref;
+    if (window.__gloveskyAppearance) window.__gloveskyAppearance(pref);
+    if (window.ipc && typeof window.ipc.postMessage === 'function' && document.documentElement.classList.contains('native-glass')) {
+      window.ipc.postMessage(JSON.stringify({ action: 'appearance', appearance: pref }));
+    }
+    if (window.AndroidBridge && typeof window.AndroidBridge.setAppearance === 'function') {
+      try { window.AndroidBridge.setAppearance(pref); } catch (e) { /* ignore */ }
+    }
+    if (window.GloveskyMaterial) window.GloveskyMaterial.sync();
+  }
   function today() { return C.todayISO(); }
   function vehicleList() { return C.vehicles(state.doc.records); }
   function unitOf(v) { return C.distanceUnit(v); }
@@ -204,6 +281,7 @@
   function saveDocLocal() {
     state.doc.settings.currency = state.prefs.currency;
     state.doc.settings.selectedVehicleId = state.prefs.selectedVehicleId;
+    state.doc.settings.appearance = state.prefs.appearance;
     if (state.mode === 'android' && window.AndroidBridge) {
       try { window.AndroidBridge.saveState(JSON.stringify(state.doc)); } catch (e) { /* ignore */ }
     } else if (state.mode === 'local') {
@@ -233,17 +311,36 @@
       });
     } else {
       saveDocLocal();
+      if (state.mode === 'android') androidLocalSaved();
     }
   }
+
+  // The Mac hub tells the page when the phone has pushed records into it or
+  // asked to pair.
+  window.__gloveskyRemoteChange = function () {
+    if (state.mode !== 'server') return;
+    checkPairRequests();
+    fetch('/api/v1/ui-state', { cache: 'no-store' }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (data) {
+      if (!data || !data.ok || !Array.isArray(data.records)) return;
+      var merged = C.mergeRecords(state.doc.records, data.records);
+      if (JSON.stringify(merged) !== JSON.stringify(state.doc.records)) {
+        state.doc.records = merged;
+        render();
+      }
+    }).catch(function () { /* ignore */ });
+  };
 
   function savePrefs() {
     state.doc.settings.currency = state.prefs.currency;
     state.doc.settings.selectedVehicleId = state.prefs.selectedVehicleId;
+    state.doc.settings.appearance = state.prefs.appearance;
     if (state.mode === 'server') {
       fetch('/api/v1/ui-prefs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prefs: { currency: state.prefs.currency, selectedVehicleId: state.prefs.selectedVehicleId } })
+        body: JSON.stringify({ prefs: { currency: state.prefs.currency, selectedVehicleId: state.prefs.selectedVehicleId, appearance: state.prefs.appearance } })
       }).catch(function () { /* non-fatal */ });
     } else {
       saveDocLocal();
@@ -298,6 +395,7 @@
       state.deviceId = dev;
       state.prefs.currency = C.normalizeCurrency(state.doc.settings.currency);
       state.prefs.selectedVehicleId = state.doc.settings.selectedVehicleId || '';
+      state.prefs.appearance = normalizeAppearance(state.doc.settings.appearance);
       finishBoot();
       return;
     }
@@ -314,6 +412,7 @@
         var prefs = data.prefs || {};
         state.prefs.currency = C.normalizeCurrency(prefs.currency);
         state.prefs.selectedVehicleId = typeof prefs.selectedVehicleId === 'string' ? prefs.selectedVehicleId : '';
+        state.prefs.appearance = normalizeAppearance(prefs.appearance);
         finishBoot();
       }).catch(function () {
         bootLocal();
@@ -337,6 +436,7 @@
     state.deviceId = dev;
     state.prefs.currency = C.normalizeCurrency(state.doc.settings.currency);
     state.prefs.selectedVehicleId = state.doc.settings.selectedVehicleId || '';
+    state.prefs.appearance = normalizeAppearance(state.doc.settings.appearance);
     finishBoot();
   }
 
@@ -348,8 +448,13 @@
 
   function finishBoot() {
     fillDatalists();
+    applyAppearance(state.prefs.appearance);
     render();
     if (state.mode === 'android') androidAutoSync();
+    if (state.mode === 'server') {
+      checkPairRequests();
+      setInterval(function () { if (!document.hidden) checkPairRequests(); }, 3000);
+    }
   }
 
   // ---------- shell rendering ----------
@@ -390,7 +495,7 @@
     var el = $('sidebar');
     if (!el) return;
     var foot = state.mode === 'server'
-      ? '<b>On this Mac</b> · your data stays here; phones sync over the local network.'
+      ? '<b>On this Mac</b> · your data stays here.'
       : state.mode === 'android'
         ? '<b>On this phone</b> · syncs with your Mac over Wi-Fi. Nothing in the cloud.'
         : '<b>In this browser</b> · no account, no subscription.';
@@ -415,9 +520,12 @@
     el.style.display = '';
     el.innerHTML = navList(v).map(function (it) {
       var label = it.id === 'dash' ? 'Home' : it.label;
-      return '<button class="tab-item' + (state.view === it.id ? ' active' : '') + '" data-act="nav" data-view="' + it.id + '"' + (state.view === it.id ? ' aria-current="page"' : '') + '>' +
-        (it.badge ? '<span class="nav-count">' + it.badge + '</span>' : '') +
-        icon(it.icon) + '<span>' + label + '</span></button>';
+      var on = state.view === it.id;
+      var name = label + (it.badge ? ', ' + it.badge + ' need attention' : '');
+      return '<button class="tab-item' + (on ? ' active' : '') + '" data-act="nav" data-view="' + it.id + '" aria-label="' + esc(name) + '" title="' + esc(label) + '"' + (on ? ' aria-current="page"' : '') + '>' +
+        icon(on ? it.icon : SECTION_ICON[it.id][0]) +
+        '<span class="tab-label" aria-hidden="true">' + esc(label) + '</span>' +
+        (it.badge ? '<span class="nav-count">' + it.badge + '</span>' : '') + '</button>';
     }).join('');
   }
 
@@ -447,34 +555,38 @@
   }
 
   var lastViewKey = '';
+  var renderedView = '';
+  var VIEW_ORDER = ['dash', 'services', 'costs', 'reminders', 'reports', 'garage'];
 
   function reducedMotion() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
-  function renderNow() {
-    var v = currentVehicle();
-    renderSidebar(v);
-    renderMobileTop(v);
-    renderTabbar(v);
-    renderRail(v);
+  function viewHtml(v, view) {
+    if (view === 'services') return renderServices(v);
+    if (view === 'costs') return renderCosts(v);
+    if (view === 'reminders') return renderReminders(v);
+    if (view === 'reports') return renderReports(v);
+    if (view === 'garage') return renderGarage(v);
+    return renderDashboard(v);
+  }
+
+  // Section body only: the top bar, rail and tab bar stay in place, so a
+  // section switch never rebuilds the glass chrome around the content.
+  function renderContent(v) {
     var main = $('main');
     if (!main) return;
     if (!v) {
       lastViewKey = 'onboard';
+      renderedView = '';
       syncNativeView('');
       main.innerHTML = renderOnboarding();
       return;
     }
     var view = state.view;
-    var html;
-    if (view === 'services') html = renderServices(v);
-    else if (view === 'costs') html = renderCosts(v);
-    else if (view === 'reminders') html = renderReminders(v);
-    else if (view === 'reports') html = renderReports(v);
-    else if (view === 'garage') html = renderGarage(v);
-    else html = renderDashboard(v);
-    main.innerHTML = html;
+    renderedView = view;
+    main.innerHTML = viewHtml(v, view);
+    layoutServiceLine();
     var key = view + '|' + v.id;
     if (key !== lastViewKey) {
       lastViewKey = key;
@@ -484,28 +596,63 @@
     updateSyncStatusDom();
   }
 
+  function renderChrome(v) {
+    renderSidebar(v);
+    renderMobileTop(v);
+    renderTabbar(v);
+    renderRail(v);
+  }
+
+  function renderNow() {
+    var v = currentVehicle();
+    renderChrome(v);
+    renderContent(v);
+  }
+
   function render() {
     renderNow();
   }
 
-  // Section and vehicle switches: View Transition when the platform has it,
-  // otherwise the CSS viewIn keyframe on .main.
-  function renderFluid() {
-    if (!document.startViewTransition || reducedMotion()) {
-      var main = $('main');
-      renderNow();
-      if (main && !reducedMotion()) {
-        main.classList.remove('view-enter');
-        void main.offsetWidth;
-        main.classList.add('view-enter');
+  // Active states in the HTML tab bar and rail, toggled in place so existing
+  // nodes (and keyboard focus) survive the switch.
+  function syncNavActive(view) {
+    var items = document.querySelectorAll('.tab-item[data-view], .rail-item[data-view]');
+    for (var j = 0; j < items.length; j++) {
+      var item = items[j];
+      var id = item.getAttribute('data-view');
+      var on = id === view;
+      var was = item.classList.contains('active');
+      item.classList.toggle('active', on);
+      if (on) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
+      if (was !== on) {
+        var pair = SECTION_ICON[id] || SECTION_ICON.dash;
+        var svg = item.querySelector('svg.ic');
+        if (svg) svg.innerHTML = ICONS[on ? pair[1] : pair[0]] || '';
       }
-      return;
     }
-    try {
-      var vt = document.startViewTransition(function () { renderNow(); });
-      if (vt && vt.finished && vt.finished.then) vt.finished.then(null, function () { /* transition skipped */ });
-    } catch (err) {
-      renderNow();
+  }
+
+  // Section and vehicle switches: one short fade with a 6px nudge in the
+  // direction of travel, no scale or bounce. `full` also refreshes the chrome
+  // (vehicle changes); section switches leave it alone.
+  function renderFluid(full) {
+    var v = currentVehicle();
+    var view = state.view;
+    var dir = 0;
+    if (v && renderedView && renderedView !== view) {
+      var from = VIEW_ORDER.indexOf(renderedView);
+      var to = VIEW_ORDER.indexOf(view);
+      if (from >= 0 && to >= 0 && from !== to) dir = to > from ? 1 : -1;
+    }
+    if (v) syncNavActive(view);
+    var main = $('main');
+    if (main && !reducedMotion()) main.style.setProperty('--vt-x', (dir * 6) + 'px');
+    if (full || !v) renderChrome(v);
+    renderContent(v);
+    if (main && v && !reducedMotion()) {
+      main.classList.remove('view-enter');
+      void main.offsetWidth;
+      main.classList.add('view-enter');
     }
   }
 
@@ -513,7 +660,8 @@
   // under html.native-glass and keeps the 84px content offset.
   window.__gloveskyNative = {
     nav: function (view) {
-      if (['dash', 'services', 'costs', 'reminders', 'reports', 'garage'].indexOf(view) < 0) return;
+      if (VIEW_ORDER.indexOf(view) < 0) return;
+      if (view === state.view) return;
       state.view = view;
       renderFluid();
     }
@@ -547,16 +695,16 @@
     return '<div class="onboard">' +
       '<div class="onboard-rule"></div>' +
       '<h1>The service book your car deserves.</h1>' +
-      '<p class="onboard-lead">Log what gets done, get reminded before insurance, registration and service fall due, and see what the vehicle really costs — per day and per kilometre. No account, no ads, no subscription.</p>' +
+      '<p class="onboard-lead">Log what gets done, get reminded before insurance, registration and service fall due, and see what the vehicle really costs, per day and per kilometre. No account, no ads, no subscription.</p>' +
       '<div class="onboard-actions">' +
         '<button class="btn btn-primary" data-act="add" data-type="vehicle">' + icon('plus') + 'Add your vehicle</button>' +
         '<button class="btn btn-ghost" data-act="import-drivvo">' + icon('upload') + 'Import from Drivvo</button>' +
         '<button class="btn btn-ghost" data-act="import">' + icon('upload') + 'Import a backup</button>' +
       '</div>' +
       '<ul class="onboard-points">' +
-        '<li><span class="row-ic petrol">' + icon('wrench') + '</span><div><b>Service history</b><span>Oil changes, tires, brakes — each with date, odometer, shop and cost, kept for as long as you own the vehicle.</span></div></li>' +
+        '<li><span class="row-ic petrol">' + icon('wrench') + '</span><div><b>Service history</b><span>Oil changes, tires, brakes, each with date, odometer, shop and cost, kept for as long as you own the vehicle.</span></div></li>' +
         '<li><span class="row-ic copper">' + icon('bell') + '</span><div><b>Reminders that know your mileage</b><span>Tax, insurance, registration and service, by date or odometer, with a heads-up before they are due.</span></div></li>' +
-        '<li><span class="row-ic slate">' + icon('chart') + '</span><div><b>Reports without spreadsheets</b><span>Cost, income and balance for any period — per day and per km, with a month-by-month chart.</span></div></li>' +
+        '<li><span class="row-ic slate">' + icon('chart') + '</span><div><b>Reports without spreadsheets</b><span>Cost, income and balance for any period, per day and per kilometre, with a month-by-month chart.</span></div></li>' +
       '</ul>' +
     '</div>';
   }
@@ -594,25 +742,30 @@
     });
     if (services.length > 24) services = services.slice(services.length - 24);
 
-    var stops = services.map(function (r) {
-      var label = entryTitle(r) + ' · ' + C.group(Number(r.odometer), 0) + ' ' + u;
-      return '<button class="stop stop-past" style="left:' + pos(r.odometer).toFixed(1) + '%" data-act="edit" data-type="service" data-id="' + esc(r.id) + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"></button>';
-    }).join('');
+    var lineStops = services.map(function (r) {
+      return { kind: 'service', id: r.id, pos: pos(r.odometer), title: entryTitle(r), meta: C.group(Number(r.odometer), 0) + ' ' + u };
+    });
 
     var firstDue = dues.length ? dues[0] : null;
-    var dueStops = dues.slice(0, 6).map(function (r) {
+    dues.slice(0, 6).forEach(function (r) {
       var st = C.reminderStatus(r, v, curOdo, today());
-      var label = (r.title || r.kind || 'Reminder') + ' · ' + C.group(Number(r.dueOdometer), 0) + ' ' + u;
-      return '<button class="stop stop-due' + (st.state === 'overdue' ? ' is-overdue' : '') + '" style="left:' + pos(r.dueOdometer).toFixed(1) + '%" data-act="edit" data-type="reminder" data-id="' + esc(r.id) + '" aria-label="' + esc(label + ' — ' + st.reasons.join(' · ')) + '" title="' + esc(label) + '"></button>';
-    }).join('');
+      lineStops.push({
+        kind: 'reminder', id: r.id, pos: pos(r.dueOdometer),
+        title: r.title || r.kind || 'Reminder',
+        meta: C.group(Number(r.dueOdometer), 0) + ' ' + u + ' · ' + st.reasons.join(' · '),
+        overdue: st.state === 'overdue'
+      });
+    });
 
     var nextLabel = '';
     if (firstDue) {
       var labelPos = Math.min(88, Math.max(12, pos(firstDue.dueOdometer)));
-      nextLabel = '<span class="stop-label" style="left:' + labelPos.toFixed(1) + '%">' + esc(firstDue.title || firstDue.kind || 'Reminder') + ' · ' + C.group(Number(firstDue.dueOdometer), 0) + ' ' + u + '</span>';
+      var labelEdge = labelPos > 66 ? ' end' : labelPos < 34 ? ' start' : '';
+      nextLabel = '<span class="stop-label' + labelEdge + '" style="left:' + labelPos.toFixed(1) + '%">' + esc(firstDue.title || firstDue.kind || 'Reminder') + ' · ' + C.group(Number(firstDue.dueOdometer), 0) + ' ' + u + '</span>';
     }
 
     var nowPos = pos(curOdo).toFixed(1);
+    lineState = { stops: lineStops, nowPos: pos(curOdo) };
     var lastSvc = services.length ? services[services.length - 1] : null;
     var lineSummary = 'Odometer route from ' + C.group(start, 0) + ' to ' + C.group(end, 0) + ' ' + u + '. Now ' + C.group(curOdo, 0) + ' ' + u + '.' +
       (lastSvc ? ' Last service ' + entryTitle(lastSvc) + ' at ' + C.group(Number(lastSvc.odometer), 0) + ' ' + u + '.' : '') +
@@ -634,12 +787,85 @@
         '<span class="line-base"></span>' +
         '<span class="line-past" style="width:' + nowPos + '%"></span>' +
         '<span class="line-future" style="left:' + nowPos + '%"></span>' +
-        stops + dueStops + nextLabel +
+        '<div class="line-stops" data-line-stops></div>' + nextLabel +
         '<span class="stop stop-now" style="left:' + nowPos + '%" aria-hidden="true"></span>' +
       '</div>' +
-      '<div class="line-foot"><span>Tracked <b>' + C.group(tracked, 0) + ' ' + u + '</b></span><span>' + esc(odoSourceText(v, curOdo)) + '</span>' + nextDueHtml + '</div>' +
+      '<div class="line-foot"><span>' + esc(odoSourceText(v, curOdo)) + '</span>' + nextDueHtml + '</div>' +
       (extraHtml || '') +
     '</section>';
+  }
+
+  // Stops closer than the tap-target gap share one numbered stop, so the route
+  // never hides a stop under its neighbour; opening the group lists each record.
+  var LINE_STOP_GAP = 26;
+
+  function lineStopButtonHtml(s, leftPct) {
+    var cls = s.kind === 'reminder' ? 'stop stop-due' + (s.overdue ? ' is-overdue' : '') : 'stop stop-past';
+    var label = s.title + ' · ' + s.meta;
+    var left = typeof leftPct === 'number' ? leftPct : s.pos;
+    return '<button type="button" class="' + cls + '" style="left:' + left.toFixed(2) + '%" data-act="edit" data-type="' + s.kind + '" data-id="' + esc(s.id) + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"></button>';
+  }
+
+  function layoutServiceLine() {
+    var host = document.querySelector('[data-line-stops]');
+    if (!host || !lineState) return;
+    var width = host.getBoundingClientRect().width;
+    var stops = lineState.stops.slice().sort(function (a, b) { return a.pos - b.pos; });
+    var groups = [];
+    lineGroups = [];
+    var html = '';
+    if (!(width > 0)) {
+      stops.forEach(function (s) { html += lineStopButtonHtml(s); });
+    } else {
+      var nowPx = (lineState.nowPos / 100) * width;
+      stops.forEach(function (s) {
+        var px = (s.pos / 100) * width;
+        var last = groups[groups.length - 1];
+        var crossesNow = last && ((last.lastPx <= nowPx) !== (px <= nowPx));
+        if (last && !crossesNow && px - last.lastPx <= LINE_STOP_GAP) {
+          last.items.push(s);
+          last.sumPx += px;
+          last.lastPx = px;
+        } else {
+          groups.push({ items: [s], sumPx: px, lastPx: px });
+        }
+      });
+      var lastCenterPx = -Infinity;
+      groups.forEach(function (g) {
+        var hasPast = g.items.some(function (s) { return s.pos <= lineState.nowPos + 0.01; });
+        var px = g.items.length === 1 ? g.sumPx : g.sumPx / g.items.length;
+        if (hasPast && px > nowPx - 18) px = Math.max(nowPx - 18, lastCenterPx + LINE_STOP_GAP);
+        if (!hasPast && px < nowPx + 18) px = Math.min(nowPx + 18, width - 8);
+        px = Math.max(8, Math.min(width - 8, px));
+        lastCenterPx = px;
+        if (g.items.length === 1) {
+          html += lineStopButtonHtml(g.items[0], (px / width) * 100);
+          return;
+        }
+        lineGroups.push(g);
+        var first = g.items[0], last = g.items[g.items.length - 1];
+        var span = first.meta.split(' · ')[0] + ' to ' + last.meta.split(' · ')[0];
+        var label = plural(g.items.length, 'stop') + ' close together, ' + span;
+        html += '<button type="button" class="stop stop-group" style="left:' + ((px / width) * 100).toFixed(2) + '%" data-act="stop-group" data-group="' + (lineGroups.length - 1) + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"><span class="stop-count">' + g.items.length + '</span></button>';
+      });
+    }
+    host.innerHTML = html;
+  }
+
+  function openStopGroup(g) {
+    if (!g) return;
+    var rows = g.items.map(function (s) {
+      return '<button type="button" class="menu-item" data-act="edit" data-type="' + s.kind + '" data-id="' + esc(s.id) + '">' +
+        '<span><span class="t">' + esc(s.title) + '</span><span class="d">' + esc(s.meta) + '</span></span>' +
+      '</button>';
+    }).join('');
+    openModal({
+      title: plural(g.items.length, 'stop') + ' close together',
+      body: '<p class="modal-msg">These sit next to each other on the odometer line. Pick one to open it.</p><div class="menu-list">' + rows + '</div>',
+      narrow: true,
+      hideFoot: true,
+      focusSelector: '.menu-item'
+    });
   }
 
   function statCellHtml(label, value, foot, cls) {
@@ -753,9 +979,9 @@
     var costPer = tracked > 0 ? allTot.cost / tracked : null;
 
     var stats = '<div class="line-stats">' +
-      statCellHtml('Spent this month', money(mTot.cost), 'Services ' + money(mTot.services) + ' · Other ' + money(mTot.expenses), 'cost') +
+      statCellHtml('Spent this month', money(mTot.cost), 'Services\u00A0' + money(mTot.services) + ', other\u00A0' + money(mTot.expenses), 'cost') +
       statCellHtml('Income this month', money(mTot.income), 'Balance ' + money(mTot.balance), 'income') +
-      statCellHtml('Cost per ' + u, costPer == null ? '—' : money(costPer), 'All time · ' + C.group(tracked, 0) + ' ' + u + ' tracked', '') +
+      statCellHtml('Cost per ' + u, costPer == null ? '—' : money(costPer), 'All time', '') +
       statCellHtml('Distance tracked', C.group(tracked, 0) + ' ' + u, 'Since ' + C.group(startOdo, 0) + ' ' + u, '') +
     '</div>';
 
@@ -766,13 +992,13 @@
     if (dueList.length) {
       dueHtml = '<div class="check-list">' + dueList.map(function (x) { return checkItemHtml(x.reminder, x.status, v); }).join('') + '</div>';
     } else {
-      dueHtml = '<div class="card-pad"><p class="footnote">No reminders yet. Set one for your next oil change or insurance renewal — by date, by odometer, or both. <button class="link-btn" data-act="add" data-type="reminder">Add a reminder</button></p></div>';
+      dueHtml = '<div class="card-pad"><p class="footnote">No reminders yet. Set one for your next oil change or insurance renewal, by date, by odometer, or both. <button class="link-btn" data-act="add" data-type="reminder">Add a reminder</button></p></div>';
     }
 
     var recent = C.timeline(recs, v.id).slice(0, 5);
     var recentHtml = recent.length
       ? '<div class="rows">' + recent.map(function (r) { return entryRowHtml(r, v, true); }).join('') + '</div>'
-      : '<div class="empty"><div class="empty-ic">' + icon('wrench') + '</div><h3>Nothing logged yet</h3><p>Start with the last service you had done — date, odometer, shop and what it cost.</p><button class="btn btn-primary" data-act="add" data-type="service">' + icon('plus') + '<span>Log a service</span></button></div>';
+      : '<div class="empty"><div class="empty-ic">' + icon('wrench') + '</div><h3>Nothing logged yet</h3><p>Start with the last service you had done: date, odometer, shop and what it cost.</p><button class="btn btn-primary" data-act="add" data-type="service">' + icon('plus') + '<span>Log a service</span></button></div>';
 
     return '<div class="page-head"><div><h1>Dashboard</h1><p class="page-sub">The month at a glance, and what needs attention.</p></div>' +
       '<div class="page-actions"><button class="btn btn-primary" data-act="add-menu">' + icon('plus') + '<span>Add</span></button></div></div>' +
@@ -791,7 +1017,7 @@
     var list = C.entriesOfType(recs, v.id, 'service').sort(newestFirst);
     var total = 0;
     list.forEach(function (r) { total += C.serviceTotal(r); });
-    var head = '<div class="page-head"><div><h1>Services</h1><p class="page-sub">Oil changes, tires, brakes and every visit — date, odometer, place and cost, kept as your service history.</p></div>' +
+    var head = '<div class="page-head"><div><h1>Services</h1><p class="page-sub">Oil changes, tires, brakes and every visit: date, odometer, place and cost, kept as your service history.</p></div>' +
       '<div class="page-actions">' + addButton('service', 'Add service') + '</div></div>';
     if (!list.length) {
       return head + emptyCard('wrench', 'No services logged yet', 'Start with the last service you had done — the date, odometer and shop. It becomes your service history for as long as you own the vehicle.', 'Log a service', 'service');
@@ -823,7 +1049,7 @@
       '<button class="' + (tab === 'income' ? 'active' : '') + '" data-act="costs-tab" data-tab="income" aria-pressed="' + (tab === 'income') + '">Income <span class="count">' + incomeCount + '</span></button>' +
     '</div>';
 
-    var head = '<div class="page-head"><div><h1>Costs</h1><p class="page-sub">What was not a service visit — insurance, registration, fuel, tolls — plus any income you want to set against the vehicle.</p></div>' +
+    var head = '<div class="page-head"><div><h1>Costs</h1><p class="page-sub">What was not a service visit: insurance, registration, fuel, tolls. Plus any income you want to set against the vehicle.</p></div>' +
       '<div class="page-actions">' + addButton(type, tab === 'income' ? 'Add income' : 'Add cost') + '</div></div>';
 
     var summary = '<p class="summary-line">This month <b>' + money(monthVal) + '</b> · This year <b>' + money(yearVal) + '</b></p>';
@@ -850,7 +1076,7 @@
       return String(b.lastDoneAt || b.date || '').localeCompare(String(a.lastDoneAt || a.date || ''));
     });
 
-    var head = '<div class="page-head"><div><h1>Reminders</h1><p class="page-sub">Tax, insurance, registration and service — by date, by odometer, or both. Mark one done and a repeating reminder rolls on to the next.</p></div>' +
+    var head = '<div class="page-head"><div><h1>Reminders</h1><p class="page-sub">Tax, insurance, registration and service, by date, by odometer, or both. Mark one done and a repeating reminder rolls on to the next.</p></div>' +
       '<div class="page-actions">' + addButton('reminder', 'Add reminder') + '</div></div>';
 
     var activeHtml = sorted.length
@@ -987,7 +1213,7 @@
       bdHtml = '<div class="card"><div class="card-pad"><p class="footnote">No costs in this period yet. Add a service or a cost and it shows up here.</p></div></div>';
     }
 
-    return '<div class="page-head"><div><h1>Reports</h1><p class="page-sub">Cost, income and balance for the period — per day and per kilometre, with the month-by-month picture.</p></div></div>' +
+    return '<div class="page-head"><div><h1>Reports</h1><p class="page-sub">Cost, income and balance for the period, per day and per kilometre, with the month-by-month picture.</p></div></div>' +
       '<div class="report-top">' + chips + note + '</div>' +
       cards + chart + bdHtml;
   }
@@ -1022,8 +1248,16 @@
     if (!known && cur) {
       opts = '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>' + opts;
     }
+    var app = state.prefs.appearance;
+    var modes = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']];
+    var appBtns = modes.map(function (m) {
+      return '<button type="button" class="' + (app === m[0] ? 'active' : '') + '" data-act="appearance" data-mode="' + m[0] + '" aria-pressed="' + (app === m[0]) + '">' + m[1] + '</button>';
+    }).join('');
     return '<div class="card"><div class="card-pad">' +
       '<div class="panel-title">Display</div>' +
+      '<div class="field mt-12"><span class="label">Appearance</span>' +
+      '<div class="seg" role="group" aria-label="Appearance">' + appBtns + '</div>' +
+      '<span class="hint">Light, dark, or follow this device.</span></div>' +
       '<div class="field mt-12"><label for="currencyInput">Currency</label>' +
       '<select id="currencyInput" data-change="currency">' + opts + '</select>' +
       '<span class="hint">Used for every amount, on this device.</span></div>' +
@@ -1043,6 +1277,51 @@
     '</div></div>';
   }
 
+  // Pairing QR: the Mac shows a code the phone camera reads (web/qrcode.js,
+  // MIT — see web/licenses/qrcode-generator-MIT.txt).
+  function pairAddressRank(ip) {
+    if (/^192\.168\./.test(ip)) return 3;
+    if (/^10\./.test(ip)) return 2;
+    if (/^172\.(1[6-9]|2\d|3[01])\./.test(ip)) return 1;
+    return 0;
+  }
+
+  function pickPairAddress(addrs) {
+    var best = '', rank = -1;
+    for (var i = 0; i < addrs.length; i++) {
+      var ip = String(addrs[i] || '');
+      if (!ip || ip.indexOf('127.') === 0 || ip.indexOf('169.254.') === 0) continue;
+      var r = pairAddressRank(ip);
+      if (r > rank) { rank = r; best = ip; }
+    }
+    return best;
+  }
+
+  function pairUri(host, port, code) {
+    return 'glovesky://pair?h=' + encodeURIComponent(host) + '&p=' + encodeURIComponent(String(port)) + '&c=' + encodeURIComponent(String(code));
+  }
+
+  // Drawn dark-on-light in both themes so the phone camera reads it the same way.
+  function qrSvg(text) {
+    if (typeof window.qrcode !== 'function') return '';
+    var qr;
+    try {
+      qr = window.qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+    } catch (e) { return ''; }
+    var n = qr.getModuleCount();
+    var pad = 2;
+    var d = '';
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) d += 'M' + (c + pad) + ' ' + (r + pad) + 'h1v1h-1z';
+      }
+    }
+    var size = n + pad * 2;
+    return '<svg class="qr-svg" viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges" aria-hidden="true"><path d="' + d + '" fill="currentColor"/></svg>';
+  }
+
   function syncCardHtml() {
     if (state.mode === 'server') {
       var m = state.meta || {};
@@ -1051,33 +1330,61 @@
       var addrHtml = addrs.length
         ? addrs.map(function (ip) { return '<div class="addr">' + esc(ip + ':' + port) + '</div>'; }).join('')
         : '<div class="sync-note">Join this Mac to Wi-Fi to see its address.</div>';
+      var qrHost = pickPairAddress(addrs);
+      var qrMarkup = (qrHost && m.pairCode) ? qrSvg(pairUri(qrHost, port, m.pairCode)) : '';
+      var qrBlock = qrMarkup
+        ? '<div class="sync-qr"><div class="qr-tile">' + qrMarkup + '</div><span class="qr-cap">Scan with your phone</span></div>'
+        : '';
       return '<div class="card"><div class="card-pad">' +
         '<div class="panel-title">Sync with Android</div>' +
-        '<p class="panel-desc">On your phone, open Glovesky, go to Garage, and enter this address with the pairing code. Both devices need to be on the same Wi-Fi.</p>' +
-        '<div class="sync-block">' +
-          '<div class="kv"><span class="k">Address and port</span><div class="addr-list">' + addrHtml + '</div></div>' +
-          '<div class="kv"><span class="k">Pairing code</span><div class="pair-code"><span class="code">' + esc(m.pairCode || '------') + '</span></div></div>' +
-          '<div class="sync-note">This Mac keeps the main copy' + (m.dataPath ? ' in ' + esc(shortenPath(m.dataPath)) : '') + '. Services, costs, income and reminders merge both ways each time the phone syncs.</div>' +
+        '<p class="panel-desc">Open Glovesky on your phone and tap Find my Mac, scan this code, or enter the address and pairing code below. Both devices need to be on the same Wi-Fi.</p>' +
+        '<div class="sync-top">' +
+          '<div class="sync-block">' +
+            '<div class="kv"><span class="k">Address and port</span><div class="addr-list">' + addrHtml + '</div></div>' +
+            '<div class="kv"><span class="k">Pairing code</span><div class="pair-code"><span class="code">' + esc(m.pairCode || '------') + '</span></div></div>' +
+            '<div class="sync-note">This Mac keeps the main copy' + (m.dataPath ? ' in ' + esc(shortenPath(m.dataPath)) : '') + '. Services, costs, income and reminders merge both ways each time the phone syncs.</div>' +
+          '</div>' +
+          qrBlock +
         '</div>' +
       '</div></div>';
     }
     if (state.mode === 'android') {
       var s = state.doc.settings || {};
-      var st = state.syncStatus || { kind: 'idle', text: s.lastSyncAt ? ('Last synced ' + timeAgo(s.lastSyncAt)) : 'Never synced yet' };
+      var st = state.syncStatus || {
+        kind: 'idle',
+        text: s.syncHost
+          ? (s.lastSyncAt ? ('Last synced ' + timeAgo(s.lastSyncAt)) : 'Not synced yet — changes are saved on this phone.')
+          : 'Changes save on this phone. Add your Mac to sync.'
+      };
       var stCls = st.kind === 'ok' ? 'ok' : st.kind === 'err' ? 'err' : '';
+      var canPair = !!(window.AndroidBridge && typeof window.AndroidBridge.discoverAsync === 'function');
+      var busy = !!pairing || discovering() || !!pairChoice;
+      var actions = canPair
+        ? '<div class="sync-actions">' +
+            '<button type="button" class="btn btn-primary" data-act="discover"' + (busy ? ' disabled' : '') + '>' + icon('inspect') + '<span>Find my Mac</span></button>' +
+            '<button type="button" class="btn btn-ghost" data-act="scan-qr"' + (busy ? ' disabled' : '') + '><span>Scan QR</span></button>' +
+          '</div>'
+        : '';
       return '<div class="card"><div class="card-pad">' +
         '<div class="panel-title">Sync with your Mac</div>' +
-        '<p class="panel-desc">Open the Mac app, go to Garage, and copy its address and pairing code here.</p>' +
-        '<form id="syncForm" class="sync-block" autocomplete="off" novalidate>' +
-          '<div class="form-grid">' +
-            '<div class="field"><label for="syncHost">Mac address</label><input id="syncHost" name="syncHost" inputmode="decimal" autocomplete="off" placeholder="192.168.1.20" value="' + esc(s.syncHost || '') + '"></div>' +
-            '<div class="field"><label for="syncPort">Port</label><input id="syncPort" name="syncPort" inputmode="numeric" autocomplete="off" placeholder="47800" value="' + esc(String(s.syncPort || 47800)) + '"></div>' +
-            '<div class="field span-2"><label for="syncCode">Pairing code</label><input id="syncCode" name="syncCode" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6 digits from the Mac app" value="' + esc(s.syncCode || '') + '"></div>' +
-          '</div>' +
-          '<div><button type="submit" class="btn btn-primary">' + icon('sync') + '<span>Sync now</span></button></div>' +
-          '<div class="sync-status ' + stCls + '" id="syncStatus">' + esc(st.text) + '</div>' +
-          '<div class="sync-note">Syncing exchanges everything with your Mac over the local network. Nothing goes to the internet.</div>' +
-        '</form>' +
+        '<p class="panel-desc">Keep Glovesky open on your Mac and join the same Wi-Fi, then find it here.</p>' +
+        '<div class="sync-block">' +
+          actions +
+          (canPair ? '<div id="discoverBox">' + discoverBoxHtml() + '</div>' : '') +
+          '<form id="syncForm" autocomplete="off" novalidate>' +
+            '<details class="manual-pair"' + (canPair ? '' : ' open') + '>' +
+              '<summary>Enter address manually</summary>' +
+              '<div class="form-grid mt-12">' +
+                '<div class="field"><label for="syncHost">Mac address</label><input id="syncHost" name="syncHost" inputmode="decimal" autocomplete="off" placeholder="192.168.1.20" value="' + esc(s.syncHost || '') + '"></div>' +
+                '<div class="field"><label for="syncPort">Port</label><input id="syncPort" name="syncPort" inputmode="numeric" autocomplete="off" placeholder="47800" value="' + esc(String(s.syncPort || 47800)) + '"></div>' +
+                '<div class="field span-2"><label for="syncCode">Pairing code</label><input id="syncCode" name="syncCode" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6 digits from the Mac app" value="' + esc(s.syncCode || '') + '"></div>' +
+              '</div>' +
+              '<div class="btn-row mt-12"><button type="submit" class="btn btn-ghost">' + icon('sync') + '<span>Sync now</span></button></div>' +
+            '</details>' +
+            '<div class="sync-status ' + stCls + '" id="syncStatus">' + esc(st.text) + '</div>' +
+            '<div class="sync-note">Changes save on this phone first and sync with your Mac when it is on the same Wi-Fi. Nothing goes to the internet.</div>' +
+          '</form>' +
+        '</div>' +
       '</div></div>';
     }
     return '<div class="card"><div class="card-pad">' +
@@ -1845,6 +2152,7 @@
   function syncErrorText(code) {
     switch (String(code || '')) {
       case 'wrong_pair_code': return 'Pairing code does not match. Check the code in the Mac app (Garage).';
+      case 'rate_limited': return 'Too many tries. Wait a minute and try again.';
       case 'timeout': return 'The Mac did not answer. Is it awake and on the same Wi-Fi?';
       case 'connect': case 'no_route': return 'Could not reach the Mac. Check the address and Wi-Fi.';
       case 'bad_response': return 'Unexpected reply from the Mac. Is the Mac app running?';
@@ -1864,44 +2172,121 @@
     el.className = 'sync-status ' + (state.syncStatus.kind === 'ok' ? 'ok' : state.syncStatus.kind === 'err' ? 'err' : '');
   }
 
-  function androidAutoSync() {
+  var syncAgain = false;
+  var syncCallback = null;
+  var androidSyncTimer = null;
+  var androidPollTimer = null;
+
+  function androidPaired() {
     var s = state.doc.settings || {};
-    if (state.mode === 'android' && s.syncHost) androidSync(true);
+    return state.mode === 'android' && !!window.AndroidBridge && !!s.syncHost;
+  }
+
+  function androidAutoSync() {
+    if (state.mode !== 'android') return;
+    if (!androidPollTimer) {
+      // While the app is open, look for the Mac every 15s so it catches up as
+      // soon as the Mac comes on (and picks up Mac-side edits).
+      androidPollTimer = setInterval(function () {
+        if (!document.hidden && androidPaired() && !syncInFlight) androidSync(true);
+      }, 15000);
+    }
+    if (androidPaired()) androidSync(true);
+  }
+
+  // A record change was just written to this phone's data.json. Sync shortly
+  // after; if the Mac is off, the poll above keeps trying until it is back.
+  function androidLocalSaved() {
+    if (!androidPaired()) return;
+    setSyncStatus('Saved on this phone — syncing with your Mac…', '');
+    scheduleAndroidSync(1200);
+  }
+
+  function scheduleAndroidSync(delay) {
+    if (androidSyncTimer) clearTimeout(androidSyncTimer);
+    androidSyncTimer = setTimeout(function () {
+      androidSyncTimer = null;
+      if (document.hidden) return;
+      androidSync(true);
+    }, delay);
   }
 
   function androidSync(silent) {
-    if (state.mode !== 'android' || !window.AndroidBridge || syncInFlight) return;
+    if (state.mode !== 'android' || !window.AndroidBridge) return;
     var s = state.doc.settings;
     if (!s.syncHost) {
       if (!silent) setSyncStatus('Enter your Mac\u2019s address first.', 'err');
       return;
     }
+    if (syncInFlight) { syncAgain = true; return; }
+    if (androidSyncTimer) { clearTimeout(androidSyncTimer); androidSyncTimer = null; }
     syncInFlight = true;
-    setSyncStatus('Syncing…', '');
+    if (!silent) setSyncStatus('Syncing…', '');
+    var host = s.syncHost;
+    var port = Number(s.syncPort) || 47800;
+    var code = s.syncCode || '';
+    var payload = JSON.stringify(state.doc.records);
+    var done = function (result) { finishAndroidSync(result, silent); };
+    if (typeof window.AndroidBridge.syncAsync === 'function') {
+      syncCallback = done;
+      try {
+        window.AndroidBridge.syncAsync(host, port, code, payload);
+      } catch (e) {
+        syncCallback = null;
+        done({ ok: false, error: 'bridge_error' });
+      }
+      return;
+    }
     setTimeout(function () {
       var result = null;
       try {
-        var raw = window.AndroidBridge.sync(s.syncHost, Number(s.syncPort) || 47800, s.syncCode || '', JSON.stringify(state.doc.records));
-        result = JSON.parse(raw);
+        result = JSON.parse(window.AndroidBridge.sync(host, port, code, payload));
       } catch (e) {
         result = { ok: false, error: 'bridge_error' };
       }
-      syncInFlight = false;
-      if (result && result.ok) {
-        var before = JSON.stringify(state.doc.records);
-        state.doc.records = C.mergeRecords(state.doc.records, result.records || []);
-        s.lastSyncAt = Date.now();
-        saveDocLocal();
-        var changed = JSON.stringify(state.doc.records) !== before;
-        setSyncStatus('Synced ' + timeAgo(s.lastSyncAt), 'ok');
-        if (changed) render(); else updateSyncStatusDom();
-        if (!silent) toast('Synced with your Mac');
+      done(result);
+    }, 40);
+  }
+
+  window.__gloveskySyncResult = function (raw) {
+    var cb = syncCallback;
+    syncCallback = null;
+    if (!cb) return;
+    var result = null;
+    try {
+      result = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    } catch (e) {
+      result = { ok: false, error: 'bridge_error' };
+    }
+    cb(result);
+  };
+
+  function finishAndroidSync(result, silent) {
+    syncInFlight = false;
+    var s = state.doc.settings;
+    if (result && result.ok) {
+      var before = JSON.stringify(state.doc.records);
+      state.doc.records = C.mergeRecords(state.doc.records, result.records || []);
+      s.lastSyncAt = Date.now();
+      saveDocLocal();
+      var changed = JSON.stringify(state.doc.records) !== before;
+      setSyncStatus('Synced ' + timeAgo(s.lastSyncAt), 'ok');
+      if (changed) render(); else updateSyncStatusDom();
+      if (!silent) toast('Synced with your Mac');
+    } else {
+      var err = result && result.error;
+      if (silent && err !== 'wrong_pair_code' && err !== 'rate_limited') {
+        setSyncStatus('Saved on this phone — waiting for your Mac.', '');
       } else {
-        var msg = syncErrorText(result && result.error);
+        var msg = syncErrorText(err);
         setSyncStatus(msg, 'err');
         if (!silent) toast(msg);
       }
-    }, 40);
+    }
+    if (syncAgain) {
+      syncAgain = false;
+      scheduleAndroidSync(800);
+    }
   }
 
   function saveAndroidSync(form) {
@@ -1915,6 +2300,339 @@
     saveDocLocal();
     if (!host) { setSyncStatus('Enter your Mac\u2019s address first.', 'err'); return; }
     androidSync(false);
+  }
+
+  // ---------- android pairing: discovery, approval, QR ----------
+
+  function discovering() {
+    return !!(state.discovery && state.discovery.status === 'searching');
+  }
+
+  function discoverBoxHtml() {
+    if (pairing) {
+      return '<div class="pair-wait">' +
+        '<span class="sync-status">Waiting for you to tap Allow on ' + esc(pairing.name || 'your Mac') + '\u2026</span>' +
+        '<button type="button" class="btn btn-subtle btn-sm" data-act="pair-cancel">Cancel</button>' +
+      '</div>';
+    }
+    if (pairChoice && pairChoice.kind === 'discover') {
+      return '<div class="pair-confirm">' +
+        '<div class="pair-confirm-text"><b>' + esc(pairChoice.name || 'Mac') + '</b><span>' + esc(pairChoice.host) + ':' + esc(String(pairChoice.port)) + '</span></div>' +
+        '<div class="pair-confirm-acts">' +
+          '<button type="button" class="btn btn-subtle btn-sm" data-act="pair-cancel">Cancel</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" data-act="pair-confirm">Pair</button>' +
+        '</div>' +
+      '</div>';
+    }
+    if (pairChoice && pairChoice.kind === 'qr') {
+      return '<div class="pair-confirm">' +
+        '<div class="pair-confirm-text"><b>Mac at ' + esc(pairChoice.host) + '</b><span>Port ' + esc(String(pairChoice.port)) + '</span></div>' +
+        '<div class="pair-confirm-acts">' +
+          '<button type="button" class="btn btn-subtle btn-sm" data-act="pair-cancel">Cancel</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" data-act="pair-confirm">Pair</button>' +
+        '</div>' +
+      '</div>';
+    }
+    var d = state.discovery || { status: 'idle', hubs: [], error: '' };
+    if (d.status === 'searching') {
+      return '<div class="sync-status">Searching this Wi-Fi for your Mac\u2026</div>';
+    }
+    if (d.status !== 'done') return '';
+    if (d.error === 'no_wifi') return '<div class="sync-status err">Join a Wi-Fi network first, then tap Find my Mac.</div>';
+    if (d.error) return '<div class="sync-status err">Could not search this Wi-Fi. Try again or enter the address below.</div>';
+    if (!d.hubs || !d.hubs.length) {
+      return '<div class="sync-status">No Mac found. Make sure Glovesky is open on your Mac and both are on the same Wi-Fi.</div>';
+    }
+    return '<div class="hub-list">' + d.hubs.map(function (h) {
+      return '<button type="button" class="hub-item" data-act="pair-choose" data-host="' + esc(h.host) + '" data-port="' + esc(String(h.port || 47800)) + '" data-name="' + esc(h.name || 'Mac') + '">' +
+        '<span class="hub-mark">' + icon('car') + '</span>' +
+        '<span class="hub-main"><span class="hub-name">' + esc(h.name || 'Mac') + '</span><span class="hub-sub">' + esc(h.host) + '</span></span>' +
+        icon('chevronRight', 'hub-chev') +
+      '</button>';
+    }).join('') + '</div>';
+  }
+
+  function updateDiscoverDom() {
+    var box = $('discoverBox');
+    if (box) box.innerHTML = discoverBoxHtml();
+    var btns = document.querySelectorAll('[data-act="discover"], [data-act="scan-qr"]');
+    var busy = !!pairing || discovering() || !!pairChoice;
+    for (var i = 0; i < btns.length; i++) btns[i].disabled = busy;
+  }
+
+  function currentSyncPort() {
+    var el = $('syncPort');
+    var n = C.parseNum(el ? el.value : (state.doc.settings.syncPort || 47800));
+    if (isNaN(n) || n <= 0 || n > 65535) return 47800;
+    return Math.floor(n);
+  }
+
+  function startDiscover() {
+    if (!window.AndroidBridge || typeof window.AndroidBridge.discoverAsync !== 'function') return;
+    if (pairing || discovering()) return;
+    if (discoverTimer) { clearTimeout(discoverTimer); discoverTimer = null; }
+    pairChoice = null;
+    state.discovery = { status: 'searching', hubs: [], error: '' };
+    setSyncStatus('Searching this Wi-Fi for your Mac\u2026', '');
+    updateDiscoverDom();
+    discoverTimer = setTimeout(function () {
+      discoverTimer = null;
+      if (!discovering()) return;
+      state.discovery = { status: 'done', hubs: [], error: 'timeout' };
+      updateDiscoverDom();
+      setSyncStatus('The search took too long. Try again.', 'err');
+    }, 12000);
+    try {
+      window.AndroidBridge.discoverAsync(currentSyncPort());
+    } catch (e) {
+      if (discoverTimer) { clearTimeout(discoverTimer); discoverTimer = null; }
+      state.discovery = { status: 'done', hubs: [], error: 'failed' };
+      updateDiscoverDom();
+      setSyncStatus('Could not search this Wi-Fi. Try again.', 'err');
+    }
+  }
+
+  window.__gloveskyDiscoverResult = function (raw) {
+    if (discoverTimer) { clearTimeout(discoverTimer); discoverTimer = null; }
+    if (state.mode !== 'android') return;
+    var res = null;
+    try { res = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { res = null; }
+    if (!res || !res.ok) {
+      state.discovery = { status: 'done', hubs: [], error: (res && res.error) || 'failed' };
+    } else {
+      state.discovery = { status: 'done', hubs: res.hubs || [], error: '' };
+    }
+    updateDiscoverDom();
+    var d = state.discovery;
+    if (d.error === 'no_wifi') setSyncStatus('Join a Wi-Fi network first.', 'err');
+    else if (d.error === 'timeout') setSyncStatus('The search took too long. Try again.', 'err');
+    else if (d.error) setSyncStatus('Could not search this Wi-Fi. Try again.', 'err');
+    else if (!d.hubs.length) setSyncStatus('No Mac found on this Wi-Fi.', 'err');
+    else setSyncStatus('Found ' + plural(d.hubs.length, 'Mac', 'Macs') + ' \u2014 tap one to pair.', '');
+  };
+
+  function startPair(host, port, name) {
+    if (!window.AndroidBridge || typeof window.AndroidBridge.pairAsync !== 'function') return;
+    cancelPair();
+    pairing = { host: host, port: port || 47800, name: name || 'Mac' };
+    setSyncStatus('Pairing\u2026', '');
+    updateDiscoverDom();
+    var dev = state.deviceId || 'android-device';
+    try {
+      window.AndroidBridge.pairAsync(host, port || 47800, dev);
+    } catch (e) {
+      pairing = null;
+      updateDiscoverDom();
+      setSyncStatus('Could not ask your Mac to pair.', 'err');
+    }
+  }
+
+  function cancelPair(showIdle) {
+    if (!pairing) return;
+    pairing = null;
+    if (window.AndroidBridge && typeof window.AndroidBridge.pairCancel === 'function') {
+      try { window.AndroidBridge.pairCancel(); } catch (e) { /* ignore */ }
+    }
+    updateDiscoverDom();
+    if (showIdle) setSyncStatus('Pairing cancelled.', '');
+  }
+
+  window.__gloveskyPairResult = function (raw) {
+    if (!pairing || state.mode !== 'android') return;
+    var res = null;
+    try { res = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { res = null; }
+    var p = pairing;
+    pairing = null;
+    var status = res && res.status;
+    if (res && res.ok && status === 'approved') {
+      var s = state.doc.settings;
+      s.syncHost = p.host;
+      s.syncPort = p.port;
+      s.syncCode = String(res.code || '');
+      saveDocLocal();
+      state.discovery = { status: 'idle', hubs: [], error: '' };
+      setSyncStatus('Paired with ' + p.name + '. Syncing\u2026', '');
+      if (state.view === 'garage') render(); else updateDiscoverDom();
+      androidSync(false);
+      return;
+    }
+    updateDiscoverDom();
+    if (status === 'denied') setSyncStatus('Pairing was declined on your Mac.', 'err');
+    else if (status === 'busy') setSyncStatus('Your Mac has too many pairing requests right now. Wait a moment and try again.', 'err');
+    else if (status === 'unreachable') setSyncStatus('Could not reach your Mac. Check that both are on the same Wi-Fi.', 'err');
+    else setSyncStatus('No answer from your Mac. Try again.', 'err');
+  };
+
+  function startQrScan() {
+    if (!window.AndroidBridge || typeof window.AndroidBridge.scanQr !== 'function') return;
+    if (pairing) return;
+    scanPrevStatus = state.syncStatus ? { kind: state.syncStatus.kind, text: state.syncStatus.text } : null;
+    setSyncStatus('Take a photo of the QR code in Glovesky on your Mac\u2026', '');
+    try {
+      window.AndroidBridge.scanQr();
+    } catch (e) {
+      setSyncStatus('Could not open the camera.', 'err');
+    }
+  }
+
+  // Only pair over the local network: a QR code is just text, so a foreign
+  // address in it must not send this phone's records to the internet.
+  function isPrivateHost(host) {
+    var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(String(host || '').trim());
+    if (!m) return false;
+    var p = [];
+    for (var i = 1; i <= 4; i++) {
+      if (m[i].length > 1 && m[i].charAt(0) === '0') return false;
+      var n = parseInt(m[i], 10);
+      if (isNaN(n) || n > 255) return false;
+      p.push(n);
+    }
+    return p[0] === 10 || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
+      (p[0] === 192 && p[1] === 168) || (p[0] === 169 && p[1] === 254);
+  }
+
+  function applyQrPair(host, port, code) {
+    if (!isPrivateHost(host)) {
+      setSyncStatus('That QR code points outside your local network \u2014 not pairing.', 'err');
+      return;
+    }
+    var s = state.doc.settings;
+    s.syncHost = host;
+    s.syncPort = port;
+    s.syncCode = code;
+    saveDocLocal();
+    state.discovery = { status: 'idle', hubs: [], error: '' };
+    setSyncStatus('Pairing with your Mac\u2026', '');
+    if (state.view === 'garage') render(); else updateDiscoverDom();
+    androidSync(false);
+  }
+
+  function parsePairText(text) {
+    var m = /^glovesky:\/\/pair\?([^#]+)/i.exec(String(text || '').trim());
+    if (!m) return null;
+    var q = {};
+    m[1].split('&').forEach(function (kv) {
+      var i = kv.indexOf('=');
+      if (i <= 0) return;
+      var raw = kv.slice(i + 1);
+      var val = raw;
+      // A malformed percent-escape in a scanned code must not throw out of the handler.
+      try { val = decodeURIComponent(raw); } catch (e) { val = raw; }
+      q[kv.slice(0, i).toLowerCase()] = val;
+    });
+    var host = String(q.h || '').trim();
+    var port = C.parseNum(q.p);
+    var code = String(q.c || '').replace(/\D/g, '');
+    if (!host || !code) return null;
+    if (isNaN(port) || port <= 0 || port > 65535) port = 47800;
+    return { host: host, port: Math.floor(port), code: code };
+  }
+
+  window.__gloveskyQrResult = function (raw) {
+    if (state.mode !== 'android') return;
+    var res = null;
+    try { res = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { res = null; }
+    if (!res || !res.ok) {
+      var err = res && res.error;
+      if (err === 'cancelled') {
+        if (scanPrevStatus) setSyncStatus(scanPrevStatus.text, scanPrevStatus.kind);
+        return;
+      }
+      if (err === 'no_permission') setSyncStatus('Allow storage access to save the QR photo, or use Find my Mac.', 'err');
+      else if (err === 'no_camera') setSyncStatus('No camera app found. Use Find my Mac instead.', 'err');
+      else setSyncStatus('Could not read a QR code. Try again or use Find my Mac.', 'err');
+      return;
+    }
+    var p = parsePairText(res.text);
+    if (!p) { setSyncStatus('That QR code is not a Glovesky pairing code.', 'err'); return; }
+    if (!isPrivateHost(p.host)) { setSyncStatus('That QR code points outside your local network \u2014 not pairing.', 'err'); return; }
+    cancelPair();
+    pairChoice = { kind: 'qr', host: p.host, port: p.port, code: p.code };
+    setSyncStatus('Check the Mac at ' + p.host + ' and tap Pair.', '');
+    if (state.view === 'garage') render(); else updateDiscoverDom();
+  };
+
+  // Returning to the app or regaining Wi-Fi: try the Mac right away.
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && androidPaired() && !syncInFlight) androidSync(true);
+  });
+  window.addEventListener('resize', function () {
+    if (document.querySelector('[data-line-stops]')) layoutServiceLine();
+  });
+  // Android draws edge-to-edge without resizing the page for the keyboard; keep
+  // the focused field in view above it.
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA')) return;
+    if (document.documentElement.getAttribute('data-platform') !== 'android') return;
+    setTimeout(function () {
+      if (document.activeElement === t) { try { t.scrollIntoView({ block: 'center' }); } catch (err) { /* ignore */ } }
+    }, 250);
+  });
+  window.addEventListener('online', function () {
+    if (androidPaired() && !syncInFlight) androidSync(true);
+  });
+  window.__gloveskyOnResume = function () {
+    if (androidPaired() && !syncInFlight) androidSync(true);
+  };
+
+  // Android system Back: close the open sheet/menu, else return to the
+  // Dashboard; false lets the shell leave the app.
+  window.__gloveskyBack = function () {
+    if (closeTopModal()) return true;
+    if (state.mode === 'android' && currentVehicle() && state.view !== 'dash') {
+      state.view = 'dash';
+      renderFluid();
+      return true;
+    }
+    return false;
+  };
+
+  // ---------- mac: pairing requests from the phone ----------
+
+  function checkPairRequests() {
+    if (state.mode !== 'server') return;
+    fetch('/api/v1/ui-pair/requests', { cache: 'no-store' }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (data) {
+      if (!data || !data.ok) return;
+      var next = Array.isArray(data.requests) ? data.requests : [];
+      if (JSON.stringify(next) === JSON.stringify(state.pairRequests)) return;
+      state.pairRequests = next;
+      updatePairPrompt();
+    }).catch(function () { /* ignore */ });
+  }
+
+  function updatePairPrompt() {
+    var root = $('pairPromptRoot');
+    if (!root) return;
+    var req = (state.pairRequests || [])[0];
+    if (!req) { root.innerHTML = ''; return; }
+    root.innerHTML = '<div class="pair-prompt" role="dialog" aria-label="Pair request">' +
+      '<span class="pair-prompt-ic">' + icon('sync') + '</span>' +
+      '<div class="pair-prompt-text"><b>' + esc(req.deviceName || 'Android phone') + '</b><span>wants to sync with this Mac</span></div>' +
+      '<div class="pair-prompt-acts">' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-act="pair-decision" data-id="' + esc(req.id) + '" data-allow="0">Deny</button>' +
+        '<button type="button" class="btn btn-primary btn-sm" data-act="pair-decision" data-id="' + esc(req.id) + '" data-allow="1">Allow</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function decidePair(id, allow) {
+    if (state.mode !== 'server' || !id) return;
+    var req = null;
+    (state.pairRequests || []).forEach(function (q) { if (q.id === id) req = q; });
+    var name = (req && req.deviceName) || 'your phone';
+    fetch('/api/v1/ui-pair/decision', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: id, allow: !!allow })
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
+      state.pairRequests = (state.pairRequests || []).filter(function (q) { return q.id !== id; });
+      updatePairPrompt();
+      checkPairRequests();
+      if (res && res.ok) toast(allow ? ('Paired with ' + name) : 'Pair request declined');
+    }).catch(function () { /* ignore */ });
   }
 
   // ---------- toast ----------
@@ -1967,7 +2685,7 @@
     if (act === 'nav') {
       e.preventDefault();
       var view = el.getAttribute('data-view');
-      if (view) {
+      if (view && view !== state.view) {
         state.view = view;
         renderFluid();
       }
@@ -1988,6 +2706,11 @@
       if (rec) openEdit(rec); else render();
       return;
     }
+    if (act === 'stop-group') {
+      e.preventDefault();
+      openStopGroup(lineGroups[Number(el.getAttribute('data-group'))]);
+      return;
+    }
     if (act === 'delete-vehicle') {
       e.preventDefault();
       var rv = findLive(el.getAttribute('data-id'));
@@ -1999,6 +2722,16 @@
     if (act === 'costs-tab') {
       state.costsTab = el.getAttribute('data-tab') === 'income' ? 'income' : 'costs';
       render();
+      return;
+    }
+    if (act === 'appearance') {
+      e.preventDefault();
+      var mode = el.getAttribute('data-mode');
+      if (mode && mode !== state.prefs.appearance) {
+        applyAppearance(mode);
+        savePrefs();
+        render();
+      }
       return;
     }
     if (act === 'period') {
@@ -2016,8 +2749,47 @@
       state.prefs.selectedVehicleId = el.getAttribute('data-id');
       savePrefs();
       state.view = 'dash';
-      renderFluid();
+      renderFluid(true);
       toast('Switched vehicle');
+      return;
+    }
+    if (act === 'discover') { e.preventDefault(); startDiscover(); return; }
+    if (act === 'scan-qr') { e.preventDefault(); startQrScan(); return; }
+    if (act === 'pair-choose') {
+      e.preventDefault();
+      var pPort = C.parseNum(el.getAttribute('data-port'));
+      pairChoice = {
+        kind: 'discover',
+        host: el.getAttribute('data-host') || '',
+        port: (isNaN(pPort) || pPort <= 0) ? 47800 : Math.floor(pPort),
+        name: el.getAttribute('data-name') || 'Mac'
+      };
+      updateDiscoverDom();
+      return;
+    }
+    if (act === 'pair-confirm') {
+      e.preventDefault();
+      if (!pairChoice) return;
+      var choice = pairChoice;
+      pairChoice = null;
+      if (choice.kind === 'discover') startPair(choice.host, choice.port, choice.name);
+      else if (choice.kind === 'qr') applyQrPair(choice.host, choice.port, choice.code);
+      return;
+    }
+    if (act === 'pair-cancel') {
+      e.preventDefault();
+      if (pairChoice) {
+        pairChoice = null;
+        updateDiscoverDom();
+        setSyncStatus('Pairing cancelled.', '');
+        return;
+      }
+      cancelPair(true);
+      return;
+    }
+    if (act === 'pair-decision') {
+      e.preventDefault();
+      decidePair(el.getAttribute('data-id') || '', el.getAttribute('data-allow') === '1');
       return;
     }
     if (act === 'export') { e.preventDefault(); exportBackup(); return; }
@@ -2069,7 +2841,7 @@
     if (what === 'vehicle') {
       state.prefs.selectedVehicleId = el.value;
       savePrefs();
-      renderFluid();
+      renderFluid(true);
       return;
     }
     if (what === 'currency') {
@@ -2090,14 +2862,19 @@
     }
   });
 
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Tab') { trapFocus(e); return; }
-    if (e.key !== 'Escape') return;
+  function closeTopModal() {
     var wraps = document.querySelectorAll('#modalRoot .modal-backdrop');
-    if (!wraps.length) return;
+    if (!wraps.length) return false;
     var top = wraps[wraps.length - 1];
     if (top.parentNode) top.parentNode.removeChild(top);
     if (!document.querySelectorAll('#modalRoot .modal-backdrop').length) closeModal();
+    return true;
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') { trapFocus(e); return; }
+    if (e.key !== 'Escape') return;
+    closeTopModal();
   });
 
   (function wireImport() {

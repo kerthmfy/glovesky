@@ -874,6 +874,7 @@
         syncPort: Number(settings.syncPort) || 47800,
         syncCode: typeof settings.syncCode === 'string' ? settings.syncCode : '',
         lastSyncAt: Number(settings.lastSyncAt) || 0,
+        appearance: (settings.appearance === 'light' || settings.appearance === 'dark') ? settings.appearance : 'system',
         selectedVehicleId: typeof settings.selectedVehicleId === 'string' ? settings.selectedVehicleId : ''
       }
     };

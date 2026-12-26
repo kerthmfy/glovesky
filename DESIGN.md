@@ -22,6 +22,9 @@ colors:
   vermilion-fill: "#D2402F"
   vermilion-dark: "#FF8A7A"
   danger-solid: "#C9372C"
+  material-shadow-ambient: "rgba(0, 0, 0, 0.15)"
+  material-scrim: "rgba(0, 0, 0, 0.32)"
+  material-shadow-snackbar: "rgba(0, 0, 0, 0.24)"
 typography:
   display:
     fontFamily: "Familjen Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
@@ -63,6 +66,66 @@ typography:
     fontSize: "10px"
     fontWeight: 550
     letterSpacing: "0"
+  android-headline:
+    fontFamily: "Roboto, Roboto Flex, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "28px"
+    fontWeight: 500
+    lineHeight: "36px"
+  android-display:
+    fontFamily: "Roboto, Roboto Flex, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "36px"
+    fontWeight: 500
+    lineHeight: "40px"
+  android-onboard:
+    fontFamily: "Roboto, Roboto Flex, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "32px"
+    fontWeight: 500
+    lineHeight: "40px"
+  android-title-large:
+    fontFamily: "Roboto, Roboto Flex, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "22px"
+    fontWeight: 500
+    lineHeight: "28px"
+  android-title-medium:
+    fontFamily: "Roboto, Roboto Flex, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "20px"
+    fontWeight: 500
+    lineHeight: "24px"
+  android-title:
+    fontFamily: "Roboto, Roboto Flex, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "16px"
+    fontWeight: 500
+    lineHeight: "24px"
+  android-body:
+    fontFamily: "Roboto, Roboto Flex, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: "22px"
+  android-caption:
+    fontFamily: "Roboto, Roboto Flex, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: "18px"
+  android-label:
+    fontFamily: "Roboto, Roboto Flex, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "12px"
+    fontWeight: 500
+    lineHeight: "16px"
+  android-icon:
+    fontFamily: "Material Symbols Rounded, sans-serif"
+    fontSize: "24px"
+    fontWeight: 400
+    lineHeight: "1"
+  android-icon-small:
+    fontFamily: "Material Symbols Rounded, sans-serif"
+    fontSize: "18px"
+    fontWeight: 400
+    lineHeight: "1"
+  android-icon-filled:
+    fontFamily: "Material Symbols Rounded Fill, sans-serif"
+    fontSize: "24px"
+    fontWeight: 400
+    lineHeight: "1"
 rounded:
   sm: "14px"
   md: "18px"
@@ -70,6 +133,12 @@ rounded:
   xl: "26px"
   2xl: "30px"
   pill: "999px"
+  material-chip: "8px"
+  material-field: "12px"
+  material-card: "16px"
+  material-panel: "20px"
+  material-hero: "24px"
+  material-sheet: "28px"
 spacing:
   xs: "6px"
   sm: "10px"
@@ -126,13 +195,13 @@ components:
 
 **Creative North Star: "The Pocket Service Book"**
 
-Glovesky is the glovebox logbook you can trust: private, plain-spoken about what was done and what it cost, calm under pressure. The material is **quiet liquid glass** — Paper Daylight (clean white frosted glass on a neutral off-white ground) by day, Graphite (charcoal glass on a neutral near-black ground) by night — swapped by system appearance from one token set. Depth is calm and flat-leaning: translucent fill, a 1px hairline, one soft inset top highlight, a faint top wash and a soft neutral shadow. No gloss caps, no beveled rims, no glowing indicator lights, no engraved text.
+Glovesky is the glovebox logbook you can trust: private, plain-spoken about what was done and what it cost, calm under pressure. The material is **quiet liquid glass** — Paper Daylight (clean white frosted glass on a neutral off-white ground) by day, Graphite (charcoal glass on a neutral near-black ground) by night — swapped by system appearance from one token set, or pinned to Light or Dark in Garage → Display. Depth is calm and flat-leaning: translucent fill, a 1px hairline, one soft inset top highlight, a faint top wash and a soft neutral shadow. No gloss caps, no beveled rims, no glowing indicator lights, no engraved text.
 
 The brand is a **text-only wordmark**: `GLVSKY`, custom monoline geometric capitals with the V drawn as an odometer needle that reaches above the cap line and below the baseline. It replaces the old icon tile everywhere the brand appears.
 
 The signature move is **the Service Line**: the odometer is a route drawn as a clean instrument. Past services are ink stations already passed, the current reading is a vermilion "now" dot, and odometer reminders are hollow amber rings ahead on a dashed future segment, all sitting on a recessed groove rail with a faint engraved ruler scale. The dashboard is a **Bento Instrument**: an asymmetric grid with the Service Line hero spanning wide with the month stats folded inside it, a compact reminders checklist beside it, the recent record ledger below-left and a six-month cost peek below-right. No repeated KPI tile row, no per-section card stack.
 
-Navigation follows the same instrument logic: on desktop a floating glass top bar holds the wordmark, the vehicle picker and the storage note, and the sections live in a vertical glass icon rail on the left (outline glyphs for idle sections, the filled glyph on the active ink circle); on phone a sticky glass top bar carries the wordmark and vehicle, while the bottom navigation is a clear transparent glass capsule listing all six sections (Home, Services, Costs, Reminders, Reports, Garage) whose active item is a brighter glass pill with ink text and a small ink dot — never a coloured fill. Switching sections or vehicles plays a View Transition of the content column where the platform supports it, with a CSS rise-in fallback, and press feedback uses a spring curve.
+Navigation follows the same instrument logic: on desktop a floating glass top bar holds the wordmark, the vehicle picker and the storage note, and the sections live in a vertical glass icon rail on the left (outline glyphs for idle sections, the filled glyph on the active ink circle); on phone a sticky glass top bar carries the wordmark and vehicle, while the bottom navigation is a clear transparent glass capsule with six icons. The active glyph fills green inside a circle, with no visible labels or dot. Switching sections swaps only the content column — the chrome stays in place — and plays a short fade with a 6px nudge in the direction of travel (160ms, no scale or bounce); press feedback uses a spring curve.
 
 **Key Characteristics:**
 - Ink chrome: primary buttons, active segments and active pills are ink (near-black in daylight, near-white in the dark), not a brand colour.
@@ -140,7 +209,7 @@ Navigation follows the same instrument logic: on desktop a floating glass top ba
 - The Service Line odometer route: faint ruler ticks, groove rail, flat pins, hollow amber due rings, a solid 13px now-dot and clickable stations.
 - Bento dashboard: hero Service Line + folded stats, reminders checklist, ledger, cost peek — no KPI tile row.
 - Quiet liquid glass: translucent fill, 24px blur, 1px hairline, inset top highlight, faint top wash, soft neutral offset shadow; solid fallback when blur is unsupported.
-- Fluid but calm motion: spring tokens for press and thumb feedback, View Transitions scoped to `.main`, all paused under `prefers-reduced-motion`. No hover spotlight, no drifting background.
+- Fluid but calm motion: spring tokens for press feedback, a 160ms fade + 6px directional nudge on `.main` for section and vehicle switches, all paused under `prefers-reduced-motion`. No hover spotlight, no drifting background.
 - The GLVSKY wordmark in ink, alone in the top bar on desktop and phone.
 - One system type voice with tabular lining numerals for every measurement.
 
@@ -170,7 +239,7 @@ Monochrome neutrals plus three data inks. Light values live in `:root` of `web/s
 
 **The Transit Ink Rule.** Each data ink means one thing everywhere: jade = income/positive, amber = cost/due soon/next stop, vermilion = overdue/danger/now stop. Structural data (service series, past rail, past stations) stays ink.
 
-**The Adaptive Ground Rule.** Only two grounds exist — Paper Daylight and Graphite — chosen by system appearance via `data-appearance`; no third theme and no raw hex outside the custom properties. When backdrop-filter is missing, panels fall back to the solid glass fill so contrast never depends on blur.
+**The Adaptive Ground Rule.** Only two grounds exist — Paper Daylight and Graphite — chosen by system appearance via `data-appearance` (or pinned in Garage → Display); no third theme and no raw hex outside the custom properties. When backdrop-filter is missing, panels fall back to the solid glass fill so contrast never depends on blur.
 
 **The No-Warm-Cast Rule.** Neutrals are neutral (no beige, cream or brown tint) and shadows are neutral black; warmth in the interface comes only from the amber data ink. This is what keeps the surface crisp rather than muddy.
 
@@ -200,7 +269,7 @@ Monochrome neutrals plus three data inks. Light values live in `:root` of `web/s
 
 **Desktop (≥900px):** a floating glass top bar (16px inset, 60px tall) holds the GLVSKY wordmark, the vehicle picker (360px wide, name plus latest odometer) and the storage note. A fixed vertical glass icon rail (16px from the left, below the top bar: 60px wide, six 44px icon buttons for Dashboard, Services, Costs, Reminders, Reports, Garage with `aria-label`/`title` and a count badge on Reminders) lists the sections; idle items use outline Phosphor Regular glyphs, the active item is a flat ink circle (porcelain in the dark) with the filled glyph and `aria-current="page"`. Content starts 84px from the left edge in the remaining 1180px max-width canvas with 24px side padding, and the rail hides (with the offset reset) when there is no vehicle. A page head (title + subtitle + primary action) opens each view. Settings-style sections (Services, Costs, Reminders, Reports, Garage) keep their card layouts; the Dashboard is the **Bento Instrument**: `grid-template-columns: 1.95fr 1fr` with the Service Line hero + folded stats in the wide first cell, the Needs attention checklist in the narrow first-row cell, the Recent ledger in the wide second-row cell and the six-month cost peek in the narrow cell. Cards never stack as repeated KPI tiles.
 
-**Responsive changes:** ≤1080px the folded stats wrap to a 2×2 grid. ≤899px the desktop top bar hides; a sticky floating glass top bar (16px wordmark and a 15px vehicle select showing the vehicle name only) sits above the content; the icon rail is hidden and the content offset resets; the Bento collapses to one column in order (hero, checklist, ledger, cost peek); the bottom navigation appears as a clear transparent glass capsule listing all six labelled destinations (Home, Services, Costs, Reminders, Reports, Garage) with a brighter glass active pill, ink text and a 4px ink dot; modals become bottom sheets (28px top radius); garage becomes one column; form controls become 16px; secondary tap targets expand to 44px hit areas via transparent ::before boxes (Service Line stops 30px+14, checklist beads 32px+14, Done pill 34px+12, icon buttons 38px+8). ≤420px the readout drops to 36px, stats to 17px, the form grid becomes one column and reminder actions wrap.
+**Responsive changes:** ≤1080px the folded stats wrap to a 2×2 grid. ≤899px the desktop top bar hides; a sticky floating glass top bar (16px wordmark and a 15px vehicle select showing the vehicle name only) sits above the content; the icon rail is hidden and the content offset resets; the Bento collapses to one column in order (hero, checklist, ledger, cost peek); the bottom navigation appears as a clear transparent glass capsule with six icon-only destinations and a circular selection; modals become bottom sheets (28px top radius); garage becomes one column; form controls become 16px; secondary tap targets expand to 44px hit areas via transparent ::before boxes (Service Line stops 30px+14, checklist beads 32px+14, Done pill 34px+12, icon buttons 38px+8). ≤420px the readout drops to 36px, stats to 17px, the form grid becomes one column and reminder actions wrap.
 
 **Spacing rhythm:** 6 / 10 / 14 / 18 / 22 / 32px. Bento gap 14px; page head 12px above the section control, which sits 18px above content; card padding 18×20px (14×16px phone); rows 10×12px; buttons 40px (34px small); inputs 44px; tab items 54px; toasts 28px from the bottom (92px on phone to clear the capsule).
 
@@ -215,6 +284,8 @@ Depth is quiet. The page ground is a flat neutral wash (no drifting field). Ever
 **No skeuomorphic exaggeration:** no resin gloss caps, no machined outer rims, no bottom inner shade stacks, no LED glows, no engraved text shadows, no scanlines, no glossy chart cylinders, no sheet grabber, no pointer-following spotlight.
 
 **Native glass (Mac app, macOS 26+):** the Mac shell wraps the web view container in an `NSGlassEffectView` (style Regular, `effectIsInteractive` on macOS 27+) and loads the page with `?glass=1`, which adds `html.native-glass`: the page and window backgrounds become transparent and the ground layer drops to `opacity: var(--ground-alpha)` (`.70` day / `.62` night) so the system glass draws behind the tinted ground. Without the class (older macOS, browser, Android) the opaque CSS ground is unchanged. No separate glass is drawn per panel — panels keep their CSS fill and blur over the tinted native glass. In the same mode the desktop section rail is a native glass island: a 60×310 `NSGlassEffectView` capsule with six borderless `NSButton`s (44px hit areas, 6px gaps, no bezel squares; medium-weight SF Symbols at 21pt — outline glyph in `secondaryLabelColor` when idle; the active button sits on a 44pt ink/porcelain circle (`labelColor` fill) with the filled glyph tinted `textBackgroundColor`), while the page hides its HTML rail and keeps the 84px content offset; the HTML rail stays as the fallback whenever the native views are unavailable.
+
+**Android — Material You (`web/material.css`, `web/material.js`):** on Android only (the inline head script adds `data-platform="android"` when `window.AndroidBridge` exists) the shared UI wears Material 3 instead of Paper & Graphite; the Mac app and browser are untouched. `material.js` derives the full M3 role set (`--md-primary`, `--md-on-primary`, containers, secondary, tertiary, error, surface and surface-container tones, outline, inverse) from one seed with OKLCH tonal palettes at Material's chroma (pastel containers, not neon): the phone's wallpaper accent on Android 12+ (`AndroidBridge.materialSeed()` reads `system_accent1_500`), otherwise the Glovesky-green fallback `#0E9F76`; it re-applies on light/dark changes and tints the Android status and navigation bars through `AndroidBridge.setSystemBars()`. `material.css` maps the app tokens onto those roles and swaps the chrome: platform Roboto type scale (28px/500 page titles, 36px/500 odometer, 16px/500 titles, 22px/500 sheet titles, sentence-case 12px labels), Material Symbols Rounded (bundled subset, outlined idle, filled on the active destination — `web/fonts/MaterialSymbolsRounded-{outlined,filled}.woff2`, Apache 2.0), tonal surfaces instead of glass (16px cards on `surfaceContainer`, the 24px Service Line hero on `surfaceContainerHigh`, 28px bottom sheets with a drag handle, 12px snackbar on `inverseSurface` above the FAB), a compact tonal vehicle dropdown chip with leading car glyph in the top bar, list rows with plain leading icons and hairline dividers (no tinted dot per row, no chevrons), one merged hairline-grid metrics panel for Reports instead of four KPI cards, a single extended FAB per screen for the page action, and a Material 3 navigation bar (64px items, 56×32 `secondaryContainer` pill, label shown only on the active destination). Onboarding uses one filled, one tonal and one text action with plain primary-coloured feature icons. Touch targets are 48dp via hit-area expansion, and buttons, fields and nav items use min-heights so system font scale never clips text. Empty-state cards drop their inline add button on Android because the FAB already owns that action, and the Reports chart keeps services neutral (`onSurfaceVariant`) with costs on `tertiary` and income on `primary` so the three series stay distinct under any wallpaper hue. The Android shell draws edge-to-edge (API 30+, required on Android 15): `applyEdgeToEdge` keeps the page full-screen and pushes bar and IME insets in CSS pixels to `window.__gloveskyInsets` (also readable at boot through `AndroidBridge.systemInsets()`), which sets `--safe-top`, `--safe-bottom` and `--ime`: the top app bar pads for the status bar, the navigation bar pads for the gesture area, the FAB and snackbar clear both, bottom sheets lift above the keyboard, and focused fields scroll into view. `applyBars` keeps the bar area on the surface colour with matching light/dark icons. System Back closes the open sheet or menu, else returns to the Dashboard, else leaves the app (`window.__gloveskyBack`). The Service Line stays the signature in Material roles: primary route and past stops, `secondaryContainer` cluster badges, `onSurface` now dot, `tertiary` hollow due stops and `error` overdue.
 
 ### Shadow Vocabulary
 - **Glass panes** (`.sidebar, .mobile-top, .tabbar, .rail, .card, .rc, .rem, .line-panel, .onboard, .modal, .toast`): `inset 0 1px 0 var(--glass-hi), var(--shadow)` — day `--shadow` `0 1px 2px rgba(0,0,0,.04), 0 10px 30px -18px rgba(0,0,0,.18), 0 2px 8px -6px rgba(0,0,0,.08)`; night `0 1px 0 rgba(255,255,255,.03), 0 16px 40px -20px rgba(0,0,0,.70), 0 4px 12px -8px rgba(0,0,0,.40)`.
@@ -233,7 +304,7 @@ Depth is quiet. The page ground is a flat neutral wash (no drifting field). Ever
 
 ## Shapes
 
-Controls are capsules (999px) and content containers are rounded panes: 14px for inputs, selects, rows and nav controls; 18px for reminder/checklist rows; 22px for cards and the top bar; 26px for the Service Line panel, modals and the phone tab capsule; 30px for the onboarding panel. Icon chips are flat tinted circles (30–52px). Stats are bare cells separated by a 1px hairline, not mini cards. Chart bars are flat capsules with 6px top radius resting 24px above their labels; tracks are 8–10px rounded wells. The only rules are 1px hairlines, dashed gridlines and the faint Service Line ruler ticks.
+Controls are capsules (999px) and content containers are rounded panes: 14px for inputs, selects, rows and nav controls; 18px for reminder/checklist rows; 22px for cards and the top bar; 26px for the Service Line panel and modals; 30px for the onboarding panel. Icon chips are flat tinted circles (30–52px). Stats are bare cells separated by a 1px hairline, not mini cards. Chart bars are flat capsules with 6px top radius resting 24px above their labels; tracks are 8–10px rounded wells. The only rules are 1px hairlines, dashed gridlines and the faint Service Line ruler ticks.
 
 **The Nested-Corner Rule.** Inner elements take the next smaller radius (row 14–16 inside a 22–26 panel; capsule 999 inside anything); nothing repeats the parent's radius inside it.
 
@@ -247,7 +318,8 @@ Controls are capsules (999px) and content containers are rounded panes: 14px for
 - **Don't:** do not place the wordmark inside an icon tile, do not re-typeset it in a system font, do not fill the letters with a data ink or gradient, do not stretch or skew it. The old gauge icon remains available as an `.ic` glyph for app content only.
 
 ### Icons
-- **Family:** Phosphor Icons Fill (MIT — `web/licenses/Phosphor-MIT.txt`), embedded in `web/app.js` as one inline `<svg viewBox="0 0 256 256" fill="currentColor">` per glyph; solid, rounded filled silhouettes replace the earlier thin outline set. Action glyphs (plus, check, x, caret, sync, download, upload) use Phosphor Bold for crisp small-size edges. Base size 20px, inline 14–18px, tab bar 21px, AI-free (no emoji or Unicode substitutes).
+- **Family:** Phosphor Icons Fill (MIT — `web/licenses/Phosphor-MIT.txt`), embedded in `web/app.js` as one inline `<svg viewBox="0 0 256 256" fill="currentColor">` per glyph; solid, rounded filled silhouettes replace the earlier thin outline set. Action glyphs (plus, check, x, caret, sync, download, upload) use Phosphor Bold for crisp small-size edges. Base size 20px, inline 14–18px, tab bar 24px, AI-free (no emoji or Unicode substitutes).
+- **Android:** Material Symbols Rounded (Apache 2.0 — `web/licenses/MaterialSymbols-Apache-2.0.txt`) from a bundled subset of only the icons Glovesky uses (`web/fonts/MaterialSymbolsRounded-outlined.woff2` and `-filled.woff2`); `icon()` emits ligature spans on Android, outlined everywhere and filled only for the active navigation destination.
 - **Contextual ledger glyphs:** service rows choose an icon from what was done (oil drop, tire, brake disc, battery, spark, filter, engine, air, magnifier for inspection, sparkle for wash, steering wheel for alignment, wrench fallback); cost rows map their category (fuel pump, sparkle for car wash, road for toll, signpost for parking, shield for insurance, file for registration/tax, receipt otherwise); income uses coins; reminders use the kind icon or the service glyph from their title.
 - **Nav rail states:** the rail pairs the Phosphor Regular outline glyph for idle sections with the Fill glyph for the active one; everywhere else icons stay Bold (actions) or Fill (objects).
 - **Chips:** each glyph sits in a flat tinted circle (`petrol` ink, `copper` amber, `good` jade, `brake` vermilion, `slate` neutral) — colour still means state/category, never decoration.
@@ -260,9 +332,9 @@ Controls are capsules (999px) and content containers are rounded panes: 14px for
 - **Check / Done buttons:** 32px flat glass beads (`--btn-bg`, hairline border) with ink-2 check; hover turns jade-soft; press scales .92. The reminders "Done" pill is a jade-soft capsule with jade text and no border.
 
 ### Chips, Segmented & Section Controls
-- **Filter chips:** 36px glass capsules; hover darkens text; active chip is flat ink fill with `--on-primary` text and a spring `thumbIn` pop-in; press scales .97.
+- **Filter chips:** 36px glass capsules; hover darkens text; active chip is flat ink fill with `--on-primary` text and a quick `thumbIn` pop-in; press scales .97.
 - **Costs/Income segmented control:** a `--well` capsule track with 34px pill buttons; the active thumb is flat ink with `--on-primary` text; the count inside inherits the thumb text colour at 62% opacity so it stays legible in both appearances.
-- **Section icon rail (desktop):** a fixed floating glass capsule (16px from the left, 92px from the top, 60px wide, 30px radius, 8px padding, 6px gaps) with six 44px icon buttons for Dashboard, Services, Costs, Reminders, Reports, Garage. Idle items are Phosphor Regular outline glyphs (22px) in ink-2 with a hover wash; the active item is a flat ink circle (porcelain in the dark) with the filled glyph, `aria-current="page"` and `thumbIn .34s var(--spring)`; Reminders carries a solid-danger count badge ringed in the surface colour. Every button is named with `aria-label` and `title`. Hidden on phone, where the bottom capsule takes over.
+- **Section icon rail (desktop):** a fixed floating glass capsule (16px from the left, 92px from the top, 60px wide, 30px radius, 8px padding, 6px gaps) with six 44px icon buttons for Dashboard, Services, Costs, Reminders, Reports, Garage. Idle items are Phosphor Regular outline glyphs (22px) in ink-2 with a hover wash; the active item is a flat ink circle (porcelain in the dark) with the filled glyph, `aria-current="page"` and `thumbIn .16s var(--ease-out)`; Reminders carries a solid-danger count badge ringed in the surface colour. Every button is named with `aria-label` and `title`. Hidden on phone, where the bottom capsule takes over.
 - **Status pills:** 11px/650 sentence-case capsules with a flat 5px dot (`::before` at 75% opacity) in the status ink; overdue vermilion-soft/vermilion-ink, soon amber-soft/amber-ink, ok neutral-soft/ink-2, good jade-soft/jade. No glow.
 
 ### Cards, Bento Tiles & Folded Stats
@@ -279,6 +351,7 @@ Controls are capsules (999px) and content containers are rounded panes: 14px for
 - **Selects:** appearance removed, custom `--chevron` SVG at right 12px; options use `--menu-bg` and ink. Date inputs remove WebKit's native appearance so the field fills its grid cell (otherwise WebKit's intrinsic width overlaps the neighbouring column); the date text aligns left and the picker follows `color-scheme` from the active ground. The desktop vehicle select shows "name · latest odometer"; the phone select shows the name only so it fits.
 - **Phone:** form controls become 16px so Android WebView does not focus-zoom (the top-bar vehicle select is 14px, name only).
 - **Pairing code:** a recessed mono chip in `--well` with a 1px hairline and 12px radius — 22px monospace digits, letter-spacing .16em, ink text, no scanlines or glow.
+- **Garage → Display:** an Appearance segmented control (System / Light / Dark, same `.seg` pill as Costs/Income, `aria-pressed` on each option) above the Currency select, with the hint "Light, dark, or follow this device." The choice is stored in prefs (`ui-prefs` on the Mac hub, `settings.appearance` in local/Android documents), cached in `localStorage` so the inline head script sets `data-appearance` and `theme-color` before first paint, and reported to the native shells: the Mac window switches its `NSApp` appearance (so the native glass rail and system glass match) and Android updates its window, WebView and system bar colours.
 
 ### Service Line (signature)
 - **Header:** 10.5px uppercase ink-3 "Current odometer" label; a 46px/700 tabular reading with 16px ink-2 unit; vehicle identity line right-aligned (wraps under the reading on phone).
@@ -296,8 +369,8 @@ Controls are capsules (999px) and content containers are rounded panes: 14px for
 ### Navigation
 - **Desktop top bar:** floating glass capsule (16px inset) with the GLVSKY wordmark (22px), a 40px neutral vehicle select (360px wide, max 42vw) with chevron, and a right-aligned 11.5px ink-3 storage note ("On this Mac · …") hidden under 1180px.
 - **Section rail:** fixed glass icon capsule on the left (see Chips/Segmented).
-- **Phone top bar:** sticky 22px-radius glass capsule holding the 16px wordmark and a 38px vehicle select (15px text, vehicle name only, full width); there is no Garage button — Garage is a labelled tab in the bottom capsule.
-- **Phone tab capsule:** fixed 12px-inset capsule on `--tabbar-fill` (clear glass, lighter than panels) with 18px blur, 54px items; six labelled destinations in nav order (Home, Services, Costs, Reminders, Reports, Garage), each a 21px icon above a 10px/650 label in ink-2/ink-3. Active item: brighter glass pill (`--tab-active`) that pops in with `thumbIn`, ink text and icon, plus a 4px ink dot under the label — no coloured fill, no gloss. Overdue count is a solid-danger capsule ringed in the surface colour.
+- **Phone top bar:** sticky 22px-radius glass capsule holding the 16px wordmark and a 38px vehicle select (15px text, vehicle name only, full width); there is no Garage button — Garage is the last icon in the bottom capsule.
+- **Phone tab capsule:** fixed 12px-inset capsule on `--tabbar-fill` (clear glass, lighter than panels) with 18px blur, 999px radius, 5px padding and six 46px icon-only buttons in nav order (Home, Services, Costs, Reminders, Reports, Garage) — no visible labels and no indicator dot; each button keeps its name via `aria-label` and `title`. Idle icons are 24px Phosphor Regular outlines in ink; the active icon is the filled glyph in jade (`--tab-accent`) on a circular `--tab-active` glass disc, popping in with `thumbIn`. Overdue count is a solid-danger capsule ringed in the surface colour at the button's top-right.
 
 ### Modals, Menus & Toasts
 - **Modal:** quiet glass sheet at 26px radius (28px bottom sheet on phone), stronger glass fill, max-height 88vh (90vh phone), 19px/720 title, 38px close button, body padding 22px with 14px gaps, footer with glass Cancel and ink primary submit (solid-danger Delete left). Backdrop dims with 8px blur; panel springs in with `popIn .34s var(--spring)`; sheets rise with `sheetIn` (no grabber). Focus is trapped and returned.
@@ -309,12 +382,13 @@ Controls are capsules (999px) and content containers are rounded panes: 14px for
 - **Category breakdown:** 13.5px/620 names, 8px capsule tracks in `--well`, flat amber fills (top item full, others 50% opacity) and right-aligned tabular amounts.
 - **Legend:** 10px round dots in the same inks with 12px ink-2 labels.
 
-### Motion & View Transitions
+### Motion
 - **Tokens:** `--spring: cubic-bezier(.34, 1.56, .64, 1)` for press, thumb and sheet feedback; `--ease-out: cubic-bezier(.22, .9, .3, 1)` for entrances and view changes.
-- **Press feedback:** buttons scale .98 on press with a short 0.08s release; chips .97; check beads .92; tab items .94. Active thumbs in segments, chips and tabs pop in with `thumbIn .34s var(--spring)`.
-- **View changes:** switching section or vehicle calls `document.startViewTransition` where available; only `.main` is a named transition participant (`::view-transition-old(main)` fades out 0.2s, `::view-transition-new(main)` rises 10px + 0.996 scale 0.36s) so the chrome stays still. Without View Transitions, `.main.view-enter` plays the same `viewIn` keyframe; scroll resets to the top on a view-key change.
+- **Press feedback:** buttons scale .98 on press with a short 0.08s release; chips .97; check beads .92; tab items .94. Active thumbs in segments, chips, rail and tabs pop in with `thumbIn .16s var(--ease-out)` (scale .92 → 1, no overshoot).
+- **View changes:** switching section swaps only the section body — the top bar, rail and tab bar stay mounted, and nav active states are toggled in place so keyboard focus survives. `.main.view-enter` plays `viewIn .16s var(--ease-out)`: a fade from 0 with a 6px horizontal nudge (`--vt-x`, +6px moving forward through the nav order, -6px moving back), no scale and no bounce. The CSS keyframe is the only view transition — no View Transitions API snapshots of the content column. Scroll resets to the top on a view-key change, and `html, body { overflow-x: clip }` keeps the nudge from widening the page. Clicking the current section is a no-op.
+- **Native Mac rail:** a click moves the highlight circle and swaps the cached SF Symbol immediately, before the page renders the new section; the page then reports the view over IPC, and `set_active_view` skips work when the index already matches.
 - **Entrances:** desktop modals `popIn .34s var(--spring)`; phone sheets `sheetIn .36s var(--ease-out)`; toasts `toastIn .2s`.
-- **Reduced motion:** `prefers-reduced-motion: reduce` disables all animation and transition (including view transitions) and skips `startViewTransition`.
+- **Reduced motion:** `prefers-reduced-motion: reduce` disables all animation and transition, and section switches swap content with no `viewIn` animation.
 - **Removed on purpose:** no pointer-following sheen listener or `--sx/--sy` custom properties, no `groundDrift` background animation, no pulsing now-stop halo.
 
 ### Onboarding
@@ -329,9 +403,9 @@ Controls are capsules (999px) and content containers are rounded panes: 14px for
 - **Do** keep neutrals truly neutral (Paper #F4F4F2, Graphite #0D0D0F) and shadows neutral black; warmth belongs only to amber data.
 - **Do** use the GLVSKY wordmark as drawn (currentColor ink, 22px desktop, 16px phone, alone in the top bar) with `role="img"` and `aria-label="Glovesky"`.
 - **Do** keep the Bento Instrument: hero Service Line with folded stats, checklist, ledger, cost peek — never a row of repeated KPI tiles.
-- **Do** put the sections in the vertical glass icon rail on desktop (outline glyphs idle, filled glyph on the ink/porcelain active circle), and keep the phone bottom capsule transparent with a brighter glass active pill + ink dot (no coloured fill).
+- **Do** put the sections in the vertical glass icon rail on desktop (outline glyphs idle, filled glyph on the ink/porcelain active circle), and keep the phone bottom capsule transparent with icon-only buttons and a circular jade-glyph active disc (no visible labels, no dot, no coloured fill).
 - **Do** use tabular lining numerals for every measurement; keep tracking at or above -0.04em.
-- **Do** make Service Line stops real buttons with aria-labels/titles; clamp the next-stop label 12–88%; scope View Transitions to `.main`; honour prefers-reduced-motion.
+- **Do** make Service Line stops real buttons with aria-labels/titles; clamp the next-stop label 12–88%; keep section switches to the 160ms `.main` fade + 6px nudge; honour prefers-reduced-motion.
 - **Do** keep phone hit areas at least 44px: expand transparent `::before` boxes on `.stop` (inset -7px), `.check-btn` (inset -7px), `.btn-done` (inset -6px) and `.icon-btn` (inset -4px) without enlarging the drawn control.
 - **Do** make one-tap mutations reversible: Mark done shows an Undo action in its toast that restores the prior record.
 - **Do** keep body/placeholder contrast ≥4.5:1 in both appearances (badges use solid danger #C9372C so white text passes); keep active-segment counts inheriting the thumb text colour at reduced opacity.
@@ -341,7 +415,7 @@ Controls are capsules (999px) and content containers are rounded panes: 14px for
 - **Don't** reintroduce cobalt/blue, the old HTC Sense / Symbian Belle material (black gloss pseudo-3D bars, gel gradients, flip-clock digit tiles, green glows) or the legacy Android XML palette (#ECEEE9 / #16414D / #F2C230).
 - **Don't** reintroduce the rejected skeuomorphic layer: resin gloss caps, beveled/machined rims, inset bottom-shadow stacks, engraved text shadows, LED glows, LCD scanlines, glass-cylinder chart bars, sheet grabbers, pulsing now-stop halos, drifting backgrounds or a pointer-following spotlight light.
 - **Don't** reintroduce the brown/cream "Ink & Ember" warmth (Porcelain #F3F0EA, Smoked Ink #0F0D0B, peach/amber washes) — it read as muddy; the ground is neutral paper/graphite.
-- **Don't** give the bottom tab bar a coloured active fill or an opaque bar; it is clear glass with a brighter glass pill.
+- **Don't** give the bottom tab bar a coloured fill or an opaque bar; it is clear glass with a circular `--tab-active` disc and a jade active glyph, and never shows text labels or a dot.
 - **Don't** add a third theme or hard-code theme colours outside `:root` and `:root[data-appearance="dark"]`.
 - **Don't** use gradient text, coloured halos/glows, hard offset shadows, or coloured left-border strips on cards/rows.
 - **Don't** wrap the wordmark in a tile or square, or re-colour it with amber/jade/vermilion.

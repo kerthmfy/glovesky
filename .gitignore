@@ -9,6 +9,7 @@ Sources/macos/target/
 .agents/
 .impeccable/
 .freemilk/
+.unslop-anything/
 
 # local notes (kept out of the repo)
 *-LESSON.md

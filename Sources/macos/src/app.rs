@@ -24,6 +24,7 @@ use wry::WebViewBuilder;
 enum UserEvent {
     Ipc(String),
     Reschedule,
+    RemoteChanged,
     Reload,
     NativeNav(usize),
 }
@@ -33,8 +34,12 @@ pub fn run(store: Arc<Store>, web_dir: PathBuf, preferred_port: u16) -> Result<(
     let proxy = event_loop.create_proxy();
 
     let reschedule_proxy = proxy.clone();
-    let on_changed: server::ChangedHook = Arc::new(move || {
+    let remote_proxy = proxy.clone();
+    let on_changed: server::ChangedHook = Arc::new(move |from_phone: bool| {
         let _ = reschedule_proxy.send_event(UserEvent::Reschedule);
+        if from_phone {
+            let _ = remote_proxy.send_event(UserEvent::RemoteChanged);
+        }
     });
     let port = server::start(preferred_port, store.clone(), web_dir, Some(on_changed))
         .ok_or_else(|| format!("could not open a port near {preferred_port}"))?;
@@ -101,6 +106,11 @@ pub fn run(store: Arc<Store>, web_dir: PathBuf, preferred_port: u16) -> Result<(
             Event::UserEvent(UserEvent::Reschedule) => {
                 notifications::reschedule(store.records());
             }
+            Event::UserEvent(UserEvent::RemoteChanged) => {
+                let _ = webview.evaluate_script(
+                    "window.__gloveskyRemoteChange && window.__gloveskyRemoteChange();",
+                );
+            }
             Event::UserEvent(UserEvent::Reload) => {
                 let _ = webview.reload();
             }
@@ -138,6 +148,11 @@ fn handle_ipc(webview: &wry::WebView, message: &str) {
         Some("view") => {
             if let Some(view) = value.get("view").and_then(Value::as_str) {
                 glass::set_active_view(view);
+            }
+        }
+        Some("appearance") => {
+            if let Some(mode) = value.get("appearance").and_then(Value::as_str) {
+                glass::set_appearance(mode);
             }
         }
         Some("import") => {

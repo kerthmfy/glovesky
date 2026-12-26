@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -72,11 +73,56 @@ try {
   assert.equal(state0.records.length, 0);
   pass('GET /api/v1/ui-state exposes a 6-digit pairing code');
 
-  // Static web assets are served on loopback.
-  const index = await fetch(`${base}/`);
-  assert.equal(index.status, 200);
-  assert.match(await index.text(), /Glovesky/);
-  pass('static web UI is served');
+  // Static web assets are served on loopback with security headers; the page
+  // has no inline scripts so the CSP can keep script-src 'self'.
+  const indexRes = await fetch(`${base}/`);
+  assert.equal(indexRes.status, 200);
+  const indexHtml = await indexRes.text();
+  assert.match(indexHtml, /Glovesky/);
+  assert.equal(indexRes.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(indexRes.headers.get('x-frame-options'), 'DENY');
+  assert.match(indexRes.headers.get('content-security-policy') || '', /script-src 'self'/);
+  assert.equal(/<script(?![^>]*\bsrc=)[^>]*>/.test(indexHtml), false);
+  pass('static web UI is served with CSP and security headers');
+
+  // Loopback UI API rejects a foreign Host (DNS rebinding), a foreign Origin
+  // (CSRF), cross-site fetches, non-JSON POSTs and oversized bodies.
+  function raw(reqPort, { method = 'GET', path, headers = {}, body = '' }) {
+    const payload = body ? Buffer.from(body) : null;
+    const h = Object.assign({}, headers);
+    if (payload && !Object.keys(h).some(k => k.toLowerCase() === 'content-length')) {
+      h['Content-Length'] = String(payload.length);
+    }
+    return new Promise((resolve, reject) => {
+      const req = httpRequest({ host: '127.0.0.1', port: reqPort, method, path, headers: h, agent: false }, res => {
+        let data = '';
+        res.setEncoding('utf8');
+        res.on('data', c => { data += c; });
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: data, json: () => JSON.parse(data) }));
+      });
+      req.on('error', reject);
+      if (payload) req.write(payload);
+      req.end();
+    });
+  }
+  const rebinding = await raw(port, { path: '/api/v1/ui-state', headers: { Host: `evil.example:${port}` } });
+  assert.equal(rebinding.status, 403);
+  assert.equal(rebinding.json().error, 'bad_origin');
+  const wrongOrigin = await raw(port, { method: 'POST', path: '/api/v1/ui-sync', headers: { Host: `127.0.0.1:${port}`, Origin: 'http://evil.example', 'Content-Type': 'application/json' }, body: '{"records":[]}' });
+  assert.equal(wrongOrigin.status, 403);
+  const crossSite = await raw(port, { path: '/api/v1/ui-state', headers: { Host: `127.0.0.1:${port}`, 'Sec-Fetch-Site': 'cross-site' } });
+  assert.equal(crossSite.status, 403);
+  const localhostOk = await raw(port, { path: '/api/v1/ui-state', headers: { Host: `localhost:${port}` } });
+  assert.equal(localhostOk.status, 200);
+  const plainPost = await raw(port, { method: 'POST', path: '/api/v1/ui-sync', headers: { Host: `127.0.0.1:${port}`, Origin: `http://127.0.0.1:${port}`, 'Content-Type': 'text/plain' }, body: '{"records":[]}' });
+  assert.equal(plainPost.status, 415);
+  const sameOrigin = await raw(port, { method: 'POST', path: '/api/v1/ui-sync', headers: { Host: `127.0.0.1:${port}`, Origin: `http://127.0.0.1:${port}`, 'Content-Type': 'application/json' }, body: '{"records":[]}' });
+  assert.equal(sameOrigin.status, 200);
+  const phonePlain = await fetch(`${base}/api/v1/sync`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{"code":"x","records":[]}' });
+  assert.equal(phonePlain.status, 415);
+  const tooBig = await raw(port, { method: 'POST', path: '/api/v1/ui-sync', headers: { Host: `127.0.0.1:${port}`, 'Content-Type': 'application/json', 'Content-Length': String(64 * 1024 * 1024) }, body: '{"records":[]}' });
+  assert.equal(tooBig.status, 413);
+  pass('loopback UI API enforces loopback Host/Origin, JSON POSTs and body size');
 
   // A wrong pairing code is rejected and writes nothing.
   const bad = await fetch(`${base}/api/v1/sync`, {
@@ -158,10 +204,114 @@ try {
   assert.equal(prefs.prefs.selectedVehicleId, 'veh-1');
   pass('ui-prefs persists currency and selected vehicle');
 
+  // Quick pairing: phone asks, Mac sees the request, allows it, phone gets the code.
+  const ask = await (await fetch(`${base}/api/v1/pair/request`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deviceId: 'android-test', deviceName: 'Pixel Test' })
+  })).json();
+  assert.equal(ask.ok, true);
+  assert.match(ask.id, /^[0-9a-f]{16}$/);
+  const pending = await (await fetch(`${base}/api/v1/ui-pair/requests`)).json();
+  assert.equal(pending.requests.length, 1);
+  assert.equal(pending.requests[0].deviceName, 'Pixel Test');
+  let st = await (await fetch(`${base}/api/v1/pair/status?id=${ask.id}`)).json();
+  assert.equal(st.status, 'pending');
+  const decided = await (await fetch(`${base}/api/v1/ui-pair/decision`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: ask.id, allow: true })
+  })).json();
+  assert.equal(decided.ok, true);
+  st = await (await fetch(`${base}/api/v1/pair/status?id=${ask.id}`)).json();
+  assert.equal(st.status, 'approved');
+  assert.equal(st.code, code);
+  pass('pair request appears for the Mac and returns the code once allowed');
+
+  // Denying a second request reports denied; unknown ids are expired.
+  const ask2 = await (await fetch(`${base}/api/v1/pair/request`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deviceId: 'android-test-2', deviceName: 'Other phone' })
+  })).json();
+  await fetch(`${base}/api/v1/ui-pair/decision`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: ask2.id, allow: false })
+  });
+  st = await (await fetch(`${base}/api/v1/pair/status?id=${ask2.id}`)).json();
+  assert.equal(st.status, 'denied');
+  assert.equal(st.code, undefined);
+  const gone = await (await fetch(`${base}/api/v1/pair/status?id=nope`)).json();
+  assert.equal(gone.error, 'expired');
+  assert.equal((await (await fetch(`${base}/api/v1/ui-pair/requests`)).json()).requests.length, 0);
+  pass('denied requests and unknown ids are reported cleanly');
+
+  // Request queue: 3 pending max, a device replaces its own pending, decisions apply once.
+  const askFor = async (deviceId, deviceName) => {
+    const r = await fetch(`${base}/api/v1/pair/request`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceId, deviceName })
+    });
+    return { status: r.status, body: await r.json() };
+  };
+  const q1 = await askFor('dev-a', 'Phone A');
+  const q2 = await askFor('dev-b', 'Phone B');
+  const q3 = await askFor('dev-c', 'Phone C');
+  assert.equal(q1.status, 200);
+  assert.equal(q3.status, 200);
+  assert.equal((await askFor('dev-d', 'Phone D')).status, 429);
+  const q1b = await askFor('dev-a', 'Phone A');
+  assert.equal(q1b.status, 200);
+  assert.notEqual(q1b.body.id, q1.body.id);
+  const oldStatus = await (await fetch(`${base}/api/v1/pair/status?id=${q1.body.id}`)).json();
+  assert.equal(oldStatus.error, 'expired');
+  const list = await (await fetch(`${base}/api/v1/ui-pair/requests`)).json();
+  assert.equal(list.requests.length, 3);
+  assert.equal(list.requests.filter(q => q.deviceId === 'dev-a').length, 1);
+  assert.equal(list.requests.find(q => q.deviceId === 'dev-a').id, q1b.body.id);
+  pass('pair queue caps at 3 pending and a device replaces its own request');
+
+  const decide = (id, allow) => fetch(`${base}/api/v1/ui-pair/decision`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, allow })
+  });
+  assert.equal((await decide(q2.body.id, true)).status, 200);
+  assert.equal((await decide(q2.body.id, false)).status, 404);
+  assert.equal((await decide('missing', true)).status, 404);
+  pass('pair decisions apply once and unknown ids return 404');
+
+  // Pair requests are capped per minute per address; before the cap, a device
+  // replacing its own pending request still succeeds.
+  let spamOk = 0;
+  let spamLimited = null;
+  for (let i = 0; i < 30; i++) {
+    const r = await askFor('spam-dev', 'Spam');
+    if (r.status === 200) spamOk++;
+    else { spamLimited = r; break; }
+  }
+  assert.equal(spamOk, 13);
+  assert.equal(spamLimited && spamLimited.status, 429);
+  assert.equal(spamLimited.body.error, 'busy');
+  pass('pair requests are rate limited after 20 per minute from one address');
+
   // Unknown route and wrong method fail cleanly.
   assert.equal((await fetch(`${base}/api/v1/nope`)).status, 404);
   assert.equal((await fetch(`${base}/api/v1/sync`)).status, 405);
   pass('unknown route is 404 and wrong method is 405');
+
+  // Repeated wrong pairing codes lock that address out briefly.
+  const wrongCode = code === '000000' ? '000001' : '000000';
+  for (let i = 0; i < 10; i++) {
+    const r = await fetch(`${base}/api/v1/sync`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: wrongCode, records: [] })
+    });
+    assert.equal(r.status, 401);
+  }
+  const locked = await fetch(`${base}/api/v1/sync`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, records: [] })
+  });
+  assert.equal(locked.status, 429);
+  assert.equal((await locked.json()).error, 'rate_limited');
+  pass('sync rate limits after 10 wrong pairing codes');
 
   exitCode = 0;
   console.log(`\n${results.length} sync checks passed`);

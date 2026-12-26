@@ -1,6 +1,7 @@
 #!/bin/bash
 # Build "Glovesky.apk" straight from the Android SDK command-line tools:
-# aapt2 (resources) + javac (Java 8) + d8 (dex) + zipalign + apksigner. No Gradle.
+# aapt2 (resources) + javac (generated R) + kotlinc (app) + d8 (dex) + zipalign + apksigner.
+# No Gradle. The Kotlin compiler is cached under .build/kotlin (downloaded once).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
@@ -37,11 +38,41 @@ fi
 export JAVA_HOME="$JDK"
 export PATH="$JDK/bin:$PATH"
 
+# Pinned to the Kotlin metadata version build-tools 35.0.0 d8 understands (Kotlin 2.x floods it with warnings).
+KOTLIN_VERSION="${KOTLIN_VERSION:-1.9.25}"
+KOTLIN_DIR="$ROOT/.build/kotlin/$KOTLIN_VERSION"
+KOTLINC="${KOTLINC:-$KOTLIN_DIR/kotlinc/bin/kotlinc}"
+if [ ! -x "$KOTLINC" ]; then
+  echo "== downloading Kotlin $KOTLIN_VERSION compiler =="
+  mkdir -p "$KOTLIN_DIR"
+  ZIP="$KOTLIN_DIR/kotlin-compiler-$KOTLIN_VERSION.zip"
+  curl -fsSL "https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN_VERSION/kotlin-compiler-$KOTLIN_VERSION.zip" -o "$ZIP"
+  rm -rf "$KOTLIN_DIR/kotlinc"
+  unzip -q "$ZIP" -d "$KOTLIN_DIR"
+  rm -f "$ZIP"
+fi
+KOTLIN_REAL="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$KOTLINC")"
+KOTLIN_HOME="$(cd "$(dirname "$KOTLIN_REAL")/.." && pwd)"
+KOTLIN_STDLIB="$KOTLIN_HOME/lib/kotlin-stdlib.jar"
+if [ ! -x "$KOTLINC" ] || [ ! -f "$KOTLIN_STDLIB" ]; then
+  echo "Kotlin compiler or stdlib missing (KOTLINC=$KOTLINC)." >&2
+  exit 1
+fi
+
+# ZXing core decodes the pairing QR photo on the phone (Apache 2.0, see web/licenses).
+ZXING_VERSION="${ZXING_VERSION:-3.5.3}"
+ZXING_JAR="$ROOT/.build/zxing/core-$ZXING_VERSION.jar"
+if [ ! -f "$ZXING_JAR" ]; then
+  echo "== downloading ZXing core $ZXING_VERSION =="
+  mkdir -p "$ROOT/.build/zxing"
+  curl -fsSL "https://repo1.maven.org/maven2/com/google/zxing/core/$ZXING_VERSION/core-$ZXING_VERSION.jar" -o "$ZXING_JAR"
+fi
+
 rm -rf "$BUILD"
 mkdir -p "$BUILD/gen" "$BUILD/classes" "$BUILD/dex" "$BUILD/assets/web" "$BUILD/res" "$DIST"
 
 echo "== staging web assets =="
-for f in index.html style.css core.js app.js; do
+for f in index.html style.css material.css boot.js core.js qrcode.js material.js app.js; do
   cp "$ROOT/web/$f" "$BUILD/assets/web/$f"
 done
 cp -R "$ROOT/web/fonts" "$BUILD/assets/web/fonts"
@@ -58,27 +89,32 @@ echo "== compiling resources (aapt2) =="
   -o "$BUILD/base.apk" \
   "$BUILD/res.zip"
 
-echo "== compiling Java ($("$JDK/bin/javac" -version 2>&1 | head -1)) =="
-JAVA_FILES=()
-while IFS= read -r f; do JAVA_FILES+=("$f"); done < <(find "$BUILD/gen" "$ROOT/Sources/android/java" -name '*.java')
+echo "== compiling generated R ($("$JDK/bin/javac" -version 2>&1 | head -1)) =="
 "$JDK/bin/javac" -source 8 -target 8 -Xlint:-options -encoding UTF-8 \
   -classpath "$ANDROID_JAR" -d "$BUILD/classes" \
-  "${JAVA_FILES[@]}"
+  "$BUILD/gen/com/personal/glovesky/R.java"
+
+echo "== compiling Kotlin (kotlinc $KOTLIN_VERSION) =="
+"$KOTLINC" -jvm-target 1.8 -no-reflect \
+  -classpath "$ANDROID_JAR:$BUILD/classes:$ZXING_JAR" \
+  -d "$BUILD/classes" \
+  "$ROOT/Sources/android/kotlin"
 
 echo "== dexing (d8) =="
 CLASS_FILES=()
 while IFS= read -r f; do CLASS_FILES+=("$f"); done < <(find "$BUILD/classes" -name '*.class')
 "$BT/d8" --lib "$ANDROID_JAR" --min-api 24 --release \
   --output "$BUILD/dex" \
-  "${CLASS_FILES[@]}"
+  "${CLASS_FILES[@]}" "$KOTLIN_STDLIB" "$ZXING_JAR"
 
 echo "== packaging =="
 cp "$BUILD/base.apk" "$BUILD/unsigned.apk"
-(cd "$BUILD/dex" && zip -q "$BUILD/unsigned.apk" classes.dex)
+(cd "$BUILD/dex" && zip -q "$BUILD/unsigned.apk" *.dex)
 "$BT/zipalign" -f 4 "$BUILD/unsigned.apk" "$BUILD/aligned.apk"
 
-echo "== signing (debug key, generated once under .build/android) =="
-KS="$BUILD/debug.keystore"
+echo "== signing (debug key, kept under .build) =="
+# Keep the signing key outside $BUILD (which is wiped each run) so updates install in place.
+KS="$ROOT/.build/android-debug.keystore"
 if [ ! -f "$KS" ]; then
   "$JDK/bin/keytool" -genkeypair -keystore "$KS" -storepass android -keypass android \
     -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \

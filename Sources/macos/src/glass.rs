@@ -8,11 +8,12 @@
 // macOS, no window) leaves the plain HTML chrome in place, and the caller
 // reloads the plain URL.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, Bool};
 use objc2::{define_class, msg_send, sel, AnyThread};
 use objc2_app_kit::{
+    NSAppearance, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication,
     NSAutoresizingMaskOptions, NSButton, NSButtonType, NSCellImagePosition, NSColor,
     NSControlStateValueOff, NSControlStateValueOn, NSFontWeightMedium, NSGlassEffectView,
     NSGlassEffectViewStyle, NSImage, NSImageView, NSImageSymbolConfiguration, NSView, NSWindow,
@@ -39,6 +40,9 @@ thread_local! {
     static RAIL_VIEW: RefCell<Option<Retained<NSGlassEffectView>>> = const { RefCell::new(None) };
     static RAIL_BUTTONS: RefCell<Vec<Retained<NSButton>>> = const { RefCell::new(Vec::new()) };
     static RAIL_HIGHLIGHT: RefCell<Option<Retained<NSImageView>>> = const { RefCell::new(None) };
+    static RAIL_ICONS_OFF: RefCell<Vec<Option<Retained<NSImage>>>> = const { RefCell::new(Vec::new()) };
+    static RAIL_ICONS_ON: RefCell<Vec<Option<Retained<NSImage>>>> = const { RefCell::new(Vec::new()) };
+    static ACTIVE_IDX: Cell<Option<usize>> = const { Cell::new(None) };
 }
 
 define_class!(
@@ -50,6 +54,9 @@ define_class!(
         #[unsafe(method(navClicked:))]
         fn nav_clicked(&self, sender: &NSButton) {
             let idx = sender.tag().max(0) as usize;
+            if idx < RAIL_IDS.len() {
+                apply_active(Some(idx));
+            }
             NAV_HANDLER.with(|h| {
                 if let Some(cb) = &*h.borrow() {
                     cb(idx);
@@ -138,6 +145,13 @@ fn install_rail(mtm: MainThreadMarker, host: &NSView, host_height: f64) -> bool 
     highlight.setHidden(true);
     container.addSubview(&highlight);
 
+    // Build the symbol images once; switching sections only swaps references.
+    let icons_off: Vec<Option<Retained<NSImage>>> =
+        SYMBOLS_OFF.iter().map(|name| symbol(name, 21.0)).collect();
+    let icons_on: Vec<Option<Retained<NSImage>>> = (0..RAIL_IDS.len())
+        .map(|i| symbol(SYMBOLS_ON[i], 21.0).or_else(|| symbol(SYMBOLS_OFF[i], 21.0)))
+        .collect();
+
     let target = RailTarget::new();
     let mut buttons = Vec::new();
     for i in 0..RAIL_IDS.len() {
@@ -146,7 +160,7 @@ fn install_rail(mtm: MainThreadMarker, host: &NSView, host_height: f64) -> bool 
         btn.setBordered(false);
         btn.setImagePosition(NSCellImagePosition::ImageOnly);
         btn.setTitle(&NSString::from_str(""));
-        if let Some(img) = symbol(SYMBOLS_OFF[i], 21.0) {
+        if let Some(img) = icons_off.get(i).and_then(|img| img.clone()) {
             btn.setImage(Some(&img));
         }
         btn.setContentTintColor(Some(&NSColor::secondaryLabelColor()));
@@ -168,6 +182,9 @@ fn install_rail(mtm: MainThreadMarker, host: &NSView, host_height: f64) -> bool 
     RAIL_VIEW.with(|v| *v.borrow_mut() = Some(glass));
     RAIL_BUTTONS.with(|b| *b.borrow_mut() = buttons);
     RAIL_HIGHLIGHT.with(|h| *h.borrow_mut() = Some(highlight));
+    RAIL_ICONS_OFF.with(|c| *c.borrow_mut() = icons_off);
+    RAIL_ICONS_ON.with(|c| *c.borrow_mut() = icons_on);
+    ACTIVE_IDX.with(|a| a.set(None));
     true
 }
 
@@ -190,6 +207,20 @@ fn symbol(name: &str, size: f64) -> Option<Retained<NSImage>> {
     }
 }
 
+// Called from the web view's IPC when the appearance preference changes in
+// Garage → Display. "light"/"dark" pin the whole window (and so the native
+// glass rail and system glass) to that appearance; "system" follows macOS.
+pub fn set_appearance(mode: &str) {
+    let Some(mtm) = MainThreadMarker::new() else { return; };
+    let app = NSApplication::sharedApplication(mtm);
+    let appearance = match mode {
+        "light" => NSAppearance::appearanceNamed(unsafe { NSAppearanceNameAqua }),
+        "dark" => NSAppearance::appearanceNamed(unsafe { NSAppearanceNameDarkAqua }),
+        _ => None,
+    };
+    app.setAppearance(appearance.as_deref());
+}
+
 // Called from the web view's IPC when the page changes section (or "" when
 // there is no vehicle and the rail should stay out of the way).
 pub fn set_active_view(view: &str) {
@@ -199,6 +230,16 @@ pub fn set_active_view(view: &str) {
             rail.setHidden(view.is_empty());
         }
     });
+    if ACTIVE_IDX.with(|a| a.get() == idx) {
+        return;
+    }
+    apply_active(idx);
+}
+
+// Moves the highlight and swaps the cached symbol images. Also called straight
+// from the button action so the rail responds on the click, before the page
+// has rendered the new section.
+fn apply_active(idx: Option<usize>) {
     RAIL_BUTTONS.with(|b| {
         let buttons = b.borrow();
         for (i, btn) in buttons.iter().enumerate() {
@@ -214,9 +255,12 @@ pub fn set_active_view(view: &str) {
                     }
                 });
             }
-            if let Some(img) = symbol(if on { SYMBOLS_ON[i] } else { SYMBOLS_OFF[i] }, 21.0)
-                .or_else(|| symbol(SYMBOLS_OFF[i], 21.0))
-            {
+            let img = if on {
+                RAIL_ICONS_ON.with(|c| c.borrow().get(i).and_then(|img| img.clone()))
+            } else {
+                RAIL_ICONS_OFF.with(|c| c.borrow().get(i).and_then(|img| img.clone()))
+            };
+            if let Some(img) = img {
                 btn.setImage(Some(&img));
             }
         }
@@ -228,4 +272,5 @@ pub fn set_active_view(view: &str) {
             });
         }
     });
+    ACTIVE_IDX.with(|a| a.set(idx));
 }
