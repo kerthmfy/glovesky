@@ -2,8 +2,6 @@
 
 A subscription-free vehicle manager for personal use: services, costs, income, reminders and reports for every vehicle you own. It is a native macOS app that stores everything on your Mac and syncs over your local Wi-Fi with an Android app. No account, no ads, no cloud.
 
-Built as a self-hosted replacement for Drivvo's paid tier.
-
 ## What it does
 
 - **Vehicles** — cars, motorcycles, trucks, vans; km or miles; starting odometer per vehicle.
