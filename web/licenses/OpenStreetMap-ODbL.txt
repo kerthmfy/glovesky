@@ -1,0 +1,9 @@
+Fuel station brand names in web/stations.js are derived from OpenStreetMap data
+(amenity=fuel "brand" tags), © OpenStreetMap contributors.
+
+OpenStreetMap data is available under the Open Database License (ODbL) 1.0.
+You are free to copy, distribute, transmit and adapt the data, as long as you
+attribute OpenStreetMap and share alike.
+
+License:   https://opendatacommons.org/licenses/odbl/1-0/
+Copyright: https://www.openstreetmap.org/copyright

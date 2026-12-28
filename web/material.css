@@ -80,6 +80,16 @@
   --tabbar-fill: var(--md-surface-container);
   --tab-active: var(--md-secondary-container);
   --tab-accent: var(--md-on-secondary-container);
+  --glass-bar: color-mix(in srgb, var(--md-surface-container) 78%, transparent);
+  --glass-bar-sheen: color-mix(in srgb, var(--md-surface) 45%, transparent);
+  --glass-bar-line: color-mix(in srgb, var(--md-outline-variant) 70%, transparent);
+  --glass-bar-hi: color-mix(in srgb, var(--md-surface) 70%, transparent);
+  --glass-bar-shadow: 0 10px 28px -12px rgba(0, 0, 0, .34), 0 2px 8px -4px rgba(0, 0, 0, .18);
+  --glass-lens-top: color-mix(in srgb, var(--md-secondary-container) 94%, var(--md-surface));
+  --glass-lens-bottom: color-mix(in srgb, var(--md-secondary-container) 84%, var(--md-surface-container));
+  --glass-lens-line: color-mix(in srgb, var(--md-on-secondary-container) 10%, transparent);
+  --glass-lens-shadow: 0 2px 6px -1px rgba(0, 0, 0, .22), inset 0 1px 0 color-mix(in srgb, var(--md-surface) 55%, transparent);
+  --tab-hover: color-mix(in srgb, var(--md-on-surface) 8%, transparent);
   --chevron: var(--md-chevron, none);
 }
 
@@ -144,7 +154,7 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
   font-size: 20px; color: var(--md-on-surface-variant); pointer-events: none;
 }
 :root[data-platform="android"] .mobile-top .vehicle-select {
-  height: 40px; border-radius: 999px; padding: 0 34px 0 38px;
+  height: 48px; border-radius: 999px; padding: 0 34px 0 38px;
   font-size: 14px; font-weight: 500; letter-spacing: .1px;
   background-color: var(--md-surface-container-high); border: 1px solid transparent;
   background-position: right 13px center;
@@ -281,6 +291,17 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
 :root[data-platform="android"] .field .warnmsg { color: var(--md-tertiary); font-weight: 500; }
 :root[data-platform="android"] .field.warn input { border-color: var(--md-tertiary); }
 :root[data-platform="android"] .checkbox input { accent-color: var(--md-primary); }
+:root[data-platform="android"] .field .odo-mode {
+  height: 34px; min-height: 34px; padding: 0 26px 0 12px; border-radius: 999px;
+  font-size: 12px; font-weight: 500; background-color: var(--md-surface-container-high);
+  background-position: right 8px center; background-size: 10px 7px;
+}
+:root[data-platform="android"] .odo-head label { font-size: 12px; font-weight: 500; letter-spacing: .4px; color: var(--md-on-surface-variant); }
+:root[data-platform="android"] .field .station-country {
+  flex: 0 1 130px; min-width: 104px; max-width: 44%;
+  height: auto; min-height: 52px; padding: 12px 28px 12px 12px; font-size: 14px;
+  background-position: right 10px center;
+}
 :root[data-platform="android"] .item-row { grid-template-columns: 1fr 96px 44px; }
 
 /* segmented buttons and filter chips */
@@ -288,14 +309,14 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
   background: transparent; border: 1px solid var(--md-outline); padding: 0; gap: 0;
 }
 :root[data-platform="android"] .seg button {
-  height: 40px; padding: 0 16px; border-radius: 999px;
+  height: 48px; padding: 0 16px; border-radius: 999px;
   font-weight: 500; font-size: 14px; color: var(--md-on-surface);
 }
 :root[data-platform="android"] .seg button.active {
   background: var(--md-secondary-container); color: var(--md-on-secondary-container); box-shadow: none;
 }
 :root[data-platform="android"] .chip {
-  height: 36px; padding: 0 14px; border-radius: 8px;
+  height: 48px; padding: 0 14px; border-radius: 8px;
   border: 1px solid var(--md-outline); background-color: transparent;
   -webkit-backdrop-filter: none; backdrop-filter: none;
   font-weight: 500; font-size: 14px; color: var(--md-on-surface-variant);
@@ -456,6 +477,32 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
   border: 0; border-radius: 12px; background-color: var(--md-surface-container);
 }
 :root[data-platform="android"] .hub-item:hover { background-color: var(--md-surface-container-high); }
+:root[data-platform="android"] .device-row {
+  border: 0; border-radius: 12px; background-color: var(--md-surface-container);
+}
+
+/* fuel: Material palette, rounded bars, tonal badges */
+:root[data-platform="android"] .fuel-big,
+:root[data-platform="android"] .fuel-mini-value { font-weight: 500; letter-spacing: 0; }
+:root[data-platform="android"] .fuel-bar { background-color: var(--md-outline-variant); opacity: 1; border-radius: 999px; }
+:root[data-platform="android"] .fuel-bar.latest { background-color: var(--md-primary); }
+:root[data-platform="android"] .fuel-kmpl {
+  background-color: var(--md-secondary-container); color: var(--md-on-secondary-container);
+  font-family: var(--display); font-weight: 500; border-radius: 8px;
+}
+:root[data-platform="android"] .fuel-kmpl.partial {
+  background-color: transparent; color: var(--md-on-surface-variant);
+  padding-left: 0; padding-right: 0; font-family: inherit; font-weight: 500;
+}
+:root[data-platform="android"] .fuel-sub,
+:root[data-platform="android"] .fuel-cpk,
+:root[data-platform="android"] .fuel-mini-note { color: var(--md-on-surface-variant); }
+:root[data-platform="android"] .fuel-foot { border-top-color: var(--md-outline-variant); color: var(--md-on-surface-variant); }
+:root[data-platform="android"] .fuel-foot b { color: var(--md-on-surface); font-weight: 500; }
+:root[data-platform="android"] .station-star { color: var(--md-on-surface-variant); }
+:root[data-platform="android"] .mobile-top .sync-dot { width: 40px; height: 40px; margin-left: 2px; }
+:root[data-platform="android"] .mobile-top .sync-dot::before { inset: -4px; }
+:root[data-platform="android"] .mobile-top .sync-dot-mark { width: 11px; height: 11px; }
 :root[data-platform="android"] .pair-code .code {
   font-family: var(--mono); border-radius: 12px; background-color: var(--md-surface-container-highest);
   border: 0; color: var(--md-on-surface);
@@ -466,59 +513,82 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
 :root[data-platform="android"] .sync-status.ok { color: var(--md-primary); }
 :root[data-platform="android"] .sync-status.err { color: var(--md-error); }
 
-/* ---------- navigation bar (Material 3) ---------- */
+/* ---------- navigation bar (floating glass capsule, Material tokens) ---------- */
 
 :root[data-platform="android"] .tabbar {
-  left: 0; right: 0; bottom: 0;
+  left: 50%; right: auto;
+  bottom: calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  width: min(440px, calc(100vw - 24px));
   max-width: none; margin: 0;
-  padding: 8px 8px calc(8px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
-  border-radius: 0;
-  background-color: var(--md-surface-container);
-  background-image: none;
-  box-shadow: none;
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-  justify-content: space-around; align-items: flex-start;
+  padding: 6px;
+  border-radius: 999px;
+  background-color: var(--glass-bar);
+  background-image: linear-gradient(180deg, var(--glass-bar-sheen) 0%, transparent 48%);
+  border: 1px solid var(--glass-bar-line);
+  box-shadow: var(--glass-bar-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  transform: translate3d(-50%, 0, 0);
+  justify-content: flex-start; align-items: stretch; gap: 2px;
   height: auto;
 }
+:root[data-platform="android"] .tabbar.compact {
+  transform: translate3d(-50%, 7px, 0) scale(.93); opacity: .86;
+}
+:root[data-platform="android"] .tabbar.no-transition .tab-lens { transition: none; }
 :root[data-platform="android"] .tab-item {
-  position: relative;
-  flex: 1 1 0; max-width: 72px;
-  width: auto; height: 64px;
-  display: flex; flex-direction: column; align-items: center;
-  border-radius: 0; background: transparent;
+  position: relative; z-index: 1;
+  flex: 1 1 0; max-width: none; min-width: 0;
+  width: auto; height: 56px; min-height: 56px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 999px; background: transparent;
   color: var(--md-on-surface-variant);
   transition: color .16s;
 }
-:root[data-platform="android"] .tab-item::after {
-  content: ""; position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
-  width: 56px; height: 32px; border-radius: 999px;
-  background: transparent; transition: background-color .16s;
-}
 :root[data-platform="android"] .tab-item .msym {
   position: relative; z-index: 1;
-  margin-top: 8px; margin-bottom: 4px; font-size: 24px;
+  margin: 0; font-size: 24px; line-height: 24px;
+  transition: transform .28s var(--ease-out);
 }
 :root[data-platform="android"] .tab-item .tab-label {
   display: block; position: relative; z-index: 1;
-  font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .3px;
+  font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: .2px;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  visibility: hidden;
+  visibility: visible; color: inherit;
 }
-:root[data-platform="android"] .tab-item.active { background: transparent; box-shadow: none; color: var(--md-on-surface); }
-:root[data-platform="android"] .tab-item.active::after { background: var(--md-secondary-container); }
-:root[data-platform="android"] .tab-item:focus-visible {
-  outline: 2px solid var(--md-primary); outline-offset: -2px; border-radius: 16px;
-}
+:root[data-platform="android"] .tab-item.active { background: transparent; box-shadow: none; color: var(--md-on-secondary-container); }
 :root[data-platform="android"] .tab-item.active .msym { color: var(--md-on-secondary-container); }
-:root[data-platform="android"] .tab-item.active .tab-label { visibility: visible; color: var(--md-on-surface); }
+:root[data-platform="android"] .tab-item.active .tab-label { visibility: visible; color: var(--md-on-secondary-container); }
+:root[data-platform="android"] .tab-item.lens-preview { color: var(--md-on-secondary-container); }
+:root[data-platform="android"] .tab-item.lens-preview .msym {
+  font-family: "Material Symbols Rounded Fill"; color: var(--md-on-secondary-container);
+  transform: scale(1.07);
+}
+:root[data-platform="android"] .tab-item.lens-preview .tab-label { color: var(--md-on-secondary-container); }
+:root[data-platform="android"] .tabbar.dragging .tab-item.active:not(.lens-preview) { color: var(--md-on-surface-variant); }
+:root[data-platform="android"] .tabbar.dragging .tab-item.active:not(.lens-preview) .msym {
+  font-family: "Material Symbols Rounded"; color: var(--md-on-surface-variant); transform: none;
+}
+:root[data-platform="android"] .tabbar.dragging .tab-item.active:not(.lens-preview) .tab-label { color: var(--md-on-surface-variant); }
+:root[data-platform="android"] .tab-item:focus-visible {
+  outline: 2px solid var(--md-primary); outline-offset: -2px; border-radius: 999px;
+}
 :root[data-platform="android"] .tab-item:active { transform: none; }
 :root[data-platform="android"] .tab-item .nav-count {
-  top: 2px; right: 6px; z-index: 2;
+  top: 4px; left: calc(50% + 5px); right: auto; z-index: 2;
   background: var(--md-error); color: var(--md-on-error);
-  box-shadow: 0 0 0 2px var(--md-surface-container);
+  box-shadow: 0 0 0 2px var(--md-surface);
 }
 
 /* ---------- modals: Material bottom sheets ---------- */
+
+@keyframes mdSheetIn { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes mdSheetOut { from { transform: none; } to { transform: translateY(100%); } }
+:root[data-platform="android"] .modal,
+:root[data-platform="android"] .modal.narrow { animation: mdSheetIn .26s var(--ease-out) both; }
+:root[data-platform="android"] .modal-backdrop.closing { animation: fadeOut .16s ease-in forwards; pointer-events: none; }
+:root[data-platform="android"] .modal-backdrop.closing .modal,
+:root[data-platform="android"] .modal-backdrop.closing .modal.narrow { animation: mdSheetOut .2s cubic-bezier(.3, 0, .6, 1) forwards; }
 
 :root[data-platform="android"] .modal-backdrop {
   align-items: flex-end; padding: 0 0 var(--ime, 0px);
@@ -528,6 +598,7 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
 :root[data-platform="android"] .modal,
 :root[data-platform="android"] .modal.narrow {
   width: 100%; max-width: none; max-height: 92vh;
+  max-height: min(92vh, calc(100vh - var(--ime, 0px) - var(--safe-top, env(safe-area-inset-top, 0px)) - 12px));
   border-radius: 28px 28px 0 0;
   background-color: var(--md-surface-container-low);
   box-shadow: none;
@@ -612,7 +683,6 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
 :root[data-platform="android"] .stop::before { inset: -9px; }
 :root[data-platform="android"] .link-btn::before { inset: -14px -8px; }
 :root[data-platform="android"] .check-item { min-height: 48px; }
-:root[data-platform="android"] .tab-item { height: auto; min-height: 64px; }
 :root[data-platform="android"] .sync-actions .btn,
 :root[data-platform="android"] .manual-pair .btn { height: auto; min-height: 44px; }
 

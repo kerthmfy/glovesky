@@ -1,0 +1,15 @@
+appId: com.personal.glovesky
+---
+# Android Back closes the sheet first, then returns to the Dashboard.
+- launchApp:
+    clearState: true
+- runFlow: "setup.yaml"
+- tapOn: "Costs"
+- tapOn: "Fuel.*"
+- tapOn: "Log fill-up"
+- assertVisible: "Save fill-up"
+- hideKeyboard
+- pressKey: Back
+- assertNotVisible: "Save fill-up"
+- pressKey: Back
+- assertVisible: "Dashboard"

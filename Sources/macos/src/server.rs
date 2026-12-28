@@ -1,23 +1,33 @@
 // Minimal HTTP hub: serves the web UI on loopback and the JSON sync API on LAN.
 //
-// Endpoints (same protocol as before, so the Android app and any future
-// Objective-C iOS 6 client keep working):
+// Endpoints (protocol 2, so the paired Android app signs every sync with its
+// own device key):
 //   GET  /api/v1/ping        — identity + protocol check
-//   POST /api/v1/sync        — phone sync (pairing code required)
+//   POST /api/v1/sync        — phone sync (HMAC-signed with a device token)
 //   POST /api/v1/pair/request — phone asks to be paired (shows a prompt on the Mac)
 //   GET  /api/v1/pair/status — phone polls its pairing request
+//   POST /api/v1/pair/redeem — phone trades the pairing code (QR/manual) for a device token
 //   GET  /api/v1/ui-state    — loopback only: records + meta for the Mac UI
 //   POST /api/v1/ui-sync     — loopback only: merge records from the Mac UI
 //   POST /api/v1/ui-prefs    — loopback only: save display prefs
 //   GET  /api/v1/ui-pair/requests — loopback only: pending pair requests
 //   POST /api/v1/ui-pair/decision — loopback only: allow or deny a pair request
+//   POST /api/v1/ui-pair/rotate   — loopback only: new pairing code
+//   POST /api/v1/ui-devices/forget — loopback only: revoke a paired phone
 //   GET  /*                  — loopback only: static files from web/
 //
 // Loopback requests must carry a loopback Host (and a matching Origin when a
 // browser sends one) so a web page on this Mac cannot reach the UI API through
 // DNS rebinding or a cross-site form. POSTs must be application/json (not a
 // CORS-safelisted type) so cross-origin writes need a preflight we never grant.
+//
+// Each paired phone gets its own random token (kept on the Mac and the phone).
+// Sync requests carry X-Glovesky-Device/-Ts/-Nonce/-Sig, where the signature is
+// HMAC-SHA256(token, "v1\nPOST\n/api/v1/sync\n<ts>\n<nonce>\n<sha256(body)>");
+// timestamps older than five minutes and replayed nonces are rejected, and the
+// reply body is signed the same way ("res\n<sha256(body)>").
 
+use crate::crypto::{hmac_sha256_hex, sha256_hex};
 use crate::net;
 use crate::store::Store;
 use serde_json::{json, Map, Value};
@@ -31,14 +41,17 @@ use tiny_http::{Header, Request, Response, Server};
 
 pub type ChangedHook = Arc<dyn Fn(bool) + Send + Sync>;
 
+const PROTOCOL: u32 = 2;
 const PAIR_TTL_MS: u64 = 90_000;
 const PAIR_MAX_PENDING: usize = 3;
 const MAX_BODY: usize = 16 * 1024 * 1024;
 const MAX_INFLIGHT: usize = 24;
-const SYNC_FAIL_LIMIT: usize = 10;
-const SYNC_FAIL_WINDOW_MS: u64 = 60_000;
+const CODE_FAIL_LIMIT: usize = 10;
+const CODE_FAIL_WINDOW_MS: u64 = 60_000;
 const PAIR_REQ_LIMIT: usize = 20;
 const PAIR_REQ_WINDOW_MS: u64 = 60_000;
+const SIGN_WINDOW_MS: u64 = 300_000;
+const REPLAY_WINDOW_MS: u64 = 600_000;
 
 struct PendingPair {
     id: String,
@@ -46,6 +59,8 @@ struct PendingPair {
     device_name: String,
     status: &'static str,
     created_ms: u64,
+    mac_id: String,
+    token: String,
 }
 
 struct RateMap {
@@ -118,7 +133,8 @@ struct Router {
     on_changed: Option<ChangedHook>,
     pairing: Mutex<Vec<PendingPair>>,
     pair_rate: RateMap,
-    sync_fail: RateMap,
+    code_fail: RateMap,
+    nonces: Mutex<HashMap<String, VecDeque<(String, u64)>>>,
 }
 
 struct InflightGuard(Arc<AtomicUsize>);
@@ -149,7 +165,8 @@ pub fn start(
             on_changed: on_changed.clone(),
             pairing: Mutex::new(Vec::new()),
             pair_rate: RateMap::new(),
-            sync_fail: RateMap::new(),
+            code_fail: RateMap::new(),
+            nonces: Mutex::new(HashMap::new()),
         });
         let inflight = Arc::new(AtomicUsize::new(0));
         std::thread::spawn(move || {
@@ -175,6 +192,29 @@ pub fn start(
 }
 
 impl Router {
+    /// Records a nonce for a device unless it was already used inside the
+    /// replay window; false means the request is a replay.
+    fn nonce_fresh(&self, device: &str, nonce: &str, window_ms: u64) -> bool {
+        let now = now_ms();
+        let mut map = self.nonces.lock().unwrap();
+        let queue = map.entry(device.to_string()).or_default();
+        while let Some((_, at)) = queue.front() {
+            if now.saturating_sub(*at) >= window_ms {
+                queue.pop_front();
+            } else {
+                break;
+            }
+        }
+        if queue.iter().any(|(seen, _)| seen == nonce) {
+            return false;
+        }
+        queue.push_back((nonce.to_string(), now));
+        if map.len() > 512 {
+            map.retain(|_, q| q.iter().any(|(_, at)| now.saturating_sub(*at) < window_ms));
+        }
+        true
+    }
+
     fn handle(&self, mut request: Request) {
         let method = request.method().as_str().to_ascii_uppercase();
         let full_url = request.url().to_string();
@@ -256,7 +296,7 @@ impl Router {
                     json!({
                         "ok": true,
                         "app": "Glovesky",
-                        "protocol": 1,
+                        "protocol": PROTOCOL,
                         "needsCode": true,
                         "deviceName": net::device_name()
                     }),
@@ -267,39 +307,55 @@ impl Router {
                 if method != "POST" {
                     return error(request, 405, "method_not_allowed");
                 }
-                if self.sync_fail.count(peer, SYNC_FAIL_WINDOW_MS) >= SYNC_FAIL_LIMIT {
-                    return error(request, 429, "rate_limited");
+                let device = headers.get("x-glovesky-device").map(|v| v.trim().to_string()).unwrap_or_default();
+                let ts = headers.get("x-glovesky-ts").map(|v| v.trim().to_string()).unwrap_or_default();
+                let nonce = headers.get("x-glovesky-nonce").map(|v| v.trim().to_string()).unwrap_or_default();
+                let sig = headers.get("x-glovesky-sig").map(|v| v.trim().to_ascii_lowercase()).unwrap_or_default();
+                if device.is_empty() || ts.is_empty() || nonce.is_empty() || sig.is_empty() {
+                    return error(request, 401, "signed_request_required");
+                }
+                let Some(token) = self.store.device_token(&device) else {
+                    return error(request, 401, "unknown_device");
+                };
+                let Ok(ts_ms) = ts.parse::<u64>() else {
+                    return error(request, 401, "stale_request");
+                };
+                let now = now_ms();
+                let skew = now.saturating_sub(ts_ms).max(ts_ms.saturating_sub(now));
+                if skew > SIGN_WINDOW_MS {
+                    return error(request, 401, "stale_request");
+                }
+                if nonce.len() > 64 || !nonce.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+                    return error(request, 400, "bad_request");
+                }
+                let canonical = format!("v1\nPOST\n/api/v1/sync\n{}\n{}\n{}", ts, nonce, sha256_hex(body));
+                let expected = hmac_sha256_hex(token.as_bytes(), canonical.as_bytes());
+                if !constant_time_eq(&sig, &expected) {
+                    return error(request, 401, "bad_signature");
+                }
+                if !self.nonce_fresh(&device, &nonce, REPLAY_WINDOW_MS) {
+                    return error(request, 401, "replayed");
                 }
                 let Some(payload) = json_object(body) else {
                     return error(request, 400, "bad_json");
                 };
-                let code = payload
-                    .get("code")
-                    .and_then(Value::as_str)
-                    .map(str::to_string)
-                    .or_else(|| headers.get("x-pair-code").cloned())
-                    .or_else(|| query.get("code").cloned())
-                    .unwrap_or_default();
-                if !constant_time_eq(&code, &self.store.pair_code()) {
-                    self.sync_fail.record(peer, SYNC_FAIL_WINDOW_MS);
-                    return error(request, 401, "wrong_pair_code");
-                }
-                self.sync_fail.clear(peer);
                 let incoming = parse_records(payload.get("records"));
                 let merged = self.store.merge(incoming);
+                self.store.touch_device(&device);
                 if let Some(hook) = &self.on_changed {
                     hook(true);
                 }
-                respond_json(
+                respond_json_signed(
                     request,
                     200,
                     json!({
                         "ok": true,
-                        "protocol": 1,
+                        "protocol": PROTOCOL,
                         "serverTime": now_ms(),
                         "deviceId": self.store.device_id(),
                         "records": merged
                     }),
+                    token.as_bytes(),
                 );
             }
 
@@ -333,6 +389,8 @@ impl Router {
                         device_name,
                         status: "pending",
                         created_ms: now_ms(),
+                        mac_id: String::new(),
+                        token: String::new(),
                     });
                     id
                 };
@@ -351,22 +409,51 @@ impl Router {
                     return error(request, 405, "method_not_allowed");
                 }
                 let id = query.get("id").cloned().unwrap_or_default();
-                let mut pairs = self.pairing.lock().unwrap();
-                prune_pairs(&mut pairs);
-                let status = pairs
-                    .iter()
-                    .find(|p| !id.is_empty() && p.id == id)
-                    .map(|p| p.status);
-                match status {
-                    None => respond_json(request, 200, json!({ "ok": false, "error": "expired" })),
-                    Some(status) => {
-                        let mut body = json!({ "ok": true, "status": status });
-                        if status == "approved" {
-                            body["code"] = Value::String(self.store.pair_code());
+                let body = {
+                    let mut pairs = self.pairing.lock().unwrap();
+                    prune_pairs(&mut pairs);
+                    match pairs.iter().find(|p| !id.is_empty() && p.id == id) {
+                        None => json!({ "ok": false, "error": "expired" }),
+                        Some(p) => {
+                            let mut body = json!({ "ok": true, "status": p.status, "protocol": PROTOCOL });
+                            if p.status == "approved" {
+                                body["deviceId"] = Value::String(p.mac_id.clone());
+                                body["token"] = Value::String(p.token.clone());
+                            }
+                            body
                         }
-                        respond_json(request, 200, body);
                     }
+                };
+                respond_json(request, 200, body);
+            }
+
+            "/api/v1/pair/redeem" => {
+                if method != "POST" {
+                    return error(request, 405, "method_not_allowed");
                 }
+                if self.code_fail.count(peer, CODE_FAIL_WINDOW_MS) >= CODE_FAIL_LIMIT {
+                    return error(request, 429, "rate_limited");
+                }
+                let Some(payload) = json_object(body) else {
+                    return error(request, 400, "bad_json");
+                };
+                let code = clean_text(payload.get("code").and_then(Value::as_str), 16);
+                if !constant_time_eq(&code, &self.store.pair_code()) {
+                    self.code_fail.record(peer, CODE_FAIL_WINDOW_MS);
+                    return error(request, 401, "wrong_pair_code");
+                }
+                self.code_fail.clear(peer);
+                let name = clean_text(payload.get("deviceName").and_then(Value::as_str), 48);
+                let device_name = if name.is_empty() { "Android phone".to_string() } else { name };
+                let (mac_id, token) = self.store.add_device(&device_name);
+                if let Some(hook) = &self.on_changed {
+                    hook(true);
+                }
+                respond_json(
+                    request,
+                    200,
+                    json!({ "ok": true, "protocol": PROTOCOL, "deviceId": mac_id, "token": token }),
+                );
             }
 
             "/api/v1/ui-state" => {
@@ -385,6 +472,8 @@ impl Router {
                         "prefs": self.store.prefs(),
                         "meta": {
                             "pairCode": self.store.pair_code(),
+                            "devices": self.store.devices(),
+                            "protocol": PROTOCOL,
                             "deviceId": self.store.device_id(),
                             "port": self.port.load(Ordering::Relaxed),
                             "addresses": net::lan_ipv4_addresses(),
@@ -466,13 +555,60 @@ impl Router {
                 };
                 let id = payload.get("id").and_then(Value::as_str).unwrap_or("").to_string();
                 let allow = payload.get("allow").and_then(Value::as_bool).unwrap_or(false);
-                let mut pairs = self.pairing.lock().unwrap();
-                prune_pairs(&mut pairs);
-                let Some(pending) = pairs.iter_mut().find(|p| p.id == id && p.status == "pending") else {
-                    return error(request, 404, "not_found");
-                };
-                pending.status = if allow { "approved" } else { "denied" };
+                let mut created = false;
+                {
+                    let mut pairs = self.pairing.lock().unwrap();
+                    prune_pairs(&mut pairs);
+                    let Some(pending) = pairs.iter_mut().find(|p| p.id == id && p.status == "pending") else {
+                        drop(pairs);
+                        return error(request, 404, "not_found");
+                    };
+                    if allow {
+                        let (mac_id, token) = self.store.add_device(&pending.device_name);
+                        pending.mac_id = mac_id;
+                        pending.token = token;
+                        pending.status = "approved";
+                        created = true;
+                    } else {
+                        pending.status = "denied";
+                    }
+                }
+                if created {
+                    if let Some(hook) = &self.on_changed {
+                        hook(true);
+                    }
+                }
                 respond_json(request, 200, json!({ "ok": true }));
+            }
+
+            "/api/v1/ui-pair/rotate" => {
+                if !is_loopback {
+                    return error(request, 403, "loopback_only");
+                }
+                if method != "POST" {
+                    return error(request, 405, "method_not_allowed");
+                }
+                let code = self.store.rotate_pair_code();
+                respond_json(request, 200, json!({ "ok": true, "pairCode": code }));
+            }
+
+            "/api/v1/ui-devices/forget" => {
+                if !is_loopback {
+                    return error(request, 403, "loopback_only");
+                }
+                if method != "POST" {
+                    return error(request, 405, "method_not_allowed");
+                }
+                let Some(payload) = json_object(body) else {
+                    return error(request, 400, "bad_json");
+                };
+                let id = payload.get("id").and_then(Value::as_str).unwrap_or("");
+                let removed = self.store.forget_device(id);
+                respond_json(
+                    request,
+                    200,
+                    json!({ "ok": true, "removed": removed, "devices": self.store.devices() }),
+                );
             }
 
             _ => error(request, 404, "not_found"),
@@ -625,7 +761,17 @@ fn header(name: &str, value: &str) -> Header {
 }
 
 fn respond_bytes(request: Request, status: u16, content_type: &str, data: Vec<u8>) {
-    let response = Response::from_data(data)
+    respond_bytes_with(request, status, content_type, data, &[]);
+}
+
+fn respond_bytes_with(
+    request: Request,
+    status: u16,
+    content_type: &str,
+    data: Vec<u8>,
+    extra: &[(&str, &str)],
+) {
+    let mut response = Response::from_data(data)
         .with_status_code(status)
         .with_header(header("Content-Type", content_type))
         .with_header(header("Cache-Control", "no-store"))
@@ -634,12 +780,27 @@ fn respond_bytes(request: Request, status: u16, content_type: &str, data: Vec<u8
         .with_header(header("X-Frame-Options", "DENY"))
         .with_header(header("Referrer-Policy", "no-referrer"))
         .with_header(header("Content-Security-Policy", CSP));
+    for (name, value) in extra {
+        response = response.with_header(header(name, value));
+    }
     let _ = request.respond(response);
 }
 
 fn respond_json(request: Request, status: u16, body: Value) {
     let data = serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec());
     respond_bytes(request, status, "application/json; charset=utf-8", data);
+}
+
+fn respond_json_signed(request: Request, status: u16, body: Value, key: &[u8]) {
+    let data = serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec());
+    let sig = hmac_sha256_hex(key, format!("res\n{}", sha256_hex(&data)).as_bytes());
+    respond_bytes_with(
+        request,
+        status,
+        "application/json; charset=utf-8",
+        data,
+        &[("X-Glovesky-Sig", &sig)],
+    );
 }
 
 fn error(request: Request, status: u16, message: &str) {

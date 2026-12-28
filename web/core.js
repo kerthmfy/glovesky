@@ -16,6 +16,12 @@
   var INCOME_SOURCES = ['Rideshare', 'Delivery', 'Reimbursement', 'Other'];
   var REMINDER_KINDS = ['Service', 'Insurance', 'Registration', 'Tax', 'Inspection', 'Tires', 'Other'];
   var ENTRY_TYPES = ['service', 'expense', 'income'];
+  // Fuelio-style gas type choices, grouped for the fuel type dropdown.
+  var FUEL_TYPE_GROUPS = [
+    { label: 'Gasoline (RON)', options: ['80', '82', '85', '87', '88', '89', '90', '91', '92', '93', '94', '95', '96', '97', '98', '99', '100', '102', '104', '110'] },
+    { label: 'Diesel', options: ['Diesel', 'Premium Diesel', 'Biodiesel'] },
+    { label: 'Other', options: ['LPG', 'CNG', 'E85', 'Electric', 'Hydrogen', 'Kerosene', 'Racing'] }
+  ];
 
   // Currency picker: code, symbol shown in front of amounts, and human name.
   // The first entry is the default for fresh installs.
@@ -477,12 +483,527 @@
     return (MONTHS[(parseInt(p[1], 10) || 1) - 1] || '') + ' ' + (p[0] || '');
   }
 
+  // Accepts both "1,234.5" and comma-decimal entry from numeric keyboards ("68,2").
   function parseNum(v) {
     if (typeof v === 'number') return isFinite(v) ? v : NaN;
-    var s = String(v == null ? '' : v).replace(/,/g, '').trim();
+    var s = String(v == null ? '' : v).trim();
     if (s === '') return NaN;
+    var lastComma = s.lastIndexOf(','), lastDot = s.lastIndexOf('.');
+    if (lastComma >= 0 && lastDot >= 0) {
+      if (lastComma > lastDot) {
+        var dec = s.slice(lastComma + 1).replace(/[.,]/g, '');
+        s = s.slice(0, lastComma).replace(/[.,]/g, '') + '.' + dec;
+      } else {
+        s = s.replace(/,/g, '');
+      }
+    } else if (lastComma >= 0) {
+      var parts = s.split(',');
+      var whole = parts[0].replace(/^[+-]/, '');
+      if (parts.length === 2 && (parts[1].length !== 3 || whole === '0' || whole === '')) {
+        s = parts[0] + '.' + parts[1];
+      } else {
+        s = s.replace(/,/g, '');
+      }
+    }
     var n = Number(s);
     return isFinite(n) ? n : NaN;
+  }
+
+  // ---------- report export (CSV + PDF) ----------
+  // One model feeds both formats so the spreadsheet and the printable PDF
+  // always show the same period, totals and rows. The PDF is built from
+  // scratch with the standard Helvetica fonts and only ASCII bytes (Latin-1
+  // text is written as octal escapes), so it can cross the Android bridge as a
+  // plain string and still be a valid PDF file.
+
+  var PDF_CHAR_MAP = {
+    '\u00a0': ' ',
+    '\u2013': '-',
+    '\u2014': '-',
+    '\u2018': "'",
+    '\u2019': "'",
+    '\u201c': '"',
+    '\u201d': '"',
+    '\u2022': '-',
+    '\u2026': '...',
+    '\u2192': '->',
+    '\u20ac': 'EUR',
+    '\u20b1': 'PHP'
+  };
+
+  function exportFixed(n, digits) {
+    if (n == null || !isFinite(n)) return '';
+    return Number(n).toFixed(digits == null ? 2 : digits);
+  }
+
+  function exportTrim(n, digits) {
+    if (n == null || !isFinite(n)) return '';
+    var s = Number(n).toFixed(digits == null ? 2 : digits);
+    if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return s;
+  }
+
+  function exportVehicleLine(v) {
+    var parts = [];
+    if (v && (v.make || v.model)) parts.push([v.make, v.model].filter(Boolean).join(' '));
+    if (v && v.year) parts.push(String(v.year));
+    if (v && v.plate) parts.push(String(v.plate));
+    return parts.join(' ');
+  }
+
+  function csvCell(v) {
+    var s = v == null ? '' : String(v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function reportExportData(records, vehicle, from, to, currencyCode) {
+    records = records || [];
+    vehicle = vehicle || {};
+    from = from || '';
+    to = to || '';
+    var code = normalizeCurrency(currencyCode || DEFAULT_CURRENCY);
+    var unit = distanceUnit(vehicle);
+    var fromBound = from || null;
+    var toBound = to || null;
+    var days = Math.max(1, from && to ? daysBetween(from, to) + 1 : 1);
+    var T = totals(records, vehicle.id, fromBound, toBound);
+    var dist = distanceInPeriod(records, vehicle, fromBound, toBound);
+    var entries = timeline(records, vehicle.id)
+      .filter(function (r) { return inRange(r.date, fromBound, toBound); })
+      .map(function (r) {
+        var kind = r.type === 'service' ? 'Service' : (r.type === 'income' ? 'Income' : 'Cost');
+        var category, description = '';
+        var volume = null, price = null, station = '';
+        if (r.type === 'service') {
+          category = serviceSummary(r);
+          description = [r.title, r.place].filter(Boolean).join(' - ');
+        } else if (r.type === 'income') {
+          category = r.source || 'Income';
+        } else {
+          category = r.category || 'Cost';
+          if (category === 'Fuel') {
+            volume = Number(r.volume) > 0 ? Number(r.volume) : null;
+            price = Number(r.pricePerUnit) > 0 ? Number(r.pricePerUnit) : null;
+            station = String(r.station || '').trim();
+            description = r.fuelType || (volume != null ? (isFullFill(r) ? 'Full tank' : 'Partial fill') : '');
+          }
+        }
+        return {
+          date: r.date || '',
+          kind: kind,
+          category: category || '',
+          description: description || '',
+          amount: recordAmount(r),
+          odometer: odoOf(r) || '',
+          volume: volume,
+          pricePerUnit: price,
+          station: station,
+          notes: r.notes || ''
+        };
+      });
+    return {
+      vehicle: { id: vehicle.id || '', name: vehicle.name || 'Vehicle', line: exportVehicleLine(vehicle), unit: unit },
+      from: from,
+      to: to,
+      days: days,
+      currency: code,
+      currencySymbol: currencySymbol(code),
+      totals: T,
+      distance: dist,
+      perDay: { cost: T.cost / days, income: T.income / days, balance: T.balance / days },
+      perDistance: {
+        cost: dist > 0 ? T.cost / dist : null,
+        income: dist > 0 ? T.income / dist : null,
+        balance: dist > 0 ? T.balance / dist : null
+      },
+      categories: categoryBreakdown(records, vehicle.id, fromBound, toBound),
+      entries: entries
+    };
+  }
+
+  function reportCsv(records, vehicle, from, to, currencyCode) {
+    var d = reportExportData(records, vehicle, from, to, currencyCode);
+    var rows = [];
+    rows.push(['Glovesky report']);
+    rows.push(['Vehicle', d.vehicle.name]);
+    if (d.vehicle.line) rows.push(['Vehicle details', d.vehicle.line]);
+    rows.push(['Period', d.from, d.to]);
+    rows.push(['Currency', d.currency, d.currencySymbol]);
+    rows.push(['Distance (' + d.vehicle.unit + ')', exportTrim(d.distance, 2)]);
+    rows.push(['Services cost', exportFixed(d.totals.services, 2)]);
+    rows.push(['Other costs', exportFixed(d.totals.expenses, 2)]);
+    rows.push(['Total cost', exportFixed(d.totals.cost, 2)]);
+    rows.push(['Income', exportFixed(d.totals.income, 2)]);
+    rows.push(['Balance', exportFixed(d.totals.balance, 2)]);
+    rows.push(['Cost per day', exportFixed(d.perDay.cost, 2)]);
+    rows.push(['Balance per day', exportFixed(d.perDay.balance, 2)]);
+    rows.push(['Cost per ' + d.vehicle.unit, d.perDistance.cost == null ? '' : exportFixed(d.perDistance.cost, 2)]);
+    rows.push(['Income per ' + d.vehicle.unit, d.perDistance.income == null ? '' : exportFixed(d.perDistance.income, 2)]);
+    rows.push(['Balance per ' + d.vehicle.unit, d.perDistance.balance == null ? '' : exportFixed(d.perDistance.balance, 2)]);
+    rows.push([]);
+    rows.push(['Date', 'Type', 'Category', 'Description', 'Amount', 'Odometer (' + d.vehicle.unit + ')', 'Volume (L)', 'Price per L', 'Station', 'Notes']);
+    d.entries.forEach(function (e) {
+      rows.push([
+        e.date, e.kind, e.category, e.description, exportFixed(e.amount, 2),
+        e.odometer === '' ? '' : exportTrim(e.odometer, 2),
+        e.volume == null ? '' : exportTrim(e.volume, 3),
+        e.pricePerUnit == null ? '' : exportFixed(e.pricePerUnit, 3),
+        e.station, e.notes
+      ]);
+    });
+    return '\uFEFF' + rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+  }
+
+  function pdfAsciiText(s) {
+    s = String(s == null ? '' : s);
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (PDF_CHAR_MAP[ch] != null) { out += PDF_CHAR_MAP[ch]; continue; }
+      var code = s.charCodeAt(i);
+      if (code === 9 || code === 10 || code === 13) out += ' ';
+      else if ((code >= 32 && code <= 126) || (code >= 160 && code <= 255)) out += ch;
+      else out += '?';
+    }
+    return out;
+  }
+
+  function pdfLit(s) {
+    var a = pdfAsciiText(s);
+    var out = '';
+    for (var i = 0; i < a.length; i++) {
+      var ch = a.charAt(i);
+      var code = a.charCodeAt(i);
+      if (ch === '(' || ch === ')' || ch === '\\') out += '\\' + ch;
+      else if (code >= 160) out += '\\' + ('000' + code.toString(8)).slice(-3);
+      else out += ch;
+    }
+    return out;
+  }
+
+  function pdfNum(v) {
+    if (!isFinite(v)) return '0';
+    return String(Math.round(v * 100) / 100);
+  }
+
+  function pdfWrap(s, size, bold, maxWidth, maxLines) {
+    var text = pdfAsciiText(s).replace(/\s+/g, ' ').trim();
+    if (!text) return [''];
+    var avg = size * (bold ? 0.56 : 0.52);
+    var maxChars = Math.max(4, Math.floor(maxWidth / avg));
+    var limit = maxLines || 99;
+    var lines = [];
+    var rest = text;
+    while (rest.length > maxChars && lines.length < limit) {
+      var cut = rest.lastIndexOf(' ', maxChars);
+      if (cut <= 0) cut = maxChars;
+      lines.push(rest.slice(0, cut).trim());
+      rest = rest.slice(cut).trim();
+    }
+    if (lines.length >= limit) {
+      if (rest) {
+        var last = lines[lines.length - 1];
+        var room = Math.max(1, maxChars - 3);
+        lines[lines.length - 1] = (last.length > room ? last.slice(0, room) : last) + '...';
+      }
+      return lines;
+    }
+    if (rest) lines.push(rest);
+    return lines;
+  }
+
+  // GLVSKY wordmark (the same strokes as the app's SVG logo) in viewBox units
+  // 0 0 200 62, pre-converted to lines and cubic Beziers so the PDF can draw
+  // it as crisp vector artwork with no embedded font or image. The gauge mark
+  // is drawn flat beside it (bezel arc, red pointer, hub dot).
+  var WORDMARK_PATH = [
+    ['M', 25.31, 17.83], ['C', 21.3, 12.5, 15.01, 11.68, 10.29, 15.86], ['C', 5.57, 20.05, 3.73, 28.08, 5.91, 35.05], ['C', 8.08, 42.01, 13.65, 45.97, 19.22, 44.5], ['C', 24.79, 43.03, 28.8, 36.54, 28.8, 29], ['L', 16.3, 29],
+    ['M', 44.2, 10], ['L', 44.2, 44.4], ['L', 59.6, 44.4],
+    ['M', 71.48, 5.5], ['L', 81.68, 44.5], ['L', 91.88, 5.5],
+    ['M', 81.68, 44.5], ['L', 81.68, 57],
+    ['M', 71.08, 5.8], ['L', 65.98, 4.2], ['M', 92.28, 5.8], ['L', 97.18, 4.2],
+    ['M', 85.38, 44.5], ['C', 85.38, 42.46, 83.72, 40.8, 81.68, 40.8], ['C', 79.63, 40.8, 77.98, 42.46, 77.98, 44.5], ['C', 77.98, 46.54, 79.63, 48.2, 81.68, 48.2], ['C', 83.72, 48.2, 85.38, 46.54, 85.38, 44.5],
+    ['M', 128.03, 15.8], ['C', 125.81, 12.6, 122.47, 13, 119.69, 13], ['C', 115.23, 13, 109.3, 14.6, 109.3, 18.8], ['C', 109.3, 23.8, 114.49, 25.8, 119.5, 29], ['C', 124.51, 32.2, 129.7, 34.2, 129.7, 39.2], ['C', 129.7, 43.4, 123.77, 45, 119.31, 45], ['C', 116.53, 45, 113.19, 45.4, 110.97, 42.2],
+    ['M', 145.5, 10], ['L', 145.5, 48],
+    ['M', 161, 12.3], ['L', 147.1, 29], ['L', 161, 45.7],
+    ['M', 176.35, 11.8], ['L', 185.85, 28.2], ['L', 195.35, 11.8], ['M', 185.85, 28.2], ['L', 185.85, 48]
+  ];
+  var BRAND_MARK_POINTER = [[27.67, 12.33], [21.73, 20.88], [18.69, 23.08], [16.92, 21.31], [19.12, 18.27]];
+
+  function reportPdf(records, vehicle, from, to, currencyCode) {
+    var d = reportExportData(records, vehicle, from, to, currencyCode);
+    var unit = d.vehicle.unit;
+    var PAGE_W = 595, PAGE_H = 842, M = 44, RIGHT = PAGE_W - M, BOTTOM = 54;
+    var INK = [0.067, 0.075, 0.10], MUTED = [0.42, 0.43, 0.47], LINE = [0.87, 0.88, 0.90], SOFT = [0.965, 0.968, 0.975];
+    var JADE = [0.043, 0.431, 0.322], JADE_FILL = [0.055, 0.624, 0.463], JADE_SOFT = [0.925, 0.972, 0.957];
+    var AMBER = [0.541, 0.353, 0.024], AMBER_FILL = [0.788, 0.541, 0.086], AMBER_SOFT = [0.980, 0.952, 0.892];
+    var SCARLET = [0.702, 0.149, 0.118], SCARLET_SOFT = [0.984, 0.935, 0.925];
+    var WHITE = [1, 1, 1];
+    var K = 0.5522847498;
+    var pages = [];
+
+    function moneyPdf(n) { return d.currency + ' ' + group(Number(n) || 0, 2); }
+    function moneyMaybe(n) { return n == null ? '-' : moneyPdf(n); }
+    function textW(str, size, bold) {
+      return pdfAsciiText(str).length * size * (bold ? 0.56 : 0.52);
+    }
+    function emit(p, s) { p.cmds.push(s); }
+    function color(rgb) { return rgb.map(pdfNum).join(' ') + ' rg'; }
+    function strokeColor(rgb) { return rgb.map(pdfNum).join(' ') + ' RG'; }
+    function fillRect(p, x, y, w, h, rgb) {
+      emit(p, color(rgb) + ' ' + pdfNum(x) + ' ' + pdfNum(y) + ' ' + pdfNum(w) + ' ' + pdfNum(h) + ' re f');
+    }
+    function fillRoundRect(p, x, y, w, h, r, rgb) {
+      var rr = Math.min(r, w / 2, h / 2);
+      if (rr <= 0) { fillRect(p, x, y, w, h, rgb); return; }
+      var k = K * rr;
+      var path = pdfNum(x + rr) + ' ' + pdfNum(y) + ' m ' +
+        pdfNum(x + w - rr) + ' ' + pdfNum(y) + ' l ' +
+        pdfNum(x + w - rr + k) + ' ' + pdfNum(y) + ' ' + pdfNum(x + w) + ' ' + pdfNum(y + rr - k) + ' ' + pdfNum(x + w) + ' ' + pdfNum(y + rr) + ' c ' +
+        pdfNum(x + w) + ' ' + pdfNum(y + h - rr) + ' l ' +
+        pdfNum(x + w) + ' ' + pdfNum(y + h - rr + k) + ' ' + pdfNum(x + w - rr + k) + ' ' + pdfNum(y + h) + ' ' + pdfNum(x + w - rr) + ' ' + pdfNum(y + h) + ' c ' +
+        pdfNum(x + rr) + ' ' + pdfNum(y + h) + ' l ' +
+        pdfNum(x + rr - k) + ' ' + pdfNum(y + h) + ' ' + pdfNum(x) + ' ' + pdfNum(y + h - rr + k) + ' ' + pdfNum(x) + ' ' + pdfNum(y + h - rr) + ' c ' +
+        pdfNum(x) + ' ' + pdfNum(y + rr) + ' l ' +
+        pdfNum(x) + ' ' + pdfNum(y + rr - k) + ' ' + pdfNum(x + rr - k) + ' ' + pdfNum(y) + ' ' + pdfNum(x + rr) + ' ' + pdfNum(y) + ' c h';
+      emit(p, color(rgb) + ' ' + path + ' f');
+    }
+    function strokeLine(p, x1, y1, x2, y2, rgb, w) {
+      emit(p, (w || 0.5) + ' w ' + strokeColor(rgb) + ' ' + pdfNum(x1) + ' ' + pdfNum(y1) + ' m ' + pdfNum(x2) + ' ' + pdfNum(y2) + ' l S');
+    }
+    function drawBrandMark(p, x, topY, box, ink, red) {
+      var s = box / 40;
+      var cx = 20, cy = 20, r = 15;
+      function X(v) { return x + v * s; }
+      function Y(v) { return topY - v * s; }
+      var a0 = -66, a1 = 246, segs = 4, da = (a1 - a0) / segs;
+      var bezel = '';
+      for (var i = 0; i < segs; i++) {
+        var q0 = a0 + i * da, q1 = q0 + da;
+        var t = 4 / 3 * Math.tan((q1 - q0) * Math.PI / 180 / 4);
+        var r0 = q0 * Math.PI / 180, r1 = q1 * Math.PI / 180;
+        var P0 = [cx + r * Math.cos(r0), cy - r * Math.sin(r0)];
+        var P3 = [cx + r * Math.cos(r1), cy - r * Math.sin(r1)];
+        var D0 = [-r * Math.sin(r0), -r * Math.cos(r0)];
+        var D1 = [-r * Math.sin(r1), -r * Math.cos(r1)];
+        var C1 = [P0[0] + t * D0[0], P0[1] + t * D0[1]];
+        var C2 = [P3[0] - t * D1[0], P3[1] - t * D1[1]];
+        if (i === 0) bezel += pdfNum(X(P0[0])) + ' ' + pdfNum(Y(P0[1])) + ' m ';
+        bezel += pdfNum(X(C1[0])) + ' ' + pdfNum(Y(C1[1])) + ' ' + pdfNum(X(C2[0])) + ' ' + pdfNum(Y(C2[1])) + ' ' + pdfNum(X(P3[0])) + ' ' + pdfNum(Y(P3[1])) + ' c ';
+      }
+      emit(p, 'q ' + pdfNum(6.4 * s) + ' w ' + strokeColor(ink) + ' 1 J 1 j ' + bezel + 'S Q');
+      var ptr = BRAND_MARK_POINTER;
+      var pp = pdfNum(X(ptr[0][0])) + ' ' + pdfNum(Y(ptr[0][1])) + ' m ';
+      for (var j = 1; j < ptr.length; j++) pp += pdfNum(X(ptr[j][0])) + ' ' + pdfNum(Y(ptr[j][1])) + ' l ';
+      emit(p, 'q ' + color(red) + ' ' + pp + 'h f Q');
+      var hx = X(cx), hy = Y(cy), hr = 3.55 * s, kk = K * hr;
+      var hub = pdfNum(hx + hr) + ' ' + pdfNum(hy) + ' m ' +
+        pdfNum(hx + hr) + ' ' + pdfNum(hy + kk) + ' ' + pdfNum(hx + kk) + ' ' + pdfNum(hy + hr) + ' ' + pdfNum(hx) + ' ' + pdfNum(hy + hr) + ' c ' +
+        pdfNum(hx - kk) + ' ' + pdfNum(hy + hr) + ' ' + pdfNum(hx - hr) + ' ' + pdfNum(hy + kk) + ' ' + pdfNum(hx - hr) + ' ' + pdfNum(hy) + ' c ' +
+        pdfNum(hx - hr) + ' ' + pdfNum(hy - kk) + ' ' + pdfNum(hx - kk) + ' ' + pdfNum(hy - hr) + ' ' + pdfNum(hx) + ' ' + pdfNum(hy - hr) + ' c ' +
+        pdfNum(hx + kk) + ' ' + pdfNum(hy - hr) + ' ' + pdfNum(hx + hr) + ' ' + pdfNum(hy - kk) + ' ' + pdfNum(hx + hr) + ' ' + pdfNum(hy) + ' c h';
+      emit(p, 'q ' + color(ink) + ' ' + hub + ' f Q');
+    }
+    function drawLogo(p, x, topY, height, rgb) {
+      var red = [0.824, 0.251, 0.184];
+      drawBrandMark(p, x, topY, height, rgb, red);
+      var wx = x + height + height * 7 / 22;
+      var s = height / 62;
+      var path = '';
+      for (var i = 0; i < WORDMARK_PATH.length; i++) {
+        var c = WORDMARK_PATH[i];
+        var px = function (v) { return pdfNum(wx + v * s); };
+        var py = function (v) { return pdfNum(topY - v * s); };
+        if (c[0] === 'M') path += px(c[1]) + ' ' + py(c[2]) + ' m ';
+        else if (c[0] === 'L') path += px(c[1]) + ' ' + py(c[2]) + ' l ';
+        else path += px(c[1]) + ' ' + py(c[2]) + ' ' + px(c[3]) + ' ' + py(c[4]) + ' ' + px(c[5]) + ' ' + py(c[6]) + ' c ';
+      }
+      emit(p, 'q ' + pdfNum(7.2 * s) + ' w ' + strokeColor(rgb) + ' 0 J 1 j ' + path + 'S Q');
+    }
+    function draw(p, x, y, size, bold, str, rgb, alignRight) {
+      var clean = pdfAsciiText(str);
+      if (!clean) return;
+      var tx = alignRight ? x - textW(str, size, bold) : x;
+      emit(p, 'BT /' + (bold ? 'F2' : 'F1') + ' ' + pdfNum(size) + ' Tf ' + color(rgb || INK) + ' ' + pdfNum(tx) + ' ' + pdfNum(y) + ' Td (' + pdfLit(str) + ') Tj ET');
+    }
+    function drawHeading(p, x, y, str) {
+      fillRoundRect(p, x, y - 2, 3.2, 12, 1.6, JADE_FILL);
+      draw(p, x + 9, y, 10, true, str, INK);
+    }
+    function newPage(continuation) {
+      var p = { cmds: [] };
+      pages.push(p);
+      if (continuation) {
+        drawLogo(p, M, PAGE_H - 26, 13, INK);
+        draw(p, RIGHT, PAGE_H - 37, 7.5, false, 'Vehicle report - ' + d.vehicle.name, MUTED, true);
+        strokeLine(p, M, PAGE_H - 44, RIGHT, PAGE_H - 44, LINE, 0.5);
+      }
+      return p;
+    }
+
+    var periodLabel = d.from || d.to
+      ? (d.from === d.to ? fmtDate(d.from) : fmtDate(d.from) + ' - ' + fmtDate(d.to))
+      : 'All time';
+
+    var page = newPage();
+    drawLogo(page, M, PAGE_H - 34, 22, INK);
+    draw(page, RIGHT, PAGE_H - 47, 8.2, true, 'VEHICLE REPORT', JADE, true);
+    draw(page, RIGHT, PAGE_H - 61, 8, false, periodLabel + '  -  ' + d.days + (d.days === 1 ? ' day' : ' days'), MUTED, true);
+    strokeLine(page, M, PAGE_H - 78, RIGHT, PAGE_H - 78, LINE, 0.75);
+    strokeLine(page, M, PAGE_H - 78, M + 52, PAGE_H - 78, JADE_FILL, 2.2);
+    var y = PAGE_H - 104;
+    draw(page, M, y, 21, true, d.vehicle.name, INK);
+    y -= 15;
+    if (d.vehicle.line) {
+      draw(page, M, y, 9, false, d.vehicle.line, MUTED);
+      y -= 14;
+    }
+    y -= 4;
+
+    var gap = 10;
+    var bw = (RIGHT - M - gap * 3) / 4;
+    var bh = 60;
+    var balNeg = d.totals.balance < 0;
+    var boxes = [
+      { label: 'COST', value: moneyPdf(d.totals.cost), sub: moneyPdf(d.perDay.cost) + ' / day', bg: AMBER_SOFT, ink: AMBER, accent: AMBER_FILL },
+      { label: 'INCOME', value: moneyPdf(d.totals.income), sub: moneyPdf(d.perDay.income) + ' / day', bg: JADE_SOFT, ink: JADE, accent: JADE_FILL },
+      { label: 'BALANCE', value: moneyPdf(d.totals.balance), sub: moneyPdf(d.perDay.balance) + ' / day', bg: balNeg ? SCARLET_SOFT : SOFT, ink: balNeg ? SCARLET : INK, accent: balNeg ? SCARLET : [0.55, 0.56, 0.61] },
+      { label: 'DISTANCE', value: group(d.distance, 0) + ' ' + unit, sub: d.perDistance.cost == null ? '-' : moneyPdf(d.perDistance.cost) + ' / ' + unit, bg: SOFT, ink: INK, accent: MUTED }
+    ];
+    boxes.forEach(function (b, i) {
+      var x = M + i * (bw + gap);
+      fillRoundRect(page, x, y - bh, bw, bh, 8, b.bg);
+      fillRoundRect(page, x + 10, y - 12, 22, 3, 1.5, b.accent);
+      draw(page, x + 10, y - 25, 6.5, true, b.label, b.ink);
+      draw(page, x + 10, y - 40, 11, true, b.value, b.ink);
+      draw(page, x + 10, y - 51, 6.6, false, b.sub, MUTED);
+    });
+    y -= bh + 16;
+
+    var rx = M;
+    draw(page, rx, y, 8, true, 'Per ' + unit, MUTED);
+    rx += textW('Per ' + unit, 8, true) + 12;
+    function rate(label, val, rgb) {
+      draw(page, rx, y, 8, false, label, MUTED);
+      rx += textW(label, 8, false) + 4;
+      draw(page, rx, y, 8, true, val, rgb);
+      rx += textW(val, 8, true) + 14;
+    }
+    rate('cost ', moneyMaybe(d.perDistance.cost), AMBER);
+    rate('income ', moneyMaybe(d.perDistance.income), JADE);
+    rate('balance ', moneyMaybe(d.perDistance.balance), balNeg ? SCARLET : INK);
+    y -= 22;
+
+    if (d.categories.length) {
+      drawHeading(page, M, y, 'Where the cost went');
+      y -= 16;
+      var maxAmt = d.categories[0].amount || 1;
+      d.categories.forEach(function (c) {
+        if (y < BOTTOM + 34) {
+          page = newPage(true);
+          y = PAGE_H - 62;
+          drawHeading(page, M, y, 'Where the cost went (continued)');
+          y -= 16;
+        }
+        draw(page, M, y, 8, false, c.name, INK);
+        draw(page, RIGHT, y, 8, true, moneyPdf(c.amount), INK, true);
+        var barW = RIGHT - M;
+        var pct = Math.max(0.015, Math.min(1, c.amount / maxAmt));
+        fillRoundRect(page, M, y - 7, barW, 4, 2, LINE);
+        fillRoundRect(page, M, y - 7, barW * pct, 4, 2, JADE_FILL);
+        y -= 17;
+      });
+      y -= 8;
+    }
+
+    function tableHeader(p, yy) {
+      fillRoundRect(p, M, yy - 5, RIGHT - M, 17, 4, INK);
+      draw(p, 48, yy + 1, 6.6, true, 'DATE', WHITE);
+      draw(p, 104, yy + 1, 6.6, true, 'TYPE', WHITE);
+      draw(p, 150, yy + 1, 6.6, true, 'DETAILS', WHITE);
+      draw(p, 402, yy + 1, 6.6, true, 'ODO', WHITE, true);
+      draw(p, 547, yy + 1, 6.6, true, 'AMOUNT', WHITE, true);
+      return yy - 18;
+    }
+
+    if (y < BOTTOM + 82) {
+      page = newPage(true);
+      y = PAGE_H - 62;
+    }
+    drawHeading(page, M, y, 'Entries');
+    draw(page, RIGHT, y, 8, false, d.entries.length + (d.entries.length === 1 ? ' entry' : ' entries') + ' in this period', MUTED, true);
+    y -= 16;
+    y = tableHeader(page, y);
+    if (!d.entries.length) {
+      draw(page, M, y - 2, 8.5, false, 'No entries in this period.', MUTED);
+      y -= 20;
+    }
+    d.entries.forEach(function (e) {
+      var detail = [];
+      if (e.category) detail.push(e.category);
+      if (e.description) detail.push(e.description);
+      if (e.station) detail.push('Station ' + e.station);
+      if (e.volume != null) detail.push(exportTrim(e.volume, 3) + ' L' + (e.pricePerUnit != null ? ' @ ' + exportTrim(e.pricePerUnit, 3) + '/L' : ''));
+      if (e.notes) detail.push(e.notes);
+      var lines = pdfWrap(detail.join(' - '), 7.8, false, 190, 2);
+      var rowH = 14 + (lines.length - 1) * 9;
+      if (y - rowH < BOTTOM + 6) {
+        page = newPage(true);
+        y = PAGE_H - 62;
+        drawHeading(page, M, y, 'Entries (continued)');
+        y -= 15;
+        y = tableHeader(page, y);
+      }
+      var isIncome = e.kind === 'Income';
+      var isService = e.kind === 'Service';
+      var pillBg = isIncome ? JADE_SOFT : (isService ? SOFT : AMBER_SOFT);
+      var pillInk = isIncome ? JADE : (isService ? INK : AMBER);
+      var pillW = Math.max(32, textW(e.kind, 7, true) + 10);
+      fillRoundRect(page, 104, y - 3, pillW, 13, 6.5, pillBg);
+      draw(page, 109, y + 1, 7, true, e.kind, pillInk);
+      draw(page, 48, y, 7.4, false, e.date, MUTED);
+      lines.forEach(function (ln, i) { draw(page, 150, y - i * 9, 7.8, false, ln, INK); });
+      if (e.odometer !== '') draw(page, 402, y, 7.4, false, group(Number(e.odometer), 0), MUTED, true);
+      draw(page, 547, y, 8.2, true, moneyPdf(e.amount), isIncome ? JADE : AMBER, true);
+      var lineY = y - (lines.length - 1) * 9 - 5;
+      strokeLine(page, M, lineY, RIGHT, lineY, LINE, 0.3);
+      y -= rowH;
+    });
+
+    var totalPages = pages.length;
+    pages.forEach(function (p, i) {
+      strokeLine(p, M, 40, RIGHT, 40, LINE, 0.5);
+      draw(p, M, 29, 7, false, 'Glovesky - ' + d.vehicle.name + ' - ' + periodLabel, MUTED);
+      draw(p, RIGHT, 29, 7, true, 'Page ' + (i + 1) + ' of ' + totalPages, JADE, true);
+    });
+
+    var objects = [];
+    var pageIds = [];
+    for (var pi = 0; pi < pages.length; pi++) pageIds.push(5 + pi * 2);
+    objects.push('<< /Type /Catalog /Pages 2 0 R >>');
+    objects.push('<< /Type /Pages /Kids [' + pageIds.map(function (id) { return id + ' 0 R'; }).join(' ') + '] /Count ' + pages.length + ' >>');
+    objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    pages.forEach(function (p, i) {
+      var content = p.cmds.join('\n');
+      objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PAGE_W + ' ' + PAGE_H + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + (6 + i * 2) + ' 0 R >>');
+      objects.push('<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream');
+    });
+    var out = '%PDF-1.4\n';
+    var offsets = [];
+    for (var oi = 0; oi < objects.length; oi++) {
+      offsets.push(out.length);
+      out += (oi + 1) + ' 0 obj\n' + objects[oi] + '\nendobj\n';
+    }
+    var xref = out.length;
+    out += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n';
+    for (var xi = 0; xi < offsets.length; xi++) {
+      var off = String(offsets[xi]);
+      while (off.length < 10) off = '0' + off;
+      out += off + ' 00000 n \n';
+    }
+    out += 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+    return out;
   }
 
   // ---------- Drivvo CSV import ----------
@@ -856,6 +1377,325 @@
     return { ok: true, records: out, counts: counts };
   }
 
+  // ---------- fuel economy + Fuelio CSV import ----------
+
+  function isFullFill(r) {
+    if (!r) return false;
+    return !(r.fullTank === false || r.fullTank === 0 || r.fullTank === '0' || r.fullTank === 'false');
+  }
+
+  // All Fuel-category cost entries for a vehicle (fill-ups and older fuel costs).
+  function fuelEntries(records, vehicleId) {
+    return entriesOfType(records, vehicleId, 'expense').filter(function (r) { return r.category === 'Fuel'; });
+  }
+
+  // The three fill-up amount fields (litres, total cost, price per litre) work
+  // like Fuelio's: the two fields the user edited last stay put and the third
+  // is derived. `order` holds those recent edits, oldest first (at most two);
+  // returns { order, field, value }, where `field` is the field to write and
+  // `value` is NaN when the two kept fields cannot produce it.
+  function fuelAutoFill(order, source, values) {
+    var fields = ['volume', 'amount', 'pricePerUnit'];
+    var next = [];
+    (order || []).forEach(function (f) {
+      if (f !== source && fields.indexOf(f) >= 0) next.push(f);
+    });
+    next.push(source);
+    if (next.length > 2) next = next.slice(next.length - 2);
+    if (next.length < 2) return { order: next, field: '', value: NaN };
+    var field = '';
+    for (var i = 0; i < fields.length; i++) {
+      if (next.indexOf(fields[i]) < 0) { field = fields[i]; break; }
+    }
+    values = values || {};
+    var vol = Number(values.volume), amt = Number(values.amount), ppl = Number(values.pricePerUnit);
+    var value = NaN;
+    if (field === 'volume' && amt > 0 && ppl > 0) value = amt / ppl;
+    else if (field === 'amount' && vol > 0 && ppl > 0) value = vol * ppl;
+    else if (field === 'pricePerUnit' && amt > 0 && vol > 0) value = amt / vol;
+    return { order: next, field: field, value: value };
+  }
+
+  // Full-to-full tank economy. Partial fills accumulate into the next full tank;
+  // the first full tank is the baseline. Returns the segments (one per closed full
+  // tank), a map from closing record id to its segment, and totals.
+  function fuelStats(records, vehicle) {
+    var vehicleId = vehicle && typeof vehicle === 'object' ? vehicle.id : vehicle;
+    var all = fuelEntries(records, vehicleId);
+    var ledger = all.slice().sort(function (a, b) {
+      return String(b.date || '').localeCompare(String(a.date || '')) ||
+        (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0) ||
+        String(a.id).localeCompare(String(b.id));
+    });
+    var fills = all.filter(function (r) { return Number(r.volume) > 0 && odoOf(r) != null; });
+    fills.sort(function (a, b) {
+      var oa = odoOf(a), ob = odoOf(b);
+      if (oa !== ob) return oa - ob;
+      return String(a.date || '').localeCompare(String(b.date || '')) ||
+        (Number(a.updatedAt) || 0) - (Number(b.updatedAt) || 0) ||
+        String(a.id).localeCompare(String(b.id));
+    });
+
+    var segments = [];
+    var byId = {};
+    var lastFullOdo = null;
+    var pendingVol = 0, pendingCost = 0, pendingCount = 0;
+    fills.forEach(function (r) {
+      var full = isFullFill(r);
+      var odo = odoOf(r);
+      var vol = Number(r.volume) || 0;
+      var cost = recordAmount(r);
+      if (lastFullOdo == null) {
+        if (full) { lastFullOdo = odo; pendingVol = 0; pendingCost = 0; pendingCount = 0; }
+        return;
+      }
+      if (odo <= lastFullOdo) {
+        if (full) { lastFullOdo = odo; pendingVol = 0; pendingCost = 0; pendingCount = 0; }
+        return;
+      }
+      pendingVol += vol;
+      pendingCost += cost;
+      pendingCount += 1;
+      if (!full) return;
+      var dist = odo - lastFullOdo;
+      if (dist > 0 && pendingVol > 0) {
+        var seg = {
+          id: r.id,
+          date: r.date || '',
+          odometer: odo,
+          distance: dist,
+          volume: pendingVol,
+          cost: pendingCost,
+          fills: pendingCount,
+          kmPerL: dist / pendingVol,
+          costPerKm: pendingCost / dist
+        };
+        segments.push(seg);
+        byId[r.id] = seg;
+      }
+      lastFullOdo = odo;
+      pendingVol = 0;
+      pendingCost = 0;
+      pendingCount = 0;
+    });
+
+    var latest = segments.length ? segments[segments.length - 1] : null;
+    var best = null;
+    var sumDist = 0, sumVol = 0, sumCost = 0;
+    segments.forEach(function (s) {
+      if (best == null || s.kmPerL > best.kmPerL) best = s;
+      sumDist += s.distance;
+      sumVol += s.volume;
+      sumCost += s.cost;
+    });
+    return {
+      entries: ledger,
+      segments: segments,
+      recent: segments.slice(-12),
+      byId: byId,
+      latest: latest,
+      best: best,
+      avgKmPerL: sumVol > 0 ? sumDist / sumVol : null,
+      avgCostPerKm: sumDist > 0 ? sumCost / sumDist : null
+    };
+  }
+
+  function fieldVal(row, names) {
+    var i;
+    for (i = 0; i < names.length; i++) {
+      if (Object.prototype.hasOwnProperty.call(row, names[i])) return row[names[i]];
+    }
+    var lower = {};
+    Object.keys(row).forEach(function (k) { lower[String(k).trim().toLowerCase()] = row[k]; });
+    for (i = 0; i < names.length; i++) {
+      var lk = names[i].toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(lower, lk)) return lower[lk];
+    }
+    return undefined;
+  }
+
+  // Fuelio CSV export: ## Vehicle, ## Log, ## FavStations, ## Category.
+  // Vehicles become vehicles, fill-up logs become Fuel costs with structured
+  // fields (volume in litres, price per litre, full tank, station), and
+  // FavStations names come back as favorites. Rows are keyed by Fuelio's guid
+  // so re-importing the same export updates instead of duplicating.
+  function importFuelioCsv(text, existingRecords, deviceId) {
+    var sections = parseDrivvoSections(text);
+    var vehRows = sections.vehicle || [];
+    var logRows = sections.log || [];
+    var hasData = (vehRows && vehRows.length) || (logRows && logRows.length);
+    if (!hasData) return { ok: false, error: 'not_fuelio', records: [], counts: {}, favorites: [] };
+
+    var existing = Array.isArray(existingRecords) ? existingRecords : [];
+    var origin = deviceId || 'fuelio-import';
+    var ts = maxUpdatedAt(existing);
+    function stamp() { ts = Math.max(Date.now(), ts + 1); return ts; }
+    function round3(n) { return Math.round(n * 1000) / 1000; }
+    var GAL_TO_L = 3.785411784;
+
+    var favStations = {};
+    var favorites = [];
+    var seenFav = {};
+    (sections.favstations || []).forEach(function (row) {
+      var name = String(fieldVal(row, ['NameBrand', 'Name']) || '').trim();
+      var sid = String(fieldVal(row, ['StationID']) || '').trim();
+      if (!name) return;
+      if (sid) favStations[sid] = name;
+      var k = name.toLowerCase();
+      if (!seenFav[k]) { seenFav[k] = true; favorites.push(name); }
+    });
+
+    var byName = {};
+    vehicles(existing).forEach(function (v) {
+      var k = String(v.name || '').trim().toLowerCase();
+      if (k) byName[k] = v;
+    });
+
+    var out = [];
+    var counts = { vehicles: 0, fillups: 0, favorites: favorites.length, skipped: 0 };
+    var newVehicles = {};
+    var minOdo = {};
+    var keyCount = {};
+    function stableId(prefix, key) {
+      var seen = (keyCount[key] || 0) + 1;
+      keyCount[key] = seen;
+      return prefix + '-' + drivvoHash(key + (seen > 1 ? '#' + seen : ''));
+    }
+    function trackOdo(v, odo) {
+      if (!v || !newVehicles[v.id] || !(odo > 0)) return;
+      if (minOdo[v.id] == null || odo < minOdo[v.id]) minOdo[v.id] = odo;
+    }
+
+    var primaryVehicle = null;
+    var primaryGal = false;
+
+    (vehRows || []).forEach(function (row) {
+      var name = String(fieldVal(row, ['Name', 'NameVehicle']) || '').trim();
+      if (!name || name === 'NameVehicle') return;
+      var k = name.toLowerCase();
+      var existingV = byName[k];
+      var isNew = !existingV;
+      var v;
+      if (isNew) {
+        var vid = 'fuelio-veh-' + drivvoHash(k);
+        for (var j = 0; j < existing.length; j++) {
+          var ex = existing[j];
+          if (ex && ex.id === vid && ex.type === 'vehicle' && String(ex.name || '').trim().toLowerCase() !== k) {
+            vid = 'fuelio-veh-' + uid();
+            break;
+          }
+        }
+        v = {
+          id: vid, type: 'vehicle', name: name, make: '', model: '', year: null,
+          plate: '', vehicleType: 'Car', distanceUnit: 'km', initialOdometer: 0,
+          updatedAt: stamp(), origin: origin
+        };
+        byName[k] = v;
+        newVehicles[v.id] = v;
+        out.push(v);
+        counts.vehicles++;
+      } else {
+        v = existingV;
+      }
+      var target = isNew ? v : copyRecord(v);
+      var changed = false;
+      function fill(field, value) {
+        if (value == null || value === '') return;
+        if (!target[field]) { target[field] = value; changed = true; }
+      }
+      fill('make', String(fieldVal(row, ['Make']) || '').trim());
+      fill('model', String(fieldVal(row, ['Model']) || '').trim());
+      fill('plate', String(fieldVal(row, ['Plate']) || '').trim());
+      var yr = parseInt(fieldVal(row, ['Year']), 10);
+      if (yr >= 1900 && yr <= 2100) fill('year', yr);
+      var tank = drivvoNum(fieldVal(row, ['Tank1Capacity']));
+      if (tank > 0) fill('tankCapacity', round3(tank));
+      var distRaw = String(fieldVal(row, ['DistUnit']) == null ? '' : fieldVal(row, ['DistUnit'])).trim();
+      if (isNew && distRaw !== '') target.distanceUnit = distRaw === '1' ? 'mi' : 'km';
+      var isGal = String(fieldVal(row, ['FuelUnit']) == null ? '' : fieldVal(row, ['FuelUnit'])).trim() === '1';
+      if (isNew && changed) target.updatedAt = stamp();
+      if (!isNew && changed) {
+        target.updatedAt = stamp();
+        target.origin = origin;
+        byName[k] = target;
+        out.push(target);
+      }
+      if (!primaryVehicle) { primaryVehicle = target; primaryGal = isGal; }
+    });
+
+    var existingVehicles = vehicles(existing);
+    var logVehicle = primaryVehicle || existingVehicles[0] || null;
+    var gal = primaryVehicle ? primaryGal : false;
+    if (logRows && logRows.length && !logVehicle) {
+      var fallback = {
+        id: 'fuelio-veh-' + drivvoHash('vehicle'), type: 'vehicle', name: 'My vehicle',
+        make: '', model: '', year: null, plate: '', vehicleType: 'Car', distanceUnit: 'km',
+        initialOdometer: 0, updatedAt: stamp(), origin: origin
+      };
+      out.push(fallback);
+      newVehicles[fallback.id] = fallback;
+      counts.vehicles++;
+      logVehicle = fallback;
+    }
+
+    (logRows || []).forEach(function (row) {
+      if (!logVehicle) { counts.skipped++; return; }
+      var date = drivvoDate(fieldVal(row, ['Data', 'Date']));
+      if (!date) { counts.skipped++; return; }
+      var odo = drivvoNum(fieldVal(row, ['Odo (km)', 'Odo']));
+      if (!(odo > 0)) odo = null;
+      var rawVol = drivvoNum(fieldVal(row, ['Fuel (litres)', 'Fuel']));
+      var vol = rawVol > 0 ? (gal ? rawVol * GAL_TO_L : rawVol) : 0;
+      var rawAmount = drivvoNum(fieldVal(row, ['Price (optional)', 'Price']));
+      var rawUnit = drivvoNum(fieldVal(row, ['VolumePrice']));
+      var unitPrice = rawUnit > 0 ? (gal ? rawUnit / GAL_TO_L : rawUnit) : NaN;
+      var amount = rawAmount > 0 ? rawAmount : (unitPrice > 0 && vol > 0 ? unitPrice * vol : 0);
+      if (!(amount > 0) && !(vol > 0)) { counts.skipped++; return; }
+      amount = drivvoRound(amount);
+      var pricePerUnit = isFinite(unitPrice) && unitPrice > 0 ? unitPrice : (vol > 0 && amount > 0 ? amount / vol : NaN);
+      var fullRaw = fieldVal(row, ['Full']);
+      var full = fullRaw === undefined || fullRaw === '' ? true : drivvoYes(fullRaw);
+      var station = String(fieldVal(row, ['City (optional)', 'City']) || '').trim().replace(/[\s\-–—]+$/, '').trim();
+      if (!station) {
+        var sid = String(fieldVal(row, ['StationID']) || '').trim();
+        if (sid && favStations[sid]) station = favStations[sid];
+      }
+      var notes = String(fieldVal(row, ['Notes (optional)', 'Notes']) || '').trim();
+      var fuelRaw = String(fieldVal(row, ['FuelType']) || '').trim();
+      var fuelType = fuelRaw && !/^\d+$/.test(fuelRaw) ? fuelRaw : '';
+      var guid = String(fieldVal(row, ['guid']) || '').trim();
+      var keyBase = logVehicle.id + '|' + (guid || [date, odo || '', vol, amount, station].join('|'));
+      var rec = {
+        id: stableId('fl', keyBase),
+        type: 'expense',
+        vehicleId: logVehicle.id,
+        date: date,
+        category: 'Fuel',
+        amount: amount,
+        updatedAt: stamp(),
+        origin: origin
+      };
+      if (odo != null) rec.odometer = odo;
+      if (vol > 0) {
+        rec.volume = round3(vol);
+        if (isFinite(pricePerUnit) && pricePerUnit > 0) rec.pricePerUnit = round3(pricePerUnit);
+        rec.fullTank = full;
+      }
+      if (station) rec.station = station;
+      if (fuelType) rec.fuelType = fuelType;
+      if (notes) rec.notes = notes;
+      trackOdo(logVehicle, odo || 0);
+      out.push(rec);
+      counts.fillups++;
+    });
+
+    Object.keys(newVehicles).forEach(function (id) {
+      newVehicles[id].initialOdometer = minOdo[id] != null ? minOdo[id] : 0;
+    });
+
+    return { ok: true, records: out, counts: counts, favorites: favorites };
+  }
+
   // ---------- state document ----------
 
   function normalizeDoc(raw) {
@@ -873,9 +1713,26 @@
         syncHost: typeof settings.syncHost === 'string' ? settings.syncHost : '',
         syncPort: Number(settings.syncPort) || 47800,
         syncCode: typeof settings.syncCode === 'string' ? settings.syncCode : '',
+        syncDeviceId: typeof settings.syncDeviceId === 'string' ? settings.syncDeviceId : '',
+        syncToken: typeof settings.syncToken === 'string' ? settings.syncToken : '',
         lastSyncAt: Number(settings.lastSyncAt) || 0,
         appearance: (settings.appearance === 'light' || settings.appearance === 'dark') ? settings.appearance : 'system',
-        selectedVehicleId: typeof settings.selectedVehicleId === 'string' ? settings.selectedVehicleId : ''
+        selectedVehicleId: typeof settings.selectedVehicleId === 'string' ? settings.selectedVehicleId : '',
+        fuelOdoMode: settings.fuelOdoMode === 'total' ? 'total' : 'trip',
+        stationCountry: typeof settings.stationCountry === 'string' && /^(ALL|[A-Za-z]{2})$/.test(settings.stationCountry.trim()) ? settings.stationCountry.trim().toUpperCase() : '',
+        favoriteStations: (function () {
+          var out = [];
+          var seen = {};
+          (Array.isArray(settings.favoriteStations) ? settings.favoriteStations : []).forEach(function (name) {
+            var s = typeof name === 'string' ? name.trim() : '';
+            if (!s) return;
+            var k = s.toLowerCase();
+            if (seen[k]) return;
+            seen[k] = true;
+            if (out.length < 200) out.push(s);
+          });
+          return out;
+        })()
       }
     };
   }
@@ -888,6 +1745,7 @@
     INCOME_SOURCES: INCOME_SOURCES,
     REMINDER_KINDS: REMINDER_KINDS,
     ENTRY_TYPES: ENTRY_TYPES,
+    FUEL_TYPE_GROUPS: FUEL_TYPE_GROUPS,
     CURRENCIES: CURRENCIES,
     DEFAULT_CURRENCY: DEFAULT_CURRENCY,
     normalizeCurrency: normalizeCurrency,
@@ -932,9 +1790,17 @@
     fmtDate: fmtDate,
     monthKeyLabel: monthKeyLabel,
     parseNum: parseNum,
+    reportExportData: reportExportData,
+    reportCsv: reportCsv,
+    reportPdf: reportPdf,
     csvRows: csvRows,
     parseDrivvoSections: parseDrivvoSections,
     importDrivvoCsv: importDrivvoCsv,
+    isFullFill: isFullFill,
+    fuelEntries: fuelEntries,
+    fuelAutoFill: fuelAutoFill,
+    fuelStats: fuelStats,
+    importFuelioCsv: importFuelioCsv,
     normalizeDoc: normalizeDoc
   };
 });

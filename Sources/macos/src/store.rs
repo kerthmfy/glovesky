@@ -4,7 +4,8 @@
 // `updatedAt`, with ties broken by `origin` — the same rule as mergeRecords()
 // in web/core.js, so the phone and the Mac always agree on the winner.
 
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
+use crate::crypto;
 use std::collections::HashMap;
 use std::fs;
 use std::io::Read;
@@ -41,6 +42,107 @@ impl Store {
     pub fn pair_code(&self) -> String {
         let doc = self.doc.lock().unwrap();
         doc.get("pairCode").and_then(Value::as_str).unwrap_or("").to_string()
+    }
+
+    /// Generate a fresh 6-digit pairing code and return it. Phones already
+    /// paired keep their own device tokens and are unaffected.
+    pub fn rotate_pair_code(&self) -> String {
+        let mut doc = self.doc.lock().unwrap();
+        let old = doc.get("pairCode").and_then(Value::as_str).unwrap_or("").to_string();
+        let mut next = random_pair_code();
+        for _ in 0..8 {
+            if next != old {
+                break;
+            }
+            next = random_pair_code();
+        }
+        doc.insert("pairCode".to_string(), Value::String(next.clone()));
+        save_locked(&self.file, &doc);
+        next
+    }
+
+    /// Paired phones without their secret tokens, safe to send to the UI.
+    pub fn devices(&self) -> Vec<Value> {
+        let doc = self.doc.lock().unwrap();
+        doc.get("devices")
+            .and_then(Value::as_array)
+            .map(|list| {
+                list.iter()
+                    .filter_map(|entry| {
+                        let obj = entry.as_object()?;
+                        let id = obj.get("id").and_then(Value::as_str)?;
+                        Some(json!({
+                            "id": id,
+                            "name": obj.get("name").and_then(Value::as_str).unwrap_or("Android phone"),
+                            "createdAt": obj.get("createdAt").and_then(Value::as_u64).unwrap_or(0),
+                            "lastSyncAt": obj.get("lastSyncAt").and_then(Value::as_u64).unwrap_or(0)
+                        }))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// Create a device with its own random token; returns (device id, token).
+    pub fn add_device(&self, name: &str) -> (String, String) {
+        let id = format!("dev-{}", random_hex(8));
+        let token = random_hex(32);
+        let mut doc = self.doc.lock().unwrap();
+        let entry = doc.entry("devices".to_string()).or_insert_with(|| Value::Array(Vec::new()));
+        if let Some(list) = entry.as_array_mut() {
+            list.push(json!({
+                "id": id,
+                "name": name,
+                "token": token,
+                "createdAt": now_ms(),
+                "lastSyncAt": 0
+            }));
+        }
+        save_locked(&self.file, &doc);
+        (id, token)
+    }
+
+    pub fn device_token(&self, id: &str) -> Option<String> {
+        if id.is_empty() {
+            return None;
+        }
+        let doc = self.doc.lock().unwrap();
+        doc.get("devices").and_then(Value::as_array).and_then(|list| {
+            list.iter()
+                .find(|d| d.get("id").and_then(Value::as_str) == Some(id))
+                .and_then(|d| d.get("token").and_then(Value::as_str))
+                .map(str::to_string)
+        })
+    }
+
+    pub fn touch_device(&self, id: &str) {
+        let mut doc = self.doc.lock().unwrap();
+        let mut changed = false;
+        if let Some(list) = doc.get_mut("devices").and_then(Value::as_array_mut) {
+            if let Some(device) = list.iter_mut().find(|d| d.get("id").and_then(Value::as_str) == Some(id)) {
+                if let Some(obj) = device.as_object_mut() {
+                    obj.insert("lastSyncAt".to_string(), Value::from(now_ms()));
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            save_locked(&self.file, &doc);
+        }
+    }
+
+    pub fn forget_device(&self, id: &str) -> bool {
+        let mut doc = self.doc.lock().unwrap();
+        let mut removed = false;
+        if let Some(list) = doc.get_mut("devices").and_then(Value::as_array_mut) {
+            let before = list.len();
+            list.retain(|d| d.get("id").and_then(Value::as_str) != Some(id));
+            removed = list.len() != before;
+        }
+        if removed {
+            save_locked(&self.file, &doc);
+        }
+        removed
     }
 
     pub fn device_id(&self) -> String {
@@ -165,6 +267,19 @@ fn normalize(doc: &mut Map<String, Value>) {
     if !doc.get("prefs").map(Value::is_object).unwrap_or(false) {
         doc.insert("prefs".to_string(), Value::Object(Map::new()));
     }
+
+    let devices: Vec<Value> = doc
+        .get("devices")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|entry| {
+            entry.get("id").and_then(Value::as_str).map(|s| !s.is_empty()).unwrap_or(false)
+                && entry.get("token").and_then(Value::as_str).map(|s| !s.is_empty()).unwrap_or(false)
+        })
+        .collect();
+    doc.insert("devices".to_string(), Value::Array(devices));
 }
 
 fn number(value: Option<&Value>) -> f64 {
@@ -206,6 +321,35 @@ fn random_bytes() -> [u8; 16] {
         *byte = x as u8;
     }
     buf
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// Random lowercase hex string from /dev/urandom (clock-based fallback).
+pub fn random_hex(bytes: usize) -> String {
+    let mut out = Vec::with_capacity(bytes);
+    if let Ok(mut f) = fs::File::open("/dev/urandom") {
+        let mut buf = vec![0u8; bytes];
+        if f.read_exact(&mut buf).is_ok() {
+            out = buf;
+        }
+    }
+    if out.len() != bytes {
+        out.clear();
+        let mut left = bytes;
+        while left > 0 {
+            let chunk = random_bytes();
+            let take = left.min(chunk.len());
+            out.extend_from_slice(&chunk[..take]);
+            left -= take;
+        }
+    }
+    crypto::hex(&out)
 }
 
 fn random_pair_code() -> String {

@@ -1,0 +1,28 @@
+appId: com.personal.glovesky
+---
+# A half-typed fill-up survives the app being killed: reopen and the sheet
+# (with price, total and calculated litres) is restored without the keyboard.
+- launchApp:
+    clearState: true
+- runFlow: "setup.yaml"
+- tapOn: "Costs"
+- tapOn: "Fuel.*"
+- tapOn: "Log fill-up"
+- tapOn:
+    id: "f_odometer"
+- inputText: "250"
+- tapOn:
+    id: "f_pricePerUnit"
+- inputText: "68.2"
+- tapOn:
+    id: "f_amount"
+- inputText: "200"
+- assertVisible: "2.933"
+- stopApp
+- launchApp
+- assertVisible: "Save fill-up"
+- assertVisible: "68.2"
+- assertVisible: "200"
+- assertVisible: "2.933"
+- tapOn: "Cancel"
+- assertNotVisible: "Save fill-up"

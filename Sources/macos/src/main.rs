@@ -7,6 +7,7 @@
 // Env fallbacks: GLOVESKY_PORT, GLOVESKY_DATA_DIR, GLOVESKY_WEB_DIR.
 
 mod app;
+mod crypto;
 mod glass;
 mod net;
 mod notifications;

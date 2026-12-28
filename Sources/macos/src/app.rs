@@ -4,7 +4,7 @@
 // needs are wired through wry's IPC channel (`window.ipc.postMessage`):
 //   {action:"export", filename, json}  -> save panel, write the JSON backup
 //   {action:"import", mode}            -> open panel, read the file, hand the
-//                                         text back with __gloveskyImport(mode, text)
+//                                         text back with __gloveskyImport(text, mode)
 
 use crate::glass;
 use crate::notifications;
@@ -136,12 +136,20 @@ fn handle_ipc(webview: &wry::WebView, message: &str) {
                 .get("filename")
                 .and_then(Value::as_str)
                 .unwrap_or("glovesky-backup.json");
-            let json = value.get("json").and_then(Value::as_str).unwrap_or("{}");
-            if let Some(path) = rfd::FileDialog::new()
-                .add_filter("JSON", &["json"])
-                .set_file_name(filename)
-                .save_file()
-            {
+            let json = value
+                .get("json")
+                .or_else(|| value.get("content"))
+                .and_then(Value::as_str)
+                .unwrap_or("{}");
+            let lower = filename.to_lowercase();
+            let dialog = if lower.ends_with(".csv") {
+                rfd::FileDialog::new().add_filter("CSV", &["csv"])
+            } else if lower.ends_with(".pdf") {
+                rfd::FileDialog::new().add_filter("PDF", &["pdf"])
+            } else {
+                rfd::FileDialog::new().add_filter("JSON", &["json"])
+            };
+            if let Some(path) = dialog.set_file_name(filename).save_file() {
                 let _ = std::fs::write(path, json.as_bytes());
             }
         }
@@ -158,14 +166,14 @@ fn handle_ipc(webview: &wry::WebView, message: &str) {
         Some("import") => {
             let mode = value.get("mode").and_then(Value::as_str).unwrap_or("backup");
             if let Some(path) = rfd::FileDialog::new()
-                .add_filter("Backup or Drivvo CSV", &["json", "csv", "txt"])
+                .add_filter("Backup or CSV (Drivvo, Fuelio)", &["json", "csv", "txt"])
                 .pick_file()
             {
                 if let Ok(text) = std::fs::read_to_string(&path) {
                     let mode_arg = serde_json::to_string(mode).unwrap_or_else(|_| "\"backup\"".to_string());
                     let text_arg = serde_json::to_string(&text).unwrap_or_else(|_| "\"\"".to_string());
                     let script = format!(
-                        "window.__gloveskyImport && window.__gloveskyImport({mode_arg}, {text_arg});"
+                        "window.__gloveskyImport && window.__gloveskyImport({text_arg}, {mode_arg});"
                     );
                     let _ = webview.evaluate_script(&script);
                 }

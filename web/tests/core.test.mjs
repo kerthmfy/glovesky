@@ -437,3 +437,251 @@ test('importDrivvoCsv: rejects files without Drivvo sections and merges into an 
   const svc = res.records.find(r => r.type === 'service');
   assert.equal(svc.vehicleId, 'v1');
 });
+
+// ---------- fuel economy + Fuelio import ----------
+
+test('fuelStats: full-to-full segments fold partial fills and ignore a pre-baseline partial', () => {
+  const fill = (id, odo, vol, amount, full, date) => ({ id, type: 'expense', vehicleId: 'v1', category: 'Fuel', date: date || '2026-01-01', odometer: odo, volume: vol, amount, fullTank: full, updatedAt: 1, origin: 'devA' });
+  const records = [
+    fill('f0', 900, 1, 50, false, '2025-12-20'),
+    fill('f1', 1000, 3, 150, true, '2026-01-01'),
+    fill('f2', 1030, 1, 60, false, '2026-01-05'),
+    fill('f3', 1100, 2, 120, true, '2026-01-10'),
+    fill('f4', 1120, 1, 60, false, '2026-01-15'),
+    { id: 'e1', type: 'expense', vehicleId: 'v1', category: 'Insurance', date: '2026-01-02', amount: 999, updatedAt: 1, origin: 'devA' }
+  ];
+  const stats = C.fuelStats(records, 'v1');
+  assert.equal(stats.segments.length, 1);
+  const seg = stats.segments[0];
+  assert.equal(seg.id, 'f3');
+  assert.equal(seg.distance, 100);
+  assert.equal(seg.volume, 3);
+  assert.equal(seg.cost, 180);
+  assert.ok(Math.abs(seg.kmPerL - 100 / 3) < 1e-9);
+  assert.ok(Math.abs(seg.costPerKm - 1.8) < 1e-9);
+  assert.equal(seg.fills, 2);
+  assert.equal(stats.byId.f3, seg);
+  assert.equal(stats.byId.f2, undefined);
+  assert.equal(stats.latest, seg);
+  assert.equal(stats.best, seg);
+  assert.ok(Math.abs(stats.avgKmPerL - 100 / 3) < 1e-9);
+  assert.equal(stats.entries.length, 5); // fuel entries only, newest first
+  assert.equal(stats.entries[0].id, 'f4');
+});
+
+test('fuelStats: duplicate odometer readings never create negative segments', () => {
+  const fill = (id, odo, vol, full) => ({ id, type: 'expense', vehicleId: 'v1', category: 'Fuel', date: '2026-01-01', odometer: odo, volume: vol, amount: 100, fullTank: full, updatedAt: 1, origin: 'devA' });
+  const records = [fill('a', 1000, 3, true), fill('b', 1100, 2, true), fill('c', 1100, 2, true), fill('d', 1200, 2, true)];
+  const stats = C.fuelStats(records, 'v1');
+  assert.equal(stats.segments.length, 2);
+  assert.ok(stats.segments.every(s => s.distance === 100 && s.kmPerL > 0));
+});
+
+test('importFuelioCsv: maps vehicles, fill-up logs and favorites; re-import is stable', () => {
+  const csv = [
+    '"## Vehicle"',
+    '"Name","Description","DistUnit","FuelUnit","ConsumptionUnit","ImportCSVDateFormat","VIN","Insurance","Plate","Make","Model","Year","TankCount","Tank1Type","Tank2Type","Active","Tank1Capacity","Tank2Capacity","FuelUnitTank2","FuelConsumptionTank2","guid","lastupdated"',
+    '"Gravissimo","","0","0","3","yyyy-MM-dd","","","O3258H","Yamaha","2026","2026","1","100","0","1","4.2","0.0","0","0","veh-guid","1782040547333"',
+    '"## Log"',
+    '"Data","Odo (km)","Fuel (litres)","Full","Price (optional)","km/l (optional)","latitude (optional)","longitude (optional)","City (optional)","Notes (optional)","Missed","TankNumber","FuelType","VolumePrice","StationID (optional)","ExcludeDistance","UniqueId","TankCalc","Weather","guid","lastupdated"',
+    '"2026-12-24 22:13","12590.0","3.016","1","205.69","0.33","14.57","121.19","Antipolo - Shell","Full tank joy","0","1","106","68.2","759400","0.0","92","0.0",,"log-1","1798121641804"',
+    '"2026-12-21 21:34","12500.0","3.0","0","200","","","","Petron - ","","0","1","106","66.67","232698","0.0","91","0.0",,"log-2","1798121641805"',
+    '"bad-date","12510","1","1","70","","","","","","0","1","106","70","0","0","0","0",,"log-3","1"',
+    '"## FavStations"',
+    '"NameBrand","Latitude","Longitude","StationID","Description","CountryCode","guid","lastupdated"',
+    '"Shell","14.5","121.1","759400","","PHL","fav-1","1"',
+    '"Petron","14.5","121.1","232698","","PHL","fav-2","1"'
+  ].join('\n');
+  const res = C.importFuelioCsv(csv, [], 'mac');
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.favorites, ['Shell', 'Petron']);
+  assert.deepEqual(res.counts, { vehicles: 1, fillups: 2, favorites: 2, skipped: 1 });
+  const v = res.records.find(r => r.type === 'vehicle');
+  assert.equal(v.name, 'Gravissimo');
+  assert.equal(v.make, 'Yamaha');
+  assert.equal(v.model, '2026');
+  assert.equal(v.year, 2026);
+  assert.equal(v.plate, 'O3258H');
+  assert.equal(v.tankCapacity, 4.2);
+  assert.equal(v.distanceUnit, 'km');
+  assert.equal(v.initialOdometer, 12500);
+  const logs = res.records.filter(r => r.type === 'expense' && r.category === 'Fuel');
+  assert.equal(logs.length, 2);
+  const first = logs[0];
+  assert.equal(first.date, '2026-12-24');
+  assert.equal(first.odometer, 12590);
+  assert.equal(first.volume, 3.016);
+  assert.equal(first.amount, 205.69);
+  assert.equal(first.pricePerUnit, 68.2);
+  assert.equal(first.fullTank, true);
+  assert.equal(first.station, 'Antipolo - Shell');
+  assert.equal(first.notes, 'Full tank joy');
+  assert.equal(first.vehicleId, v.id);
+  assert.match(first.id, /^fl-/);
+  const second = logs[1];
+  assert.equal(second.fullTank, false);
+  assert.equal(second.pricePerUnit, 66.67);
+  assert.equal(second.station, 'Petron');
+  const again = C.importFuelioCsv(csv, res.records, 'mac');
+  assert.equal(again.ok, true);
+  assert.deepEqual(again.records.map(r => r.id), logs.map(r => r.id));
+  assert.equal(C.importFuelioCsv('##Vehicles,', [], 'mac').ok, false);
+});
+
+test('importFuelioCsv: converts gallons and offers a fallback vehicle for log-only files', () => {
+  const csv = [
+    '"## Vehicle"',
+    '"Name","DistUnit","FuelUnit","Tank1Capacity"',
+    '"Truck","1","1","20"',
+    '"## Log"',
+    '"Data","Odo (km)","Fuel (litres)","Full","Price (optional)","VolumePrice","guid"',
+    '"2026-02-01","1000","2","1","","10","g1"'
+  ].join('\n');
+  const res = C.importFuelioCsv(csv, [], 'mac');
+  assert.equal(res.ok, true);
+  const v = res.records.find(r => r.type === 'vehicle');
+  assert.equal(v.distanceUnit, 'mi');
+  const log = res.records.find(r => r.type === 'expense');
+  assert.ok(Math.abs(log.volume - 2 * 3.785411784) < 1e-3);
+  assert.ok(Math.abs(log.pricePerUnit - 10 / 3.785411784) < 1e-3);
+  assert.ok(Math.abs(log.amount - 20) < 0.01);
+  const onlyLogs = ['"## Log"', '"Data","Odo (km)","Fuel (litres)","Full","Price (optional)","guid"', '"2026-02-02","50","1","1","50","x1"'].join('\n');
+  const res2 = C.importFuelioCsv(onlyLogs, [], 'mac');
+  assert.equal(res2.ok, true);
+  assert.equal(res2.records.some(r => r.type === 'vehicle'), true);
+  assert.equal(res2.counts.fillups, 1);
+});
+
+test('normalizeDoc keeps favoriteStations, fuel odometer mode and station country', () => {
+  const doc = C.normalizeDoc({ settings: { favoriteStations: ['Shell', ' Petron ', 'Shell', 42], fuelOdoMode: 'total', stationCountry: 'ph' } });
+  assert.deepEqual(doc.settings.favoriteStations, ['Shell', 'Petron']);
+  assert.equal(doc.settings.fuelOdoMode, 'total');
+  assert.equal(doc.settings.stationCountry, 'PH');
+  assert.equal(C.normalizeDoc({}).settings.fuelOdoMode, 'trip');
+  assert.equal(C.normalizeDoc({ settings: { stationCountry: 'ALL' } }).settings.stationCountry, 'ALL');
+  assert.equal(C.normalizeDoc({ settings: { stationCountry: 'nope' } }).settings.stationCountry, '');
+  assert.ok(C.FUEL_TYPE_GROUPS.some(g => g.options.includes('91')));
+  assert.ok(C.FUEL_TYPE_GROUPS.some(g => g.options.includes('Diesel')));
+});
+
+
+
+test('parseNum accepts comma decimals from numeric keyboards and thousands separators', () => {
+  assert.equal(C.parseNum('68,2'), 68.2);
+  assert.equal(C.parseNum('68,20'), 68.2);
+  assert.equal(C.parseNum('0,125'), 0.125);
+  assert.equal(C.parseNum('1,234'), 1234);
+  assert.equal(C.parseNum('1,234.5'), 1234.5);
+  assert.equal(C.parseNum('1.234,56'), 1234.56);
+  assert.equal(C.parseNum('1,234,567.89'), 1234567.89);
+  assert.ok(Number.isNaN(C.parseNum('abc')));
+});
+
+test('fuelAutoFill keeps the two fields typed last and derives the third', () => {
+  const none = { volume: NaN, amount: NaN, pricePerUnit: NaN };
+  // price/L declared first, then total cost -> litres follows every total keystroke
+  let r = C.fuelAutoFill([], 'pricePerUnit', { ...none, pricePerUnit: 68.2 });
+  assert.equal(r.field, '');
+  assert.deepEqual(r.order, ['pricePerUnit']);
+  r = C.fuelAutoFill(r.order, 'amount', { volume: NaN, amount: 2, pricePerUnit: 68.2 });
+  assert.equal(r.field, 'volume');
+  assert.ok(Math.abs(r.value - 2 / 68.2) < 1e-9);
+  r = C.fuelAutoFill(r.order, 'amount', { volume: 0.029, amount: 200, pricePerUnit: 68.2 });
+  assert.equal(r.field, 'volume');
+  assert.ok(Math.abs(r.value - 200 / 68.2) < 1e-9);
+  assert.deepEqual(r.order, ['pricePerUnit', 'amount']);
+  // editing the price later keeps the total and re-derives litres
+  r = C.fuelAutoFill(r.order, 'pricePerUnit', { volume: 2.933, amount: 200, pricePerUnit: 70 });
+  assert.equal(r.field, 'volume');
+  assert.ok(Math.abs(r.value - 200 / 70) < 1e-9);
+  // typing into the derived field keeps the newest edit and derives another
+  r = C.fuelAutoFill(['pricePerUnit', 'amount'], 'volume', { volume: 3, amount: 200, pricePerUnit: 68.2 });
+  assert.equal(r.field, 'pricePerUnit');
+  assert.ok(Math.abs(r.value - 200 / 3) < 1e-9);
+  r = C.fuelAutoFill(['amount', 'volume'], 'amount', { volume: 3, amount: 210, pricePerUnit: 70 });
+  assert.equal(r.field, 'pricePerUnit');
+  assert.ok(Math.abs(r.value - 210 / 3) < 1e-9);
+  // litres + total -> price; litres + price -> total
+  r = C.fuelAutoFill(['volume'], 'amount', { volume: 3, amount: 200, pricePerUnit: NaN });
+  assert.equal(r.field, 'pricePerUnit');
+  assert.ok(Math.abs(r.value - 200 / 3) < 1e-9);
+  r = C.fuelAutoFill(['volume'], 'pricePerUnit', { volume: 3, amount: NaN, pricePerUnit: 68.2 });
+  assert.equal(r.field, 'amount');
+  assert.ok(Math.abs(r.value - 3 * 68.2) < 1e-9);
+  // missing or zero kept field clears the derived one instead of computing garbage
+  r = C.fuelAutoFill(['pricePerUnit', 'amount'], 'amount', { volume: 2.933, amount: NaN, pricePerUnit: 68.2 });
+  assert.equal(r.field, 'volume');
+  assert.ok(Number.isNaN(r.value));
+});
+
+// ---------- report export (CSV + PDF) ----------
+
+test('reportExportData and reportCsv cover the period, totals and details', () => {
+  const v = V({ name: 'Civic', make: 'Honda', model: 'Civic', year: 2020, plate: 'ABC 123' });
+  const records = [
+    v,
+    svc('s1', { date: '2026-01-10', cost: 1200, title: '60k service', place: 'Casa, "Main"' }),
+    exp('e1', { date: '2026-01-15', category: 'Fuel', amount: 2000, odometer: 1600, volume: 29.3, pricePerUnit: 68.2, station: 'Shell', fullTank: true, fuelType: '95' }),
+    inc('i1', { date: '2026-01-20', amount: 4000 }),
+    exp('e2', { date: '2026-02-05', category: 'Toll', amount: 50 })
+  ];
+  const d = C.reportExportData(records, v, '2026-01-01', '2026-01-31', 'PHP');
+  assert.equal(d.entries.length, 3);
+  assert.equal(d.distance, 600);
+  assert.equal(d.totals.cost, 3200);
+  assert.equal(d.totals.income, 4000);
+  assert.equal(d.totals.balance, 800);
+  assert.equal(d.entries[1].category, 'Fuel');
+  assert.equal(d.entries[1].volume, 29.3);
+  assert.equal(d.entries[1].station, 'Shell');
+
+  const csv = C.reportCsv(records, v, '2026-01-01', '2026-01-31', 'PHP');
+  assert.ok(csv.startsWith('\uFEFFGlovesky report\r\n'));
+  assert.ok(csv.includes('Vehicle,Civic\r\n'));
+  assert.ok(csv.includes('Total cost,3200.00\r\n'));
+  assert.ok(csv.includes('Balance,800.00\r\n'));
+  assert.ok(csv.includes('2026-01-10,Service,Oil change,"60k service - Casa, ""Main""",1200.00,1500,,,,'));
+  assert.ok(csv.includes('2026-01-15,Cost,Fuel,95,2000.00,1600,29.3,68.200,Shell,'));
+  assert.ok(!csv.includes('2026-02-05'));
+});
+
+test('reportPdf is a valid ASCII PDF with correct xref offsets and escaped text', () => {
+  const v = V({ name: 'Civic Café', make: 'Honda', model: 'Civic' });
+  const records = [
+    v,
+    svc('s1', { date: '2026-01-10', cost: 1200, notes: 'Receipt (A) \u20b1 ok' }),
+    exp('e1', { date: '2026-01-15', category: 'Fuel', amount: 2000, odometer: 1600, volume: 29.3, pricePerUnit: 68.2, station: 'Shell' })
+  ];
+  const pdf = C.reportPdf(records, v, '2026-01-01', '2026-01-31', 'PHP');
+  assert.ok(pdf.startsWith('%PDF-1.4\n'));
+  assert.ok(pdf.trim().endsWith('%%EOF'));
+  assert.ok(pdf.includes(' 0 J 1 j '), 'GLVSKY wordmark is drawn as a vector logo');
+  assert.ok(pdf.includes(' 1 J 1 j '), 'gauge brand mark is drawn beside the wordmark');
+  assert.ok(/^[\x00-\x7F]*$/.test(pdf), 'PDF bytes must be ASCII-only for the Android bridge');
+  const start = Number(pdf.match(/startxref\n(\d+)\n/)[1]);
+  assert.equal(pdf.slice(start, start + 4), 'xref');
+  const entries = pdf.slice(start).match(/^(\d{10}) 00000 n $/gm) || [];
+  assert.ok(entries.length >= 6);
+  entries.forEach((line, i) => {
+    const off = Number(line.split(' ')[0]);
+    assert.ok(pdf.slice(off).startsWith((i + 1) + ' 0 obj\n'), 'xref offset for object ' + (i + 1));
+  });
+  assert.ok(pdf.includes('/Count 1'));
+  // Café is written as a WinAnsi octal escape; peso in notes is transliterated in the PDF text.
+  assert.ok(pdf.includes('Caf\\351'));
+  assert.ok(pdf.includes('Receipt \\(A\\) PHP ok'));
+});
+
+test('reportPdf paginates long periods', () => {
+  const v = V({ name: 'Civic' });
+  const records = [v];
+  for (let i = 0; i < 90; i++) {
+    const day = String((i % 28) + 1).padStart(2, '0');
+    records.push(exp('e' + i, { date: '2026-01-' + day, amount: 100 + i, notes: 'long note '.repeat(6) }));
+  }
+  const pdf = C.reportPdf(records, v, '2026-01-01', '2026-01-31', 'PHP');
+  const count = Number(pdf.match(/\/Count (\d+)/)[1]);
+  assert.ok(count > 1);
+  assert.ok(pdf.includes('Page 1 of ' + count));
+  assert.ok(pdf.includes('Entries \\(continued\\)'));
+});

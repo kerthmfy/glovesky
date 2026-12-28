@@ -3,33 +3,33 @@ package com.personal.glovesky
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.ClipData
-import android.content.ContentValues
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.MediaStore
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.Toast
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.DecodeHintType
-import com.google.zxing.RGBLuminanceSource
-import com.google.zxing.common.HybridBinarizer
-import com.google.zxing.qrcode.QRCodeReader
+import android.window.BackEvent
+import android.window.OnBackAnimationCallback
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -42,12 +42,16 @@ import java.net.NetworkInterface
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
 // WebView shell around the shared web/ UI. All data lives on the phone (files dir);
 // the Mac hub is reached only on the local network (sync, discovery, pairing).
@@ -55,18 +59,27 @@ import java.util.concurrent.atomic.AtomicInteger
 class MainActivity : Activity() {
     companion object {
         private const val REQUEST_FILE = 4321
-        private const val REQUEST_QR = 4322
-        private const val REQUEST_QR_PERM = 4323
+        private const val REQUEST_CAMERA_PERM = 4323
+        private const val REQUEST_SAVE_BACKUP = 4324
+        const val REQUEST_NOTIF_PERM = 4325
     }
 
     private lateinit var web: WebView
+    private lateinit var rootView: FrameLayout
     private lateinit var stateFile: File
     private lateinit var prefs: SharedPreferences
     @Volatile private var insetTopCss = 0
     @Volatile private var insetBottomCss = 0
     @Volatile private var insetImeCss = 0
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
-    private var qrUri: Uri? = null
+    private var pendingBackupJson: String? = null
+    private var pendingExportKind = "backup"
+    private var pageReady = false
+    private var pendingWebAction: String? = null
+    private var scanner: QrScannerOverlay? = null
+    private var backCallback: OnBackInvokedCallback? = null
+    private var backAnimated = false
+    @Volatile private var backHandledByWeb = false
     private val pairToken = AtomicInteger(0)
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -82,13 +95,48 @@ class MainActivity : Activity() {
             domStorageEnabled = true
             allowFileAccess = false
             allowContentAccess = false
+            allowFileAccessFromFileURLs = false
+            allowUniversalAccessFromFileURLs = false
+            javaScriptCanOpenWindowsAutomatically = false
+            setSupportMultipleWindows(false)
+            mediaPlaybackRequiresUserGesture = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) safeBrowsingEnabled = true
             // Follow the system text size and keep pinch zoom: the page has no other way to scale.
             textZoom = (resources.configuration.fontScale * 100).toInt().coerceIn(50, 200)
             setSupportZoom(true)
             builtInZoomControls = true
             displayZoomControls = false
         }
-        web.webViewClient = WebViewClient()
+        // Only the bundled page may load in place; any other link opens in the browser.
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                pageReady = false
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                pageReady = true
+                flushPendingWebAction()
+            }
+
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = request?.url ?: return false
+                if (url.scheme == "file" && url.path?.startsWith("/android_asset/web/") == true) return false
+                if (!request.hasGesture()) return false
+                return try {
+                    startActivity(Intent(Intent.ACTION_VIEW, url))
+                    true
+                } catch (e: Exception) {
+                    true
+                }
+            }
+
+            override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                // A dead WebView renderer would take the activity down with it; rebuild it instead.
+                recreate()
+                return true
+            }
+        }
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 view: WebView?,
@@ -116,10 +164,45 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "AndroidBridge")
 
-        setContentView(web)
+        rootView = FrameLayout(this)
+        rootView.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        setContentView(rootView)
         applyEdgeToEdge()
         applyAppearanceNative(prefs.getString("appearance", "system"))
+        ReminderScheduler.ensureChannel(this)
+        updateBackCallback()
         web.loadUrl("file:///android_asset/web/index.html")
+        handleReminderIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleReminderIntent(intent)
+    }
+
+    // A reminder notification's tap or Done action opens this activity with a
+    // small payload; hand it to the page once it is ready (or right away if it
+    // is already loaded).
+    private fun handleReminderIntent(intent: Intent?) {
+        if (intent == null) return
+        val action = intent.getStringExtra(ReminderScheduler.EXTRA_WEB_ACTION) ?: return
+        val id = intent.getStringExtra(ReminderScheduler.EXTRA_ID) ?: ""
+        intent.removeExtra(ReminderScheduler.EXTRA_WEB_ACTION)
+        intent.removeExtra(ReminderScheduler.EXTRA_ID)
+        if (id.isNotEmpty()) ReminderScheduler.cancelNotification(this, id)
+        pendingWebAction = JSONObject().put("action", action).put("id", id).toString()
+        flushPendingWebAction()
+    }
+
+    private fun flushPendingWebAction() {
+        if (!pageReady || !::web.isInitialized) return
+        val payload = pendingWebAction ?: return
+        pendingWebAction = null
+        web.evaluateJavascript(
+            "window.__gloveskyNotificationAction && window.__gloveskyNotificationAction(" + JSONObject.quote(payload) + ")",
+            null
+        )
     }
 
     // Android 15 enforces edge-to-edge for targetSdk 35. The page stays full-screen
@@ -193,6 +276,13 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onPause() {
+        if (scanner != null) scanner?.cancel()
+        // Flush the open sheet draft and scroll position before the process can be killed.
+        if (::web.isInitialized) web.evaluateJavascript("window.__gloveskyOnPause && window.__gloveskyOnPause()", null)
+        super.onPause()
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (::web.isInitialized) {
@@ -200,13 +290,77 @@ class MainActivity : Activity() {
             web.requestApplyInsets()
         }
         applyAppearanceNative(prefs.getString("appearance", "system"))
+        scanner?.refreshOrientation()
     }
 
-    override fun onBackPressed() {
+    // Shared by the back callbacks (API 33+) and onBackPressed (older).
+    private fun handleBack() {
+        if (scanner != null) {
+            scanner?.cancel()
+            return
+        }
         if (!::web.isInitialized) { finish(); return }
         web.evaluateJavascript("(window.__gloveskyBack && window.__gloveskyBack()) === true") { handled ->
             if (handled != "true") finish()
         }
+    }
+
+    private fun backHandled(): Boolean = scanner != null || backHandledByWeb
+
+    // When the page would consume Back (a sheet is open, or a section other
+    // than Home is showing) the system gets a plain callback so the page can
+    // close its own thing instantly. When Back would leave the app, Android 14+
+    // gets an animation callback so the content can shrink with the gesture.
+    private fun updateBackCallback() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val animated = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && !backHandled()
+        if (backCallback != null && animated == backAnimated) return
+        if (backAnimated) resetBackTransform()
+        backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+        backCallback = null
+        if (animated) {
+            val cb = object : OnBackAnimationCallback {
+                override fun onBackStarted(backEvent: BackEvent) { backProgress(0f, backEvent.swipeEdge) }
+                override fun onBackProgressed(backEvent: BackEvent) { backProgress(backEvent.progress, backEvent.swipeEdge) }
+                override fun onBackCancelled() { resetBackTransform() }
+                override fun onBackInvoked() {
+                    resetBackTransform()
+                    handleBack()
+                }
+            }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb)
+            backCallback = cb
+            backAnimated = true
+        } else {
+            val cb = OnBackInvokedCallback { handleBack() }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb)
+            backCallback = cb
+            backAnimated = false
+        }
+    }
+
+    // Follow the gesture: shrink a little and drift toward the swipe edge,
+    // staying away from the edge the finger came from.
+    private fun backProgress(progress: Float, edge: Int) {
+        if (!::web.isInitialized) return
+        val p = progress.coerceIn(0f, 1f)
+        val scale = 1f - 0.10f * p
+        web.scaleX = scale
+        web.scaleY = scale
+        val dir = if (edge == BackEvent.EDGE_RIGHT) -1f else 1f
+        web.translationX = dir * web.width * 0.06f * p
+    }
+
+    private fun resetBackTransform() {
+        if (!::web.isInitialized) return
+        web.scaleX = 1f
+        web.scaleY = 1f
+        web.translationX = 0f
+    }
+
+    override fun onBackPressed() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) handleBack()
+        else super.onBackPressed()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -217,26 +371,25 @@ class MainActivity : Activity() {
             filePathCallback = null
             return
         }
-        if (requestCode == REQUEST_QR) {
-            val uri = qrUri
-            qrUri = null
-            if (resultCode != RESULT_OK || uri == null) {
-                cleanupQr(uri)
-                deliverJs("__gloveskyQrResult", JSONObject().put("ok", false).put("error", "cancelled").toString())
+        if (requestCode == REQUEST_SAVE_BACKUP) {
+            val payload = pendingBackupJson
+            val kind = pendingExportKind
+            pendingBackupJson = null
+            pendingExportKind = "backup"
+            val uri = if (resultCode == RESULT_OK) data?.data else null
+            if (uri == null || payload == null) {
+                deliverJs("__gloveskyBackupResult", JSONObject().put("ok", false).put("error", "cancelled").put("kind", kind).toString())
                 return
             }
             Thread {
-                val text = decodeQr(uri)
-                cleanupQr(uri)
-                val out = JSONObject()
-                if (text != null) {
-                    out.put("ok", true)
-                    out.put("text", text)
-                } else {
-                    out.put("ok", false)
-                    out.put("error", "no_qr")
+                val out = try {
+                    contentResolver.openOutputStream(uri)?.use { it.write(payload.toByteArray(StandardCharsets.UTF_8)) }
+                        ?: throw IllegalStateException("no_stream")
+                    JSONObject().put("ok", true).put("name", uri.lastPathSegment ?: "backup").put("kind", kind)
+                } catch (e: Exception) {
+                    JSONObject().put("ok", false).put("error", "write_failed").put("kind", kind)
                 }
-                deliverJs("__gloveskyQrResult", out.toString())
+                deliverJs("__gloveskyBackupResult", out.toString())
             }.start()
             return
         }
@@ -245,9 +398,9 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_QR_PERM) {
+        if (requestCode == REQUEST_CAMERA_PERM) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                launchQrCapture()
+                startQrScanner()
             } else {
                 deliverJs("__gloveskyQrResult", JSONObject().put("ok", false).put("error", "no_permission").toString())
             }
@@ -270,61 +423,32 @@ class MainActivity : Activity() {
         return input.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
     }
 
-    // ---------- pairing QR (camera photo → ZXing) ----------
+    // ---------- pairing QR (live camera preview → ZXing) ----------
 
-    private fun launchQrCapture() {
-        try {
-            val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, "glovesky-qr.jpg")
-                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+    private fun startQrScanner() {
+        if (scanner != null) return
+        val s = QrScannerOverlay(this, rootView, insetTopCss, insetBottomCss, object : QrScannerOverlay.Listener {
+            override fun onQrScanned(text: String) {
+                scanner = null
+                updateBackCallback()
+                deliverJs("__gloveskyQrResult", JSONObject().put("ok", true).put("text", text).toString())
             }
-            val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-            if (uri == null) {
-                deliverJs("__gloveskyQrResult", JSONObject().put("ok", false).put("error", "no_camera").toString())
-                return
-            }
-            qrUri = uri
-            val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
-                putExtra(MediaStore.EXTRA_OUTPUT, uri)
-                clipData = ClipData.newRawUri("qr", uri)
-                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivityForResult(intent, REQUEST_QR)
-        } catch (e: Exception) {
-            cleanupQr(qrUri)
-            qrUri = null
-            deliverJs("__gloveskyQrResult", JSONObject().put("ok", false).put("error", "no_camera").toString())
-        }
-    }
 
-    private fun cleanupQr(uri: Uri?) {
-        if (uri == null) return
-        try { contentResolver.delete(uri, null, null) } catch (e: Exception) { /* ignore */ }
-    }
+            override fun onQrFailed(reason: String) {
+                scanner = null
+                updateBackCallback()
+                deliverJs("__gloveskyQrResult", JSONObject().put("ok", false).put("error", reason).toString())
+            }
 
-    private fun decodeQr(uri: Uri): String? {
-        return try {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            var sample = 1
-            val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
-            while (maxDim / sample > 1600) sample *= 2
-            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-            val bmp = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
-            val w = bmp.width
-            val h = bmp.height
-            val pixels = IntArray(w * h)
-            bmp.getPixels(pixels, 0, w, 0, 0, w, h)
-            bmp.recycle()
-            val source = RGBLuminanceSource(w, h, pixels)
-            val bitmap = BinaryBitmap(HybridBinarizer(source))
-            val hints = HashMap<DecodeHintType, Any>()
-            hints[DecodeHintType.TRY_HARDER] = true
-            hints[DecodeHintType.ALSO_INVERTED] = true
-            QRCodeReader().decode(bitmap, hints).text
-        } catch (e: Exception) {
-            null
-        }
+            override fun onQrCancelled() {
+                scanner = null
+                updateBackCallback()
+                deliverJs("__gloveskyQrResult", JSONObject().put("ok", false).put("error", "cancelled").toString())
+            }
+        })
+        scanner = s
+        updateBackCallback()
+        s.start()
     }
 
     // ---------- LAN discovery + pairing requests ----------
@@ -410,6 +534,47 @@ class MainActivity : Activity() {
         deliverJs("__gloveskyPairResult", json)
     }
 
+    // Trade the 6-digit pairing code (from a scanned QR or typed in) for this
+    // phone's own device id + secret token.
+    private fun redeemCode(host: String, port: Int, payload: String): JSONObject {
+        var conn: HttpURLConnection? = null
+        return try {
+            val c = URL("http://$host:$port/api/v1/pair/redeem").openConnection() as HttpURLConnection
+            conn = c
+            c.connectTimeout = 4000
+            c.readTimeout = 6000
+            c.requestMethod = "POST"
+            c.doOutput = true
+            c.useCaches = false
+            c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            c.setRequestProperty("Accept", "application/json")
+            val bytes = payload.toByteArray(StandardCharsets.UTF_8)
+            c.setFixedLengthStreamingMode(bytes.size)
+            c.outputStream.use { it.write(bytes) }
+            val code = c.responseCode
+            val text = readText(if (code >= 400) c.errorStream else c.inputStream)
+            when {
+                code == 401 -> JSONObject().put("ok", false).put("error", "wrong_pair_code")
+                code == 429 -> JSONObject().put("ok", false).put("error", "rate_limited")
+                code != 200 -> JSONObject().put("ok", false).put("error", "unreachable")
+                else -> {
+                    val obj = JSONObject(text)
+                    val deviceId = obj.optString("deviceId", "")
+                    val token = obj.optString("token", "")
+                    if (obj.optBoolean("ok", false) && deviceId.isNotEmpty() && token.isNotEmpty()) {
+                        JSONObject().put("ok", true).put("deviceId", deviceId).put("token", token)
+                    } else {
+                        JSONObject().put("ok", false).put("error", "unreachable")
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            JSONObject().put("ok", false).put("error", "unreachable")
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
     private inner class Bridge {
         @JavascriptInterface
         fun loadState(): String {
@@ -488,6 +653,77 @@ class MainActivity : Activity() {
             return id
         }
 
+        // The page reports whether Back would be consumed in-app (sheet open or
+        // a section other than Home), so the shell can pick the right callback.
+        @JavascriptInterface
+        fun setBackHandled(flag: String?) {
+            val handled = flag == "1"
+            if (handled == backHandledByWeb) return
+            backHandledByWeb = handled
+            runOnUiThread { updateBackCallback() }
+        }
+
+        // Light haptic for saves and toggles; respects the system touch-feedback setting.
+        @JavascriptInterface
+        fun haptic(kind: String?) {
+            runOnUiThread {
+                if (!::web.isInitialized) return@runOnUiThread
+                val code = when (kind) {
+                    "success" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+                    "warn" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+                    else -> HapticFeedbackConstants.CLOCK_TICK
+                }
+                web.performHapticFeedback(code)
+            }
+        }
+
+        // Device-local UI state (last section, scroll positions, open form draft),
+        // kept in SharedPreferences so it survives the process being killed.
+        @JavascriptInterface
+        fun loadUiState(): String = prefs.getString("uiState", "") ?: ""
+
+        @JavascriptInterface
+        fun saveUiState(json: String?) {
+            prefs.edit().putString("uiState", json ?: "").commit()
+        }
+
+        // Save the backup through the system document picker (Storage Access Framework).
+        @JavascriptInterface
+        fun exportBackup(filename: String?, json: String?) {
+            exportFile(filename, "application/json", json, "backup")
+        }
+
+        // Save any text file (report CSV/PDF or backup) through the document picker.
+        @JavascriptInterface
+        fun exportFile(filename: String?, mime: String?, content: String?, kind: String?) {
+            val payload = content ?: ""
+            val mimeType = if (mime.isNullOrBlank()) "application/octet-stream" else mime
+            val exportKind = if (kind.isNullOrBlank()) "file" else kind
+            runOnUiThread {
+                pendingBackupJson = payload
+                pendingExportKind = exportKind
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = mimeType
+                    putExtra(Intent.EXTRA_TITLE, filename ?: "glovesky-report")
+                }
+                try {
+                    startActivityForResult(intent, REQUEST_SAVE_BACKUP)
+                } catch (e: Exception) {
+                    pendingBackupJson = null
+                    pendingExportKind = "backup"
+                    deliverJs("__gloveskyBackupResult", JSONObject().put("ok", false).put("error", "unavailable").put("kind", exportKind).toString())
+                }
+            }
+        }
+
+        // Re-arm the on-device date reminder alarms (see Reminders.kt).
+        @JavascriptInterface
+        fun scheduleReminders(json: String?) {
+            val armed = ReminderScheduler.schedule(this@MainActivity, json)
+            runOnUiThread { ReminderScheduler.requestPermissionIfNeeded(this@MainActivity, armed, prefs) }
+        }
+
         @JavascriptInterface
         fun saveBackup(filename: String?, json: String?): String {
             val name = (if (filename.isNullOrEmpty()) "glovesky-backup.json" else filename)
@@ -507,17 +743,17 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun sync(host: String?, port: Int, code: String?, recordsJson: String?): String {
-            return performSync(host, port, code, recordsJson)
+        fun sync(host: String?, port: Int, deviceId: String?, token: String?, recordsJson: String?): String {
+            return performSync(host, port, deviceId, token, recordsJson)
         }
 
         // Same exchange as sync(), run off the WebView thread so background
         // auto-sync never blocks the page; the result goes back to
         // window.__gloveskySyncResult as a JSON string.
         @JavascriptInterface
-        fun syncAsync(host: String?, port: Int, code: String?, recordsJson: String?) {
+        fun syncAsync(host: String?, port: Int, deviceId: String?, token: String?, recordsJson: String?) {
             Thread {
-                val result = performSync(host, port, code, recordsJson)
+                val result = performSync(host, port, deviceId, token, recordsJson)
                 runOnUiThread {
                     if (::web.isInitialized) {
                         web.evaluateJavascript(
@@ -526,6 +762,26 @@ class MainActivity : Activity() {
                         )
                     }
                 }
+            }.start()
+        }
+
+        // QR scan / manual code entry: exchange the pairing code for a device token.
+        @JavascriptInterface
+        fun redeemAsync(host: String?, port: Int, code: String?) {
+            val h = host?.trim().orEmpty()
+            val p = if (port <= 0 || port > 65535) 47800 else port
+            val pairingCode = code?.replace(Regex("\\s+"), "") ?: ""
+            Thread {
+                val out = if (h.isEmpty()) {
+                    JSONObject().put("ok", false).put("error", "unreachable")
+                } else {
+                    val body = JSONObject()
+                        .put("code", pairingCode)
+                        .put("deviceName", Build.MODEL ?: "Android phone")
+                        .toString()
+                    redeemCode(h, p, body)
+                }
+                deliverJs("__gloveskyRedeemResult", out.toString())
             }.start()
         }
 
@@ -633,7 +889,8 @@ class MainActivity : Activity() {
                             val out = JSONObject()
                                 .put("ok", true)
                                 .put("status", "approved")
-                                .put("code", st.optString("code"))
+                                .put("deviceId", st.optString("deviceId"))
+                                .put("token", st.optString("token"))
                             deliverPair(token, out.toString())
                             return@Thread
                         }
@@ -654,21 +911,51 @@ class MainActivity : Activity() {
             pairToken.incrementAndGet()
         }
 
-        // Take a photo of the QR code shown in the Mac app; ZXing reads it back.
+        // Live camera preview; ZXing scans the QR code as soon as it is in frame.
         @JavascriptInterface
         fun scanQr() {
             runOnUiThread {
-                if (Build.VERSION.SDK_INT < 29 &&
-                    checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), REQUEST_QR_PERM)
+                if (scanner != null) return@runOnUiThread
+                if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(Manifest.permission.CAMERA), REQUEST_CAMERA_PERM)
                     return@runOnUiThread
                 }
-                launchQrCapture()
+                startQrScanner()
             }
         }
 
-        private fun performSync(host: String?, port: Int, code: String?, recordsJson: String?): String {
+        private fun sha256Hex(data: ByteArray): String {
+            return hex(MessageDigest.getInstance("SHA-256").digest(data))
+        }
+
+        private fun hmacSha256Hex(key: String, data: ByteArray): String {
+            val mac = Mac.getInstance("HmacSHA256")
+            mac.init(SecretKeySpec(key.toByteArray(StandardCharsets.UTF_8), "HmacSHA256"))
+            return hex(mac.doFinal(data))
+        }
+
+        private fun hex(bytes: ByteArray): String {
+            val digits = "0123456789abcdef"
+            val sb = StringBuilder(bytes.size * 2)
+            for (b in bytes) {
+                val v = b.toInt() and 0xff
+                sb.append(digits[v ushr 4]).append(digits[v and 0x0f])
+            }
+            return sb.toString()
+        }
+
+        private fun randomHex(bytes: Int): String {
+            val buf = ByteArray(bytes)
+            SecureRandom().nextBytes(buf)
+            return hex(buf)
+        }
+
+        private fun readBytes(input: InputStream?): ByteArray {
+            if (input == null) return ByteArray(0)
+            return input.use { it.readBytes() }
+        }
+
+        private fun performSync(host: String?, port: Int, deviceId: String?, token: String?, recordsJson: String?): String {
             val out = JSONObject()
             var conn: HttpURLConnection? = null
             try {
@@ -678,14 +965,25 @@ class MainActivity : Activity() {
                     out.put("error", "connect")
                     return out.toString()
                 }
+                val dev = deviceId?.trim().orEmpty()
+                val key = token?.trim().orEmpty()
+                if (dev.isEmpty() || key.isEmpty()) {
+                    out.put("ok", false)
+                    out.put("error", "unauthorized")
+                    return out.toString()
+                }
                 val records = try {
                     JSONArray(if (recordsJson.isNullOrEmpty()) "[]" else recordsJson)
                 } catch (e: Exception) {
                     JSONArray()
                 }
                 val body = JSONObject()
-                body.put("code", code ?: "")
                 body.put("records", records)
+                val payload = body.toString().toByteArray(StandardCharsets.UTF_8)
+                val ts = System.currentTimeMillis().toString()
+                val nonce = randomHex(16)
+                val canonical = "v1\nPOST\n/api/v1/sync\n$ts\n$nonce\n${sha256Hex(payload)}"
+                val sig = hmacSha256Hex(key, canonical.toByteArray(StandardCharsets.UTF_8))
 
                 val c = URL("http://$h:$port/api/v1/sync").openConnection() as HttpURLConnection
                 conn = c
@@ -696,9 +994,11 @@ class MainActivity : Activity() {
                 c.useCaches = false
                 c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 c.setRequestProperty("Accept", "application/json")
-                c.setRequestProperty("x-pair-code", code ?: "")
+                c.setRequestProperty("x-glovesky-device", dev)
+                c.setRequestProperty("x-glovesky-ts", ts)
+                c.setRequestProperty("x-glovesky-nonce", nonce)
+                c.setRequestProperty("x-glovesky-sig", sig)
 
-                val payload = body.toString().toByteArray(StandardCharsets.UTF_8)
                 c.setFixedLengthStreamingMode(payload.size)
                 c.outputStream.use { os ->
                     os.write(payload)
@@ -706,11 +1006,18 @@ class MainActivity : Activity() {
                 }
 
                 val status = c.responseCode
-                val text = readText(if (status >= 400) c.errorStream else c.inputStream)
+                val respBytes = readBytes(if (status >= 400) c.errorStream else c.inputStream)
+                val text = String(respBytes, StandardCharsets.UTF_8)
 
                 if (status == 401) {
+                    val code = try { JSONObject(text).optString("error", "") } catch (e: Exception) { "" }
                     out.put("ok", false)
-                    out.put("error", "wrong_pair_code")
+                    out.put("error", when (code) {
+                        "unknown_device" -> "unknown_device"
+                        "stale_request" -> "clock_skew"
+                        "replayed" -> "replayed"
+                        else -> "unauthorized"
+                    })
                     return out.toString()
                 }
                 if (status == 429) {
@@ -721,6 +1028,14 @@ class MainActivity : Activity() {
                 if (status != 200) {
                     out.put("ok", false)
                     out.put("error", "bad_response")
+                    return out.toString()
+                }
+
+                val respSig = c.getHeaderField("X-Glovesky-Sig")?.trim()?.lowercase().orEmpty()
+                val expected = hmacSha256Hex(key, "res\n${sha256Hex(respBytes)}".toByteArray(StandardCharsets.UTF_8))
+                if (respSig.isEmpty() || respSig != expected) {
+                    out.put("ok", false)
+                    out.put("error", "bad_signature")
                     return out.toString()
                 }
 

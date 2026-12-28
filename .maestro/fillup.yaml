@@ -1,0 +1,24 @@
+appId: com.personal.glovesky
+---
+# Fresh install → add a vehicle → log a fill-up with price/L and total cost,
+# checking that litres auto-calculate (the Fuelio-style calculator).
+- launchApp:
+    clearState: true
+- runFlow: "setup.yaml"
+- tapOn: "Costs"
+- tapOn: "Fuel.*"
+- tapOn: "Log fill-up"
+- tapOn:
+    id: "f_odometer"
+- inputText: "250"
+- tapOn:
+    id: "f_pricePerUnit"
+- inputText: "68.2"
+- tapOn:
+    id: "f_amount"
+- inputText: "200"
+- assertVisible: "2.933"
+- hideKeyboard
+- tapOn: "Save fill-up"
+- assertVisible: "Fill-up logged"
+- assertVisible: ".*2\\.93 L @ ₱68\\.20/L.*"

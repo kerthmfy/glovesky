@@ -158,11 +158,26 @@
     return !!root && root.getAttribute('data-appearance') === 'dark';
   }
 
+  var lastIme = -1;
+  function keepInputVisible() {
+    var el = null;
+    try { el = document.activeElement; } catch (e) { el = null; }
+    if (!el || !el.tagName) return;
+    var tag = el.tagName;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return;
+    try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e2) { /* ignore */ }
+  }
+
   function setInsets(top, bottom, ime) {
     if (!root) return;
+    var nextIme = Math.max(0, ime || 0);
     root.style.setProperty('--safe-top', Math.max(0, top || 0) + 'px');
     root.style.setProperty('--safe-bottom', Math.max(0, bottom || 0) + 'px');
-    root.style.setProperty('--ime', Math.max(0, ime || 0) + 'px');
+    root.style.setProperty('--ime', nextIme + 'px');
+    if (platformActive() && nextIme !== lastIme) {
+      lastIme = nextIme;
+      setTimeout(keepInputVisible, 60);
+    }
   }
 
   function applyInsets() {

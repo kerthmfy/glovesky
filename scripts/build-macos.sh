@@ -22,11 +22,24 @@ chmod +x "$APP/Contents/MacOS/Glovesky"
 
 rm -rf "$APP/Contents/Resources/web"
 mkdir -p "$APP/Contents/Resources/web"
-for f in index.html style.css material.css boot.js core.js qrcode.js material.js app.js; do
+for f in index.html style.css material.css boot.js core.js stations.js qrcode.js material.js app.js icon.png; do
   cp "$ROOT/web/$f" "$APP/Contents/Resources/web/$f"
 done
 cp -R "$ROOT/web/fonts" "$APP/Contents/Resources/web/fonts"
 cp -R "$ROOT/web/licenses" "$APP/Contents/Resources/web/licenses"
+
+ICON_SRC="$ROOT/Sources/icon/icon-1024.png"
+if [ -f "$ICON_SRC" ] && command -v iconutil >/dev/null 2>&1; then
+  ICONSET="$BUILD/AppIcon.iconset"
+  rm -rf "$ICONSET"
+  mkdir -p "$ICONSET"
+  for s in 16 32 128 256 512; do
+    sips -z "$s" "$s" "$ICON_SRC" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+    sips -z "$((s * 2))" "$((s * 2))" "$ICON_SRC" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Glovesky.icns"
+  rm -rf "$ICONSET"
+fi
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -41,6 +54,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleIconFile</key><string>Glovesky</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>

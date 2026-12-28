@@ -112,13 +112,22 @@
     carLine: 'directions_car'
   };
 
-  // Text-only wordmark: bespoke geometric caps with the V drawn as a
-  // forked wrench / holder tool — pin tips, pivot boss and a handle tail
-  // reaching above the cap line and below the baseline.
+  // GLVSKY wordmark + gauge brand mark. The wordmark is the custom geometric
+  // cap set (G, L, V, S, K, Y) with the V drawn as a forked wrench/holder tool
+  // — pin tips, pivot boss and a handle tail reaching above the cap line and
+  // below the baseline. The mark is the flat mono version of the app icon
+  // gauge, so it follows the theme ink and stays crisp at header size.
+  var GLVSKY_WORDMARK_D = 'M 25.31 17.83 C 21.3 12.5 15.01 11.68 10.29 15.86 C 5.57 20.05 3.73 28.08 5.91 35.05 C 8.08 42.01 13.65 45.97 19.22 44.5 C 24.79 43.03 28.8 36.54 28.8 29 L 16.3 29 M 44.2 10 L 44.2 44.4 L 59.6 44.4 M 71.48 5.5 L 81.68 44.5 L 91.88 5.5 M 81.68 44.5 L 81.68 57 M 71.08 5.8 L 65.98 4.2 M 92.28 5.8 L 97.18 4.2 M 85.38 44.5 C 85.38 42.46 83.72 40.8 81.68 40.8 C 79.63 40.8 77.98 42.46 77.98 44.5 C 77.98 46.54 79.63 48.2 81.68 48.2 C 83.72 48.2 85.38 46.54 85.38 44.5 M 128.03 15.8 C 125.81 12.6 122.47 13 119.69 13 C 115.23 13 109.3 14.6 109.3 18.8 C 109.3 23.8 114.49 25.8 119.5 29 C 124.51 32.2 129.7 34.2 129.7 39.2 C 129.7 43.4 123.77 45 119.31 45 C 116.53 45 113.19 45.4 110.97 42.2 M 145.5 10 L 145.5 48 M 161 12.3 L 147.1 29 L 161 45.7 M 176.35 11.8 L 185.85 28.2 L 195.35 11.8 M 185.85 28.2 L 185.85 48';
+
   function wordmark() {
-    return '<svg class="wordmark" viewBox="0 0 200 62" role="img" aria-label="Glovesky" fill="none" stroke="currentColor" stroke-width="7.2" stroke-linecap="butt" stroke-linejoin="round">' +
-      '<path d="M 26 20.8 A 11.6 11.6 0 1 0 29.4 29 H 17.5 M 45 12 V 46 H 60 M 73.8 5.5 L 84 44.5 L 94.2 5.5 M 84 44.5 V 57 M 73.4 5.8 L 68.3 4.2 M 94.6 5.8 L 99.5 4.2 M 84 44.5 m -3.7 0 a 3.7 3.7 0 1 0 7.4 0 a 3.7 3.7 0 1 0 -7.4 0 M 123 19 C 121.5 14 110 13 108.2 20 C 106.6 26.4 114 27.8 117 28.8 C 120.4 30 124 32.6 122.8 38 C 121.4 44.2 110 44.4 106.8 39.2 M 140 12 V 46 M 157 12 L 141 29 L 157 46 M 171 12 L 182 29.5 L 193 12 M 182 29.5 V 46"/>' +
-    '</svg>';
+    return '<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none">' +
+        '<path d="M 26.1 33.7 A 15 15 0 1 0 13.9 33.7" stroke="currentColor" stroke-width="6.4" stroke-linecap="round"/>' +
+        '<path d="M 27.67 12.33 L 21.73 20.88 L 18.69 23.08 L 16.92 21.31 L 19.12 18.27 Z" fill="var(--scarlet-fill, #D2402F)"/>' +
+        '<circle cx="20" cy="20" r="3.55" fill="currentColor"/>' +
+      '</svg>' +
+      '<svg class="wordmark" viewBox="0 0 200 62" role="img" aria-label="GLVSKY" fill="none" stroke="currentColor" stroke-width="7.2" stroke-linecap="butt" stroke-linejoin="round">' +
+        '<path d="' + GLVSKY_WORDMARK_D + '"/>' +
+      '</svg>';
   }
 
   // ---------- state ----------
@@ -126,7 +135,7 @@
   var state = {
     mode: 'local',
     doc: C.normalizeDoc(null),
-    prefs: { currency: C.DEFAULT_CURRENCY, selectedVehicleId: '', appearance: 'system' },
+    prefs: { currency: C.DEFAULT_CURRENCY, selectedVehicleId: '', appearance: 'system', favoriteStations: [], fuelOdoMode: 'trip', stationCountry: '' },
     meta: null,
     deviceId: 'web',
     view: 'dash',
@@ -139,10 +148,13 @@
     modal: null
   };
 
+  var tabGlass = { drag: null, hoverIndex: -1, suppressClickUntil: 0, lastScrollY: 0, scrollIdle: null };
   var syncInFlight = false;
   var importMode = 'backup';
   var pairing = null;
   var pairChoice = null;
+  var redeemCallback = null;
+  var redeemInFlight = false;
   var discoverTimer = null;
   var scanPrevStatus = null;
   var lineState = null;
@@ -216,6 +228,62 @@
   }
   function shortenPath(p) { return String(p || '').replace(/^\/Users\/[^/]+/, '~'); }
 
+  // Light haptic feedback on Android (follows the system touch-feedback setting).
+  function haptic(kind) {
+    if (document.documentElement.getAttribute('data-platform') !== 'android') return;
+    if (window.AndroidBridge && typeof window.AndroidBridge.haptic === 'function') {
+      try { window.AndroidBridge.haptic(kind || 'light'); } catch (e) { /* ignore */ }
+    }
+  }
+
+  // Screen-reader announcement for section changes (the toast root handles
+  // its own polite live region).
+  var announceTimer = null;
+  function announce(msg) {
+    var el = $('srAnnounce');
+    if (!el || !msg) return;
+    if (announceTimer) clearTimeout(announceTimer);
+    el.textContent = '';
+    announceTimer = setTimeout(function () {
+      announceTimer = null;
+      el.textContent = msg;
+    }, 40);
+  }
+  function viewAnnounceName(id) {
+    var names = { dash: 'Home', services: 'Services', costs: 'Costs', reminders: 'Reminders', reports: 'Reports', garage: 'Garage' };
+    return names[id] || '';
+  }
+
+  // True when Back would be consumed inside the page (sheet/menu open, or a
+  // section other than Home). The Android shell picks a plain callback then,
+  // and the Android 14+ gesture animation when Back would leave the app.
+  function backHandledNow() {
+    if (document.querySelector('#modalRoot .modal-backdrop')) return true;
+    if (state.mode === 'android' && currentVehicle() && state.view !== 'dash') return true;
+    return false;
+  }
+
+  function updateBackHandled() {
+    if (state.mode !== 'android' || !window.AndroidBridge || typeof window.AndroidBridge.setBackHandled !== 'function') return;
+    try { window.AndroidBridge.setBackHandled(backHandledNow() ? '1' : '0'); } catch (e) { /* ignore */ }
+  }
+
+  // Hand the active date reminders to the Android shell, which arms the alarms.
+  function syncReminderAlarms() {
+    if (state.mode !== 'android' || !window.AndroidBridge || typeof window.AndroidBridge.scheduleReminders !== 'function') return;
+    var list = [];
+    var seen = {};
+    vehicleList().forEach(function (v) {
+      C.activeReminders(state.doc.records, v.id).forEach(function (r) {
+        if (!r || !r.id || seen[r.id] || !r.dueDate) return;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.dueDate))) return;
+        seen[r.id] = true;
+        list.push({ id: r.id, title: r.title || 'Reminder', kind: r.kind || 'Reminder', dueDate: r.dueDate, vehicle: v.name || '' });
+      });
+    });
+    try { window.AndroidBridge.scheduleReminders(JSON.stringify(list)); } catch (e) { /* ignore */ }
+  }
+
   var KIND_LOOK = {
     'Service': { cls: 'petrol', icon: 'wrench' },
     'Tires': { cls: 'petrol', icon: 'tire' },
@@ -278,10 +346,82 @@
 
   // ---------- persistence ----------
 
+  // Device-local UI state: last section, scroll per section and an open form
+  // draft. Stored in localStorage on the web/Mac and in SharedPreferences on
+  // Android, so a killed process comes back where the user left off.
+  var UI_KEY = 'glovesky.ui.v1';
+  var uiState = { view: '', costsTab: '', scroll: {}, draft: null };
+  var uiSaveTimer = null;
+  var currentScrollKey = '';
+  var modalDraft = null;
+  var modalDragging = null;
+  var modalCloseTimer = null;
+  var skipModalFocus = false;
+
+  function readUiState() {
+    var raw = '';
+    if (window.AndroidBridge && typeof window.AndroidBridge.loadUiState === 'function') {
+      try { raw = window.AndroidBridge.loadUiState() || ''; } catch (e) { raw = ''; }
+    } else {
+      try { raw = localStorage.getItem(UI_KEY) || ''; } catch (e) { raw = ''; }
+    }
+    var obj = null;
+    if (raw) { try { obj = JSON.parse(raw); } catch (e) { obj = null; } }
+    if (!obj || typeof obj !== 'object') obj = {};
+    uiState = {
+      view: typeof obj.view === 'string' ? obj.view : '',
+      costsTab: typeof obj.costsTab === 'string' ? obj.costsTab : '',
+      scroll: obj.scroll && typeof obj.scroll === 'object' ? obj.scroll : {},
+      draft: obj.draft && typeof obj.draft === 'object' ? obj.draft : null
+    };
+  }
+
+  function writeUiStateNow() {
+    if (uiSaveTimer) { clearTimeout(uiSaveTimer); uiSaveTimer = null; }
+    var json = JSON.stringify(uiState);
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveUiState === 'function') {
+      try { window.AndroidBridge.saveUiState(json); } catch (e) { /* ignore */ }
+    } else {
+      try { localStorage.setItem(UI_KEY, json); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function writeUiState() {
+    if (uiSaveTimer) return;
+    uiSaveTimer = setTimeout(function () { uiSaveTimer = null; writeUiStateNow(); }, 150);
+  }
+
+  function noticeView() {
+    if (uiState.view === state.view && uiState.costsTab === state.costsTab) return;
+    uiState.view = state.view;
+    uiState.costsTab = state.costsTab;
+    writeUiState();
+  }
+
+  function noticeScroll() {
+    if (!currentScrollKey) return;
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    if (uiState.scroll[currentScrollKey] === y) return;
+    uiState.scroll[currentScrollKey] = y;
+    writeUiState();
+  }
+
+  window.__gloveskyOnPause = function () {
+    noticeView();
+    noticeScroll();
+    writeUiStateNow();
+  };
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) window.__gloveskyOnPause();
+  });
+
   function saveDocLocal() {
     state.doc.settings.currency = state.prefs.currency;
     state.doc.settings.selectedVehicleId = state.prefs.selectedVehicleId;
     state.doc.settings.appearance = state.prefs.appearance;
+    state.doc.settings.favoriteStations = normalizeFavoriteStations(state.prefs.favoriteStations);
+    state.doc.settings.fuelOdoMode = normalizeOdoMode(state.prefs.fuelOdoMode);
+    state.doc.settings.stationCountry = normalizeCountryCode(state.prefs.stationCountry);
     if (state.mode === 'android' && window.AndroidBridge) {
       try { window.AndroidBridge.saveState(JSON.stringify(state.doc)); } catch (e) { /* ignore */ }
     } else if (state.mode === 'local') {
@@ -311,7 +451,10 @@
       });
     } else {
       saveDocLocal();
-      if (state.mode === 'android') androidLocalSaved();
+      if (state.mode === 'android') {
+        androidLocalSaved();
+        syncReminderAlarms();
+      }
     }
   }
 
@@ -324,11 +467,14 @@
       return r.ok ? r.json() : null;
     }).then(function (data) {
       if (!data || !data.ok || !Array.isArray(data.records)) return;
+      var meta = data.meta || null;
+      var prev = state.meta || {};
+      var metaChanged = !!meta && JSON.stringify({ p: meta.pairCode, d: meta.devices || [] }) !== JSON.stringify({ p: prev.pairCode, d: prev.devices || [] });
+      if (meta) state.meta = meta;
       var merged = C.mergeRecords(state.doc.records, data.records);
-      if (JSON.stringify(merged) !== JSON.stringify(state.doc.records)) {
-        state.doc.records = merged;
-        render();
-      }
+      var recChanged = JSON.stringify(merged) !== JSON.stringify(state.doc.records);
+      if (recChanged) state.doc.records = merged;
+      if (recChanged || (metaChanged && state.view === 'garage')) render();
     }).catch(function () { /* ignore */ });
   };
 
@@ -336,11 +482,21 @@
     state.doc.settings.currency = state.prefs.currency;
     state.doc.settings.selectedVehicleId = state.prefs.selectedVehicleId;
     state.doc.settings.appearance = state.prefs.appearance;
+    state.doc.settings.favoriteStations = normalizeFavoriteStations(state.prefs.favoriteStations);
+    state.doc.settings.fuelOdoMode = normalizeOdoMode(state.prefs.fuelOdoMode);
+    state.doc.settings.stationCountry = normalizeCountryCode(state.prefs.stationCountry);
     if (state.mode === 'server') {
       fetch('/api/v1/ui-prefs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prefs: { currency: state.prefs.currency, selectedVehicleId: state.prefs.selectedVehicleId, appearance: state.prefs.appearance } })
+        body: JSON.stringify({ prefs: {
+          currency: state.prefs.currency,
+          selectedVehicleId: state.prefs.selectedVehicleId,
+          appearance: state.prefs.appearance,
+          favoriteStations: state.doc.settings.favoriteStations,
+          fuelOdoMode: state.doc.settings.fuelOdoMode,
+          stationCountry: state.doc.settings.stationCountry
+        } })
       }).catch(function () { /* non-fatal */ });
     } else {
       saveDocLocal();
@@ -396,6 +552,9 @@
       state.prefs.currency = C.normalizeCurrency(state.doc.settings.currency);
       state.prefs.selectedVehicleId = state.doc.settings.selectedVehicleId || '';
       state.prefs.appearance = normalizeAppearance(state.doc.settings.appearance);
+      state.prefs.favoriteStations = normalizeFavoriteStations(state.doc.settings.favoriteStations);
+      state.prefs.fuelOdoMode = normalizeOdoMode(state.doc.settings.fuelOdoMode);
+      state.prefs.stationCountry = normalizeCountryCode(state.doc.settings.stationCountry);
       finishBoot();
       return;
     }
@@ -413,6 +572,9 @@
         state.prefs.currency = C.normalizeCurrency(prefs.currency);
         state.prefs.selectedVehicleId = typeof prefs.selectedVehicleId === 'string' ? prefs.selectedVehicleId : '';
         state.prefs.appearance = normalizeAppearance(prefs.appearance);
+        state.prefs.favoriteStations = normalizeFavoriteStations(prefs.favoriteStations);
+        state.prefs.fuelOdoMode = normalizeOdoMode(prefs.fuelOdoMode);
+        state.prefs.stationCountry = normalizeCountryCode(prefs.stationCountry);
         finishBoot();
       }).catch(function () {
         bootLocal();
@@ -437,6 +599,9 @@
     state.prefs.currency = C.normalizeCurrency(state.doc.settings.currency);
     state.prefs.selectedVehicleId = state.doc.settings.selectedVehicleId || '';
     state.prefs.appearance = normalizeAppearance(state.doc.settings.appearance);
+    state.prefs.favoriteStations = normalizeFavoriteStations(state.doc.settings.favoriteStations);
+    state.prefs.fuelOdoMode = normalizeOdoMode(state.doc.settings.fuelOdoMode);
+    state.prefs.stationCountry = normalizeCountryCode(state.doc.settings.stationCountry);
     finishBoot();
   }
 
@@ -447,10 +612,17 @@
   }
 
   function finishBoot() {
+    readUiState();
+    if (uiState.view && VIEW_ORDER.indexOf(uiState.view) >= 0) state.view = uiState.view;
+    if (uiState.costsTab === 'fuel' || uiState.costsTab === 'income' || uiState.costsTab === 'costs') state.costsTab = uiState.costsTab;
     fillDatalists();
     applyAppearance(state.prefs.appearance);
     render();
-    if (state.mode === 'android') androidAutoSync();
+    restoreModalDraft();
+    if (state.mode === 'android') {
+      androidAutoSync();
+      syncReminderAlarms();
+    }
     if (state.mode === 'server') {
       checkPairRequests();
       setInterval(function () { if (!document.hidden) checkPairRequests(); }, 3000);
@@ -510,7 +682,242 @@
     if (!el) return;
     var brand = '<div class="brand">' + wordmark() + '</div>';
     if (!v) { el.innerHTML = brand; return; }
-    el.innerHTML = brand + '<div class="vehicle-switch">' + vehicleSelectHtml(v, 'vehicleSelectMobile', false) + '</div>';
+    el.innerHTML = brand + '<div class="vehicle-switch">' + vehicleSelectHtml(v, 'vehicleSelectMobile', false) + '</div>' + syncSlotHtml();
+  }
+
+  // ---------- liquid glass tab bar ----------
+  // The phone navigation is a floating glass capsule. A translucent lens sits
+  // behind the active tab, springs between tabs, stretches toward the finger
+  // while you drag across the bar, and previews on hover with a mouse. While
+  // the page scrolls down the capsule tucks away slightly and settles back when
+  // scrolling stops.
+
+  function tabButtons() {
+    var bar = $('tabbar');
+    if (!bar) return [];
+    return Array.prototype.slice.call(bar.querySelectorAll('.tab-item'));
+  }
+
+  function tabActiveIndex() {
+    var btns = tabButtons();
+    for (var i = 0; i < btns.length; i++) if (btns[i].classList.contains('active')) return i;
+    return 0;
+  }
+
+  function tabSlot(i) {
+    var btns = tabButtons();
+    var btn = btns[i];
+    if (!btn) return null;
+    var left = btn.offsetLeft;
+    var width = btn.offsetWidth;
+    return { left: left, right: left + width, width: width, center: left + width / 2 };
+  }
+
+  function placeTabMark(el, left, width) {
+    if (!el) return;
+    el.style.width = Math.max(0, width) + 'px';
+    el.style.transform = 'translate3d(' + left + 'px,0,0)';
+  }
+
+  function alignTabLens(index, instant) {
+    var bar = $('tabbar');
+    if (!bar) return;
+    var lens = bar.querySelector('.tab-lens');
+    if (!lens) return;
+    var slot = tabSlot(index);
+    if (!slot) return;
+    if (instant) {
+      bar.classList.add('no-transition');
+      placeTabMark(lens, slot.left, slot.width);
+      void lens.offsetWidth;
+      bar.classList.remove('no-transition');
+    } else {
+      placeTabMark(lens, slot.left, slot.width);
+    }
+    hideTabHover();
+  }
+
+  function tabIndexAt(clientX) {
+    var bar = $('tabbar');
+    if (!bar) return -1;
+    var rect = bar.getBoundingClientRect();
+    var x = clientX - rect.left - bar.clientLeft;
+    var btns = tabButtons();
+    var best = -1, bestD = Infinity;
+    for (var i = 0; i < btns.length; i++) {
+      var cx = btns[i].offsetLeft + btns[i].offsetWidth / 2;
+      var d = Math.abs(x - cx);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+
+  function setTabPreview(index) {
+    var btns = tabButtons();
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('lens-preview', i === index);
+  }
+
+  function hideTabHover() {
+    var bar = $('tabbar');
+    var hover = bar && bar.querySelector('.tab-hover');
+    if (hover) hover.classList.remove('on');
+    tabGlass.hoverIndex = -1;
+  }
+
+  function updateTabHover(ev) {
+    var bar = $('tabbar');
+    if (!bar) return;
+    var hover = bar.querySelector('.tab-hover');
+    if (!hover) return;
+    var idx = tabIndexAt(ev.clientX);
+    if (idx < 0 || idx === tabActiveIndex()) { hideTabHover(); return; }
+    if (idx === tabGlass.hoverIndex) return;
+    var slot = tabSlot(idx);
+    if (!slot) return;
+    tabGlass.hoverIndex = idx;
+    haptic('light');
+    placeTabMark(hover, slot.left, slot.width);
+    hover.classList.add('on');
+  }
+
+  function setTabCompact(on) {
+    var bar = $('tabbar');
+    if (!bar) return;
+    var want = !!on;
+    if (bar.classList.contains('compact') === want) return;
+    bar.classList.toggle('compact', want);
+  }
+
+  function updateTabScrollFluid() {
+    var bar = $('tabbar');
+    if (!bar || bar.style.display === 'none') return;
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var dy = y - tabGlass.lastScrollY;
+    tabGlass.lastScrollY = y;
+    if (y <= 4) setTabCompact(false);
+    else if (dy > 2) setTabCompact(true);
+    else if (dy < -2) setTabCompact(false);
+    if (tabGlass.scrollIdle) { clearTimeout(tabGlass.scrollIdle); tabGlass.scrollIdle = null; }
+    if (bar.classList.contains('compact')) {
+      tabGlass.scrollIdle = setTimeout(function () {
+        tabGlass.scrollIdle = null;
+        setTabCompact(false);
+      }, 420);
+    }
+  }
+
+  function wireTabGlass() {
+    var bar = $('tabbar');
+    if (!bar || bar.__tabGlassWired) return;
+    bar.__tabGlassWired = true;
+    bar.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      var btn = ev.target && ev.target.closest ? ev.target.closest('.tab-item') : null;
+      if (!btn) return;
+      setTabCompact(false);
+      tabGlass.drag = {
+        pointerId: ev.pointerId, startX: ev.clientX, startY: ev.clientY,
+        anchor: tabActiveIndex(), lastIndex: tabIndexAt(ev.clientX), active: false,
+        lastX: ev.clientX, lastT: Date.now(), vx: 0
+      };
+    });
+    bar.addEventListener('pointermove', function (ev) {
+      var barEl = $('tabbar');
+      if (!barEl) return;
+      var d = tabGlass.drag;
+      if (!d) {
+        if (ev.pointerType === 'mouse') updateTabHover(ev);
+        return;
+      }
+      if (ev.pointerId !== d.pointerId) return;
+      var dx = ev.clientX - d.startX, dy = ev.clientY - d.startY;
+      if (!d.active) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx) + 6) { tabGlass.drag = null; return; }
+        d.active = true;
+        barEl.classList.add('dragging');
+        try { barEl.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+        hideTabHover();
+      }
+      var target = tabIndexAt(ev.clientX);
+      if (target < 0) return;
+      if (d.lastIndex !== target) {
+        d.lastIndex = target;
+        haptic('light');
+      }
+      setTabPreview(target === d.anchor ? -1 : target);
+      var slot = tabSlot(target);
+      var lens = barEl.querySelector('.tab-lens');
+      var first = tabSlot(0), last = tabSlot(tabButtons().length - 1);
+      if (!slot || !lens || !first || !last) return;
+      var rect = barEl.getBoundingClientRect();
+      var x = ev.clientX - rect.left - barEl.clientLeft;
+      // The pill rides under the finger, kept inside the bar, and swells a
+      // little as it crosses the gap between two tabs before settling onto
+      // the tab it is over; a fast flick stretches it slightly further.
+      var nowMs = Date.now();
+      var dtMove = nowMs - d.lastT;
+      if (dtMove > 0) {
+        var instVx = (ev.clientX - d.lastX) / dtMove;
+        d.vx = d.vx * 0.6 + instVx * 0.4;
+      }
+      d.lastX = ev.clientX;
+      d.lastT = nowMs;
+      var speedStretch = Math.min(0.12, Math.abs(d.vx || 0) * 0.025);
+      var half = slot.width / 2;
+      var center = Math.max(first.left + half, Math.min(last.right - half, x));
+      var off = Math.min(1, Math.abs(x - slot.center) / Math.max(1, half));
+      var width = slot.width * (1 + off * 0.2 + speedStretch);
+      placeTabMark(lens, center - width / 2, width);
+    });
+    var finishDrag = function (ev) {
+      var d = tabGlass.drag;
+      if (!d || (ev && ev.pointerId !== d.pointerId)) return;
+      tabGlass.drag = null;
+      var barEl = $('tabbar');
+      if (!barEl) return;
+      barEl.classList.remove('dragging');
+      try {
+        if (ev && barEl.hasPointerCapture && barEl.hasPointerCapture(ev.pointerId)) barEl.releasePointerCapture(ev.pointerId);
+      } catch (e) { /* ignore */ }
+      setTabPreview(-1);
+      if (!d.active) return;
+      tabGlass.suppressClickUntil = Date.now() + 380;
+      if (ev && ev.type === 'pointerup') {
+        var target = tabIndexAt(ev.clientX);
+        var btns = tabButtons();
+        var view = target >= 0 && btns[target] ? btns[target].getAttribute('data-view') : '';
+        if (view && view !== state.view) {
+          state.view = view;
+          renderFluid();
+          return;
+        }
+      }
+      alignTabLens(tabActiveIndex(), false);
+    };
+    bar.addEventListener('pointerup', finishDrag);
+    bar.addEventListener('pointercancel', finishDrag);
+    bar.addEventListener('pointerleave', function (ev) {
+      if (!tabGlass.drag && ev.pointerType === 'mouse') hideTabHover();
+    });
+    bar.addEventListener('click', function (ev) {
+      if (Date.now() < tabGlass.suppressClickUntil) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }, true);
+  }
+
+  function wireModalScrollLock() {
+    var root = $('modalRoot');
+    if (!root || root.__scrollLockWired) return;
+    root.__scrollLockWired = true;
+    var apply = function () {
+      var open = !!root.querySelector('.modal-backdrop');
+      document.documentElement.classList.toggle('modal-open', open);
+    };
+    apply();
+    if (window.MutationObserver) new MutationObserver(apply).observe(root, { childList: true, subtree: true });
   }
 
   function renderTabbar(v) {
@@ -518,15 +925,20 @@
     if (!el) return;
     if (!v) { el.innerHTML = ''; el.style.display = 'none'; return; }
     el.style.display = '';
-    el.innerHTML = navList(v).map(function (it) {
-      var label = it.id === 'dash' ? 'Home' : it.label;
-      var on = state.view === it.id;
-      var name = label + (it.badge ? ', ' + it.badge + ' need attention' : '');
-      return '<button class="tab-item' + (on ? ' active' : '') + '" data-act="nav" data-view="' + it.id + '" aria-label="' + esc(name) + '" title="' + esc(label) + '"' + (on ? ' aria-current="page"' : '') + '>' +
-        icon(on ? it.icon : SECTION_ICON[it.id][0]) +
-        '<span class="tab-label" aria-hidden="true">' + esc(label) + '</span>' +
-        (it.badge ? '<span class="nav-count">' + it.badge + '</span>' : '') + '</button>';
-    }).join('');
+    el.classList.remove('dragging', 'compact');
+    el.innerHTML = '<span class="tab-lens" aria-hidden="true"></span>' +
+      '<span class="tab-hover" aria-hidden="true"></span>' +
+      navList(v).map(function (it) {
+        var label = it.id === 'dash' ? 'Home' : it.label;
+        var on = state.view === it.id;
+        var name = label + (it.badge ? ', ' + it.badge + ' need attention' : '');
+        return '<button class="tab-item' + (on ? ' active' : '') + '" data-act="nav" data-view="' + it.id + '" aria-label="' + esc(name) + '" title="' + esc(label) + '"' + (on ? ' aria-current="page"' : '') + '>' +
+          icon(on ? it.icon : SECTION_ICON[it.id][0]) +
+          '<span class="tab-label" aria-hidden="true">' + esc(label) + '</span>' +
+          (it.badge ? '<span class="nav-count">' + it.badge + '</span>' : '') + '</button>';
+      }).join('');
+    alignTabLens(tabActiveIndex(), true);
+    tabGlass.lastScrollY = window.pageYOffset || 0;
   }
 
   var SECTION_ICON = {
@@ -579,21 +991,31 @@
     if (!v) {
       lastViewKey = 'onboard';
       renderedView = '';
+      currentScrollKey = 'onboard';
       syncNativeView('');
       main.innerHTML = renderOnboarding();
+      updateBackHandled();
       return;
     }
     var view = state.view;
+    if (renderedView && renderedView !== view) announce(viewAnnounceName(view));
     renderedView = view;
+    noticeView();
+    noticeScroll();
     main.innerHTML = viewHtml(v, view);
     layoutServiceLine();
     var key = view + '|' + v.id;
+    currentScrollKey = key;
     if (key !== lastViewKey) {
       lastViewKey = key;
-      try { window.scrollTo(0, 0); } catch (err) { /* ignore */ }
+      var y = uiState.scroll[key] || 0;
+      try { window.scrollTo(0, y); } catch (err) { /* ignore */ }
     }
+    tabGlass.lastScrollY = window.pageYOffset || 0;
+    setTabCompact(false);
     syncNativeView(view);
     updateSyncStatusDom();
+    updateBackHandled();
   }
 
   function renderChrome(v) {
@@ -630,6 +1052,7 @@
         if (svg) svg.innerHTML = ICONS[on ? pair[1] : pair[0]] || '';
       }
     }
+    alignTabLens(tabActiveIndex(), false);
   }
 
   // Section and vehicle switches: one short fade with a 6px nudge in the
@@ -699,6 +1122,7 @@
       '<div class="onboard-actions">' +
         '<button class="btn btn-primary" data-act="add" data-type="vehicle">' + icon('plus') + 'Add your vehicle</button>' +
         '<button class="btn btn-ghost" data-act="import-drivvo">' + icon('upload') + 'Import from Drivvo</button>' +
+        '<button class="btn btn-ghost" data-act="import-fuelio">' + icon('upload') + 'Import from Fuelio</button>' +
         '<button class="btn btn-ghost" data-act="import">' + icon('upload') + 'Import a backup</button>' +
       '</div>' +
       '<ul class="onboard-points">' +
@@ -950,7 +1374,7 @@
       leftText = rem.lastDoneAt ? 'Completed ' + C.fmtDate(rem.lastDoneAt) : 'Archived';
     }
     var pillCls = status.state === 'done' ? 'ok' : status.state;
-    return '<div class="rem s-' + status.state + '">' +
+    return '<div class="rem s-' + status.state + '" data-rem-id="' + esc(rem.id) + '">' +
       '<button class="rem-open" data-act="edit" data-type="reminder" data-id="' + esc(rem.id) + '">' +
         '<span class="row-ic ' + look.cls + '">' + icon(look.icon) + '</span>' +
         '<span class="rem-main">' +
@@ -1007,6 +1431,7 @@
         '<div class="card bento-card bento-due"><div class="card-head"><h2>Needs attention</h2><span class="spacer"></span><button class="link-btn" data-act="nav" data-view="reminders">All reminders</button></div>' + dueHtml + '</div>' +
         '<div class="card bento-card bento-recent"><div class="card-head"><h2>Recent</h2><span class="spacer"></span><button class="link-btn" data-act="nav" data-view="services">All services</button></div>' + recentHtml + '</div>' +
         chartPeekHtml(v, recs, t) +
+        fuelCardHtml(v, recs, t) +
       '</div>';
   }
 
@@ -1031,38 +1456,697 @@
 
   function renderCosts(v) {
     var recs = state.doc.records;
-    var tab = state.costsTab === 'income' ? 'income' : 'costs';
-    var type = tab === 'income' ? 'income' : 'expense';
-    var list = C.entriesOfType(recs, v.id, type).sort(newestFirst);
+    var tab = state.costsTab === 'income' ? 'income' : (state.costsTab === 'fuel' ? 'fuel' : 'costs');
     var t = today();
+    var fillCount = C.fuelEntries(recs, v.id).length;
+    var expenseAll = C.entriesOfType(recs, v.id, 'expense');
+    var nonFuel = expenseAll.filter(function (r) { return r.category !== 'Fuel'; });
+    var incomeCount = C.entriesOfType(recs, v.id, 'income').length;
+
+    var seg = '<div class="seg" role="group" aria-label="Fuel, costs or income">' +
+      '<button class="' + (tab === 'fuel' ? 'active' : '') + '" data-act="costs-tab" data-tab="fuel" aria-pressed="' + (tab === 'fuel') + '">Fuel <span class="count">' + fillCount + '</span></button>' +
+      '<button class="' + (tab === 'costs' ? 'active' : '') + '" data-act="costs-tab" data-tab="costs" aria-pressed="' + (tab === 'costs') + '">Costs <span class="count">' + nonFuel.length + '</span></button>' +
+      '<button class="' + (tab === 'income' ? 'active' : '') + '" data-act="costs-tab" data-tab="income" aria-pressed="' + (tab === 'income') + '">Income <span class="count">' + incomeCount + '</span></button>' +
+    '</div>';
+
+    var title, sub, actionBtn;
+    if (tab === 'fuel') {
+      title = 'Fuel';
+      sub = 'Fill-ups, tank economy and what each kilometre costs.';
+      actionBtn = addButton('fuel', 'Log fill-up');
+    } else if (tab === 'income') {
+      title = 'Income';
+      sub = 'Rideshare, delivery, reimbursements \u2014 anything that offsets the vehicle.';
+      actionBtn = addButton('income', 'Add income');
+    } else {
+      title = 'Costs';
+      sub = 'What was not a service visit or a fill-up: insurance, registration, tolls, parking, fines.';
+      actionBtn = addButton('expense', 'Add cost');
+    }
+    var head = '<div class="page-head"><div><h1>' + title + '</h1><p class="page-sub">' + esc(sub) + '</p></div>' +
+      '<div class="page-actions">' + actionBtn + '</div></div>';
+
+    if (tab === 'fuel') return head + seg + '<div class="mt-12">' + renderFuelBody(v) + '</div>';
+
+    var list = (tab === 'income' ? C.entriesOfType(recs, v.id, 'income') : nonFuel).sort(newestFirst);
     var monthB = C.periodBounds('month', t);
     var yearB = C.periodBounds('year', t);
     var mTot = C.totals(recs, v.id, monthB.from, monthB.to);
     var yTot = C.totals(recs, v.id, yearB.from, yearB.to);
-    var monthVal = tab === 'income' ? mTot.income : mTot.expenses;
-    var yearVal = tab === 'income' ? yTot.income : yTot.expenses;
-    var costCount = C.entriesOfType(recs, v.id, 'expense').length;
-    var incomeCount = C.entriesOfType(recs, v.id, 'income').length;
-
-    var seg = '<div class="seg" role="group" aria-label="Costs or income">' +
-      '<button class="' + (tab === 'costs' ? 'active' : '') + '" data-act="costs-tab" data-tab="costs" aria-pressed="' + (tab === 'costs') + '">Costs <span class="count">' + costCount + '</span></button>' +
-      '<button class="' + (tab === 'income' ? 'active' : '') + '" data-act="costs-tab" data-tab="income" aria-pressed="' + (tab === 'income') + '">Income <span class="count">' + incomeCount + '</span></button>' +
-    '</div>';
-
-    var head = '<div class="page-head"><div><h1>Costs</h1><p class="page-sub">What was not a service visit: insurance, registration, fuel, tolls. Plus any income you want to set against the vehicle.</p></div>' +
-      '<div class="page-actions">' + addButton(type, tab === 'income' ? 'Add income' : 'Add cost') + '</div></div>';
-
-    var summary = '<p class="summary-line">This month <b>' + money(monthVal) + '</b> · This year <b>' + money(yearVal) + '</b></p>';
-
+    var mVal = 0, yVal = 0;
+    if (tab === 'income') {
+      mVal = mTot.income;
+      yVal = yTot.income;
+    } else {
+      nonFuel.forEach(function (r) {
+        if (!r.date) return;
+        if (r.date >= monthB.from && r.date <= monthB.to) mVal += C.recordAmount(r);
+        if (r.date >= yearB.from && r.date <= yearB.to) yVal += C.recordAmount(r);
+      });
+    }
+    var summary = '<p class="summary-line">This month <b>' + money(mVal) + '</b> · This year <b>' + money(yVal) + '</b></p>';
     var emptyText = tab === 'income'
       ? 'Track rideshare or delivery earnings, reimbursements, anything that offsets the car. They feed the balance and income charts in Reports.'
-      : 'Insurance, registration, tax, fuel, tolls, parking, fines — log them here so Reports shows the true cost.';
+      : 'Insurance, registration, tax, tolls, parking, fines, accessories \u2014 log them here so Reports shows the true cost. Fuel lives in its own tab.';
     var emptyBtn = tab === 'income' ? 'Add income' : 'Add cost';
     var body = list.length
       ? '<div class="card"><div class="rows">' + list.map(function (r) { return entryRowHtml(r, v, true); }).join('') + '</div></div>'
-      : emptyCard('receipt', tab === 'income' ? 'No income logged yet' : 'No costs logged yet', emptyText, emptyBtn, type);
-
+      : emptyCard('receipt', tab === 'income' ? 'No income logged yet' : 'No costs logged yet', emptyText, emptyBtn, tab === 'income' ? 'income' : 'expense');
     return head + seg + '<div class="mt-12">' + summary + body + '</div>';
+  }
+
+  // ---------- fuel (fill-ups, economy, stations, Fuelio import) ----------
+
+  function normalizeFavoriteStations(list) {
+    var out = [];
+    var seen = {};
+    (Array.isArray(list) ? list : []).forEach(function (name) {
+      var s = String(name == null ? '' : name).trim();
+      if (!s) return;
+      var k = s.toLowerCase();
+      if (seen[k]) return;
+      seen[k] = true;
+      if (out.length < 200) out.push(s);
+    });
+    return out;
+  }
+
+  function normalizeOdoMode(mode) { return mode === 'total' ? 'total' : 'trip'; }
+  function normalizeCountryCode(code) {
+    var s = String(code == null ? '' : code).trim().toUpperCase();
+    if (s === 'ALL') return 'ALL';
+    return /^[A-Z]{2}$/.test(s) ? s : '';
+  }
+
+  function favoriteStationsList() {
+    return normalizeFavoriteStations(state.mode === 'server' ? state.prefs.favoriteStations : state.doc.settings.favoriteStations);
+  }
+
+  function isFavoriteStation(name) {
+    var k = String(name || '').trim().toLowerCase();
+    if (!k) return false;
+    return favoriteStationsList().some(function (s) { return s.toLowerCase() === k; });
+  }
+
+  function toggleFavoriteStation(name) {
+    var s = String(name || '').trim();
+    if (!s) return false;
+    var list = favoriteStationsList();
+    var k = s.toLowerCase();
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].toLowerCase() === k) { idx = i; break; }
+    var added = idx < 0;
+    if (added) list.unshift(s); else list.splice(idx, 1);
+    state.prefs.favoriteStations = list;
+    state.doc.settings.favoriteStations = list;
+    savePrefs();
+    return added;
+  }
+
+  function mergeFavoriteStations(names) {
+    var list = favoriteStationsList();
+    var seen = {};
+    list.forEach(function (s) { seen[s.toLowerCase()] = true; });
+    var added = 0;
+    (names || []).forEach(function (name) {
+      var s = String(name == null ? '' : name).trim();
+      if (!s) return;
+      var k = s.toLowerCase();
+      if (seen[k]) return;
+      seen[k] = true;
+      list.push(s);
+      added++;
+    });
+    if (added) {
+      state.prefs.favoriteStations = list;
+      state.doc.settings.favoriteStations = list;
+      savePrefs();
+    }
+    return added;
+  }
+
+  function localeRegion() {
+    var lang = '';
+    try {
+      lang = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+    } catch (e) { lang = ''; }
+    var m = /[-_]([A-Za-z]{2})$/.exec(String(lang));
+    return m ? m[1].toUpperCase() : '';
+  }
+
+  function stationData() {
+    var d = window.GloveskyStations;
+    if (!d || !Array.isArray(d.brands)) return { popular: [], regional: {}, brands: [] };
+    return d;
+  }
+
+  function recentStationsFor(v) {
+    var out = [];
+    var seen = {};
+    if (!v) return out;
+    var entries = C.fuelEntries(state.doc.records, v.id).slice().sort(function (a, b) {
+      return String(b.date || '').localeCompare(String(a.date || '')) ||
+        ((Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+    });
+    for (var i = 0; i < entries.length && out.length < 10; i++) {
+      var s = String(entries[i].station || '').trim();
+      if (!s) continue;
+      var k = s.toLowerCase();
+      if (seen[k]) continue;
+      seen[k] = true;
+      out.push(s);
+    }
+    return out;
+  }
+
+  function fuelTypeSelectHtml(selected) {
+    var groups = C.FUEL_TYPE_GROUPS || [];
+    var cur = String(selected == null ? '' : selected).trim();
+    var known = false;
+    var opts = '';
+    if (!cur) opts += '<option value="" selected>Select fuel type</option>';
+    groups.forEach(function (g) {
+      opts += '<optgroup label="' + esc(g.label) + '">';
+      g.options.forEach(function (o) {
+        var sel = o === cur;
+        if (sel) known = true;
+        opts += '<option value="' + esc(o) + '"' + (sel ? ' selected' : '') + '>' + esc(o) + '</option>';
+      });
+      opts += '</optgroup>';
+    });
+    if (cur && !known) opts = '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>' + opts;
+    return opts;
+  }
+
+  function stationCountryCode() {
+    var pref = normalizeCountryCode(state.prefs.stationCountry);
+    var data = stationData();
+    var countries = data.countries || {};
+    if (pref === 'ALL') return 'ALL';
+    if (pref && countries[pref]) return pref;
+    if (!pref) {
+      var loc = localeRegion();
+      if (loc && countries[loc]) return loc;
+      try {
+        var tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        if (tz === 'Asia/Manila' && countries.PH) return 'PH';
+      } catch (e) { /* ignore */ }
+    }
+    return 'ALL';
+  }
+
+  function stationCountryOptionsHtml(selected) {
+    var data = stationData();
+    var countries = data.countries || {};
+    var list = [];
+    Object.keys(countries).forEach(function (code) {
+      list.push([code, countries[code].name || code]);
+    });
+    list.sort(function (a, b) { return a[1].localeCompare(b[1]); });
+    var html = '';
+    list.forEach(function (it) {
+      html += '<option value="' + esc(it[0]) + '"' + (it[0] === selected ? ' selected' : '') + '>' + esc(it[1]) + '</option>';
+    });
+    html += '<option value="ALL"' + (selected === 'ALL' ? ' selected' : '') + '>Worldwide (all brands)</option>';
+    return html;
+  }
+
+  var STATION_OTHER = '__other__';
+
+  function stationListsFor(v) {
+    var data = stationData();
+    var code = stationCountryCode();
+    var country = code !== 'ALL' && data.countries ? data.countries[code] : null;
+    var countryBrands = country && Array.isArray(country.brands) ? country.brands : [];
+    return {
+      country: country,
+      countryName: country ? (country.name || code) : '',
+      brands: country ? countryBrands : (data.popular || []),
+      favorites: favoriteStationsList(),
+      recents: recentStationsFor(v)
+    };
+  }
+
+  // True for a listed brand in the chosen country (or worldwide popular),
+  // so switching to "Other station" starts from an empty box instead of a brand.
+  function stationIsBrand(name, v) {
+    var k = String(name || '').trim().toLowerCase();
+    if (!k) return false;
+    var brands = stationListsFor(v).brands;
+    for (var i = 0; i < brands.length; i++) {
+      if (String(brands[i] == null ? '' : brands[i]).trim().toLowerCase() === k) return true;
+    }
+    return false;
+  }
+
+  // The station dropdown for the chosen country: recent and favorite stations
+  // on top, then that country's brands (popular worldwide for ALL), plus an
+  // "Other station" choice that reveals the free-text input.
+  function stationPickHtml(selected, v) {
+    var cur = String(selected == null ? '' : selected).trim();
+    var curKey = cur.toLowerCase();
+    var lists = stationListsFor(v);
+    var favSet = {};
+    lists.favorites.forEach(function (s) { favSet[s.toLowerCase()] = true; });
+    var seen = {};
+    var found = false;
+    var html = '<option value=""' + (cur ? '' : ' selected') + '>No station</option>';
+
+    function group(label, list) {
+      var items = [];
+      for (var i = 0; i < list.length; i++) {
+        var name = String(list[i] == null ? '' : list[i]).trim();
+        if (!name) continue;
+        var k = name.toLowerCase();
+        if (seen[k]) continue;
+        seen[k] = true;
+        if (k === curKey) found = true;
+        items.push(name);
+      }
+      if (!items.length) return '';
+      return '<optgroup label="' + esc(label) + '">' + items.map(function (name) {
+        var k = name.toLowerCase();
+        return '<option value="' + esc(name) + '"' + (k === curKey ? ' selected' : '') + '>' +
+          esc(name) + (favSet[k] ? ' \u2605' : '') + '</option>';
+      }).join('') + '</optgroup>';
+    }
+
+    html += group('Recent', lists.recents);
+    html += group('Favorites', lists.favorites);
+    html += group(lists.country ? lists.countryName + ' stations' : 'Popular worldwide', lists.brands);
+    if (cur && !found) {
+      html += '<optgroup label="Current"><option value="' + esc(cur) + '" selected>' + esc(cur) + '</option></optgroup>';
+    }
+    html += '<option value="' + STATION_OTHER + '">Other station\u2026</option>';
+    return html;
+  }
+
+  function fmtKmPerL(n) {
+    return (n == null || !isFinite(n)) ? '\u2014' : C.group(n, 2);
+  }
+
+  function fuelBarsHtml(segments, u) {
+    if (!segments.length) return '';
+    var max = 0;
+    segments.forEach(function (s) { if (s.kmPerL > max) max = s.kmPerL; });
+    if (!(max > 0)) return '';
+    return segments.map(function (s, i) {
+      var h = Math.max(10, Math.round(s.kmPerL / max * 100));
+      var isLast = i === segments.length - 1;
+      var title = C.fmtDate(s.date) + ' \u00b7 ' + fmtKmPerL(s.kmPerL) + ' ' + u + '/L \u00b7 ' + money(s.costPerKm) + '/' + u;
+      return '<span class="fuel-bar-col' + (isLast ? ' latest' : '') + '" title="' + esc(title) + '">' +
+        '<span class="fuel-bar' + (isLast ? ' latest' : '') + '" style="height:' + h + '%"></span>' +
+      '</span>';
+    }).join('');
+  }
+
+  function fuelLedgerRowHtml(r, v, stats) {
+    var u = unitOf(v);
+    var vol = Number(r.volume) || 0;
+    var hasVol = vol > 0;
+    var seg = stats.byId[r.id] || null;
+    var title = String(r.station || '').trim() || (hasVol ? (C.isFullFill(r) ? 'Full tank' : 'Partial fill') : 'Fuel cost');
+    var meta = [];
+    if (r.date) meta.push(C.fmtDate(r.date));
+    if (Number(r.odometer) > 0) meta.push(C.group(Number(r.odometer), 0) + ' ' + u);
+    if (hasVol) {
+      var volText = C.group(vol, 2) + ' L';
+      if (Number(r.pricePerUnit) > 0) volText += ' @ ' + money(r.pricePerUnit) + '/L';
+      meta.push(volText);
+    }
+    if (r.fuelType) meta.push(String(r.fuelType));
+    if (r.notes) meta.push(String(r.notes));
+    var economy = '';
+    if (seg) {
+      economy = '<span class="fuel-kmpl">' + esc(fmtKmPerL(seg.kmPerL)) + ' ' + esc(u) + '/L</span>' +
+        '<span class="fuel-cpk">' + money(seg.costPerKm) + '/' + esc(u) + '</span>';
+    } else if (hasVol) {
+      economy = '<span class="fuel-kmpl partial">' + (C.isFullFill(r) ? 'Baseline' : 'Partial') + '</span>';
+    }
+    var editType = hasVol ? 'fuel' : 'expense';
+    return '<button class="row fuel-row" data-act="edit" data-type="' + editType + '" data-id="' + esc(r.id) + '">' +
+      '<span class="row-ic petrol">' + icon('fuel') + '</span>' +
+      '<span class="row-main"><span class="row-title">' + esc(title) + '</span><span class="row-meta">' + esc(meta.join(' \u00b7 ')) + '</span></span>' +
+      '<span class="row-right fuel-right"><span class="row-amount">' + money(C.recordAmount(r)) + '</span>' + economy + '</span>' +
+    '</button>';
+  }
+
+  function renderFuelBody(v) {
+    var recs = state.doc.records;
+    var u = unitOf(v);
+    var stats = C.fuelStats(recs, v);
+    if (!stats.entries.length) {
+      return emptyCard('fuel', 'No fill-ups logged yet',
+        'Log each fill-up with the litres, total cost and odometer. Two full tanks in and Glovesky shows your real ' + u + '/L and cost per ' + u + '.',
+        'Log fill-up', 'fuel');
+    }
+    var hero;
+    if (stats.latest) {
+      var l = stats.latest;
+      hero = '<div class="card fuel-hero-card"><div class="card-pad">' +
+        '<div class="fuel-hero">' +
+          '<div class="fuel-hero-main">' +
+            '<div class="line-label">Last tank \u00b7 ' + esc(C.fmtDate(l.date)) + '</div>' +
+            '<div class="fuel-big"><span class="num">' + esc(fmtKmPerL(l.kmPerL)) + '</span><span class="line-unit">' + esc(u) + '/L</span></div>' +
+            '<div class="fuel-sub">' + money(l.costPerKm) + '/' + esc(u) + ' \u00b7 ' + C.group(l.distance, 0) + ' ' + esc(u) + ' on ' + C.group(l.volume, 2) + ' L' +
+              (l.fills > 1 ? ' \u00b7 ' + l.fills + ' fills' : '') + '</div>' +
+          '</div>' +
+          (stats.recent.length ? '<div class="fuel-trend" role="img" aria-label="Economy for the last ' + stats.recent.length + ' full tanks">' + fuelBarsHtml(stats.recent, u) + '</div>' : '') +
+        '</div>' +
+        '<div class="fuel-foot">' +
+          '<span>Best <b>' + esc(fmtKmPerL(stats.best && stats.best.kmPerL)) + ' ' + esc(u) + '/L</b></span>' +
+          '<span>Average <b>' + esc(fmtKmPerL(stats.avgKmPerL)) + ' ' + esc(u) + '/L</b></span>' +
+          '<span>Cost per ' + esc(u) + ' <b>' + (stats.avgCostPerKm == null ? '\u2014' : money(stats.avgCostPerKm)) + '</b></span>' +
+          (Number(v.tankCapacity) > 0 ? '<span>Tank <b>' + esc(C.group(Number(v.tankCapacity), 1)) + ' L</b></span>' : '') +
+        '</div>' +
+        (stats.segments.length ? '' : '<div class="sync-note mt-8">Fill the tank to the top twice and your ' + esc(u) + '/L shows here. Partial fills count toward the next full tank.</div>') +
+      '</div></div>';
+    } else {
+      hero = '<div class="card fuel-hero-card"><div class="card-pad">' +
+        '<div class="fuel-hero"><div class="fuel-hero-main">' +
+          '<div class="line-label">Tank economy</div>' +
+          '<div class="fuel-big"><span class="num">\u2014</span><span class="line-unit">' + esc(u) + '/L</span></div>' +
+          '<div class="fuel-sub">Fill the tank to the top twice and the real ' + esc(u) + '/L lands here.</div>' +
+        '</div></div>' +
+        '<div class="fuel-foot"><span>' + esc(plural(stats.entries.length, 'fill-up')) + ' logged</span></div>' +
+      '</div></div>';
+    }
+    var groups = {};
+    var order = [];
+    stats.entries.forEach(function (r) {
+      var key = String(r.date || '').slice(0, 7) || 'unknown';
+      if (!groups[key]) { groups[key] = []; order.push(key); }
+      groups[key].push(r);
+    });
+    order.sort(function (a, b) { return b.localeCompare(a); });
+    var ledger = order.map(function (key) {
+      var label = 'Earlier';
+      if (/^\d{4}-\d{2}$/.test(key)) {
+        var m = parseInt(key.slice(5, 7), 10);
+        label = (C.MONTHS[m - 1] || key) + ' ' + key.slice(0, 4);
+      }
+      return '<div class="fuel-month">' + esc(label) + '</div>' +
+        '<div class="card"><div class="rows">' + groups[key].map(function (r) { return fuelLedgerRowHtml(r, v, stats); }).join('') + '</div></div>';
+    }).join('');
+    return hero + ledger;
+  }
+
+  function fuelCardHtml(v, recs, t) {
+    var stats = C.fuelStats(recs, v);
+    if (!stats.entries.length) return '';
+    var u = unitOf(v);
+    var latest = stats.latest;
+    var value = latest ? esc(fmtKmPerL(latest.kmPerL)) + ' <span class="fuel-mini-unit">' + esc(u) + '/L</span>' : '\u2014 <span class="fuel-mini-unit">' + esc(u) + '/L</span>';
+    var sub = latest
+      ? money(latest.costPerKm) + '/' + u + ' \u00b7 ' + C.group(latest.distance, 0) + ' ' + u + ' on ' + C.group(latest.volume, 2) + ' L'
+      : 'Fill the tank to the top twice to see economy.';
+    return '<div class="card bento-card bento-fuel">' +
+      '<div class="card-head"><h2>Fuel</h2><span class="spacer"></span><button class="link-btn" data-act="costs-tab" data-tab="fuel">All fill-ups</button></div>' +
+      '<div class="fuel-mini">' +
+        '<div class="fuel-mini-main">' +
+          '<div class="line-label">' + (latest ? 'Last tank \u00b7 ' + esc(C.fmtDate(latest.date)) : 'Tank economy') + '</div>' +
+          '<div class="fuel-mini-value">' + value + '</div>' +
+          '<div class="fuel-sub">' + esc(sub) + '</div>' +
+        '</div>' +
+        (stats.recent.length ? '<div class="fuel-trend fuel-trend-mini" role="img" aria-label="Recent tank economy">' + fuelBarsHtml(stats.recent.slice(-8), u) + '</div>' : '') +
+      '</div>' +
+      '<div class="fuel-mini-foot">' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-act="add" data-type="fuel">' + icon('plus') + '<span>Log fill-up</span></button>' +
+        '<span class="fuel-mini-note">' + (stats.best ? 'Best ' + esc(fmtKmPerL(stats.best.kmPerL)) + ' ' + esc(u) + '/L \u00b7 ' : '') + esc(plural(stats.entries.length, 'fill-up')) + ' logged</span>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function openFillUpModal(existing) {
+    var v = currentVehicle();
+    if (!v) return;
+    var u = unitOf(v);
+    var otherRecords = existing ? state.doc.records.filter(function (r) { return r.id !== existing.id; }) : state.doc.records;
+    var baseOdo = C.latestOdometer(otherRecords, v);
+    var odoMode = existing ? 'total' : normalizeOdoMode(state.prefs.fuelOdoMode);
+    var last = null;
+    C.fuelEntries(state.doc.records, v.id).forEach(function (r) {
+      if (!(Number(r.volume) > 0)) return;
+      if (existing && r.id === existing.id) return;
+      if (!last || String(r.date || '').localeCompare(String(last.date || '')) > 0 ||
+          (r.date === last.date && (Number(r.updatedAt) || 0) >= (Number(last.updatedAt) || 0))) last = r;
+    });
+    var e = existing || {
+      date: today(), odometer: '', volume: '', amount: '', pricePerUnit: '',
+      station: last && last.station ? last.station : '',
+      fuelType: last && last.fuelType ? last.fuelType : '',
+      notes: ''
+    };
+    var isFull = existing ? C.isFullFill(existing) : true;
+    var fuelSel = existing ? String(existing.fuelType || '') : (last && last.fuelType ? String(last.fuelType) : '91');
+    var odoPlaceholder = odoMode === 'trip' ? 'e.g. 1.0' : 'e.g. ' + C.group(baseOdo || 52000, 0);
+    var body = '<div class="form-grid">' +
+      dateField('Date', 'date', e.date || today()) +
+      '<div class="field" data-field="odometer">' +
+        '<div class="odo-head">' +
+          '<label for="f_odometer" id="odoLabel">' + (odoMode === 'trip' ? 'Trip odometer' : 'Odometer') + ' (' + esc(u) + ')</label>' +
+          '<select id="f_odoMode" name="odoMode" class="odo-mode" aria-label="Odometer entry mode">' +
+            '<option value="trip"' + (odoMode === 'trip' ? ' selected' : '') + '>Trip meter</option>' +
+            '<option value="total"' + (odoMode === 'total' ? ' selected' : '') + '>Total odometer</option>' +
+          '</select>' +
+        '</div>' +
+        '<input id="f_odometer" name="odometer" aria-labelledby="odoLabel" inputmode="decimal" autocomplete="off" placeholder="' + esc(odoPlaceholder) + '" value="' + esc(e.odometer === '' || e.odometer == null ? '' : e.odometer) + '">' +
+        '<span class="hint" id="odoHint"></span>' +
+        '<span class="msg"></span>' +
+      '</div>' +
+      textField('Price per litre', 'pricePerUnit', e.pricePerUnit === '' || e.pricePerUnit == null ? '' : e.pricePerUnit, 'type="text" inputmode="decimal" placeholder="e.g. 68.20"') +
+      textField('Total cost (' + currencySymbol() + ')', 'amount', e.amount === '' || e.amount == null ? '' : e.amount, 'type="text" inputmode="decimal" placeholder="0.00"') +
+      fieldWrap('Litres', 'volume', '<input id="f_volume" name="volume" aria-label="Litres" inputmode="decimal" autocomplete="off" placeholder="auto" value="' + esc(e.volume === '' || e.volume == null ? '' : e.volume) + '">') +
+      fieldWrap('Fuel type', 'fuelType', '<select id="f_fuelType" name="fuelType" aria-label="Fuel type">' + fuelTypeSelectHtml(fuelSel) + '</select>') +
+      '<div class="field span-2" data-field="station">' +
+        '<label for="f_stationPick">Gas station (optional)</label>' +
+        '<div class="station-pick">' +
+          '<select id="f_stationCountry" class="station-country" aria-label="Station country">' + stationCountryOptionsHtml(stationCountryCode()) + '</select>' +
+          '<select id="f_stationPick" class="station-select" aria-label="Gas station (optional)">' + stationPickHtml(e.station, v) + '</select>' +
+          '<button type="button" class="icon-btn station-star" aria-label="Favorite station" title="Favorite station">' + (isFavoriteStation(e.station) ? '\u2605' : '\u2606') + '</button>' +
+        '</div>' +
+        '<input id="f_station" name="station" class="station-other" autocomplete="off" aria-label="Station name" placeholder="Type the station name" value="' + esc(e.station || '') + '" hidden>' +
+        '<span class="msg"></span>' +
+      '</div>' +
+      '<label class="checkbox span-2"><input type="checkbox" name="fullTank"' + (isFull ? ' checked' : '') + '> Full tank</label>' +
+    '</div>' +
+    '<p class="footnote">Price per litre, total cost and litres fill each other in \u2014 type any two (price per litre, then total cost fills in the litres). A full tank closes a tank for ' + esc(u) + '/L; partial fills are saved and count toward the next full tank.</p>' +
+    textareaField('Notes (optional)', 'notes', e.notes, 'Receipt number, octane, anything worth remembering\u2026');
+
+    openModal({
+      title: existing ? 'Edit fill-up' : 'Log fill-up',
+      body: body,
+      submitLabel: existing ? 'Save changes' : 'Save fill-up',
+      deleteLabel: existing ? 'Delete fill-up' : null,
+      focusSelector: '#f_odometer',
+      draftKey: 'fillup:' + (existing ? existing.id : 'new'),
+      onMount: function (form) {
+        var volEl = form.querySelector('#f_volume');
+        var amtEl = form.querySelector('#f_amount');
+        var pplEl = form.querySelector('#f_pricePerUnit');
+        var stationEl = form.querySelector('#f_station');
+        var pickEl = form.querySelector('#f_stationPick');
+        var starBtn = form.querySelector('.station-star');
+        var odoEl = form.querySelector('#f_odometer');
+        var modeEl = form.querySelector('#f_odoMode');
+        var odoLabel = form.querySelector('#odoLabel');
+        var odoHint = form.querySelector('#odoHint');
+        var countryEl = form.querySelector('#f_stationCountry');
+        function updateOdoHint() {
+          var mode = modeEl ? modeEl.value : 'total';
+          if (odoLabel) odoLabel.textContent = (mode === 'trip' ? 'Trip odometer' : 'Odometer') + ' (' + u + ')';
+          if (odoEl) odoEl.placeholder = mode === 'trip' ? 'e.g. 1.0' : 'e.g. ' + C.group(baseOdo || 52000, 0);
+          if (!odoHint) return;
+          var baseText = C.group(baseOdo || 0, 0) + ' ' + u;
+          if (mode === 'trip') {
+            var trip = C.parseNum(odoEl.value);
+            if (trip > 0) odoHint.textContent = 'Added to last reading ' + baseText + ' \u2192 total ' + C.group(baseOdo + trip, 0) + ' ' + u;
+            else odoHint.textContent = 'Trip since last fill-up; added to last reading ' + baseText;
+          } else {
+            odoHint.textContent = 'Last reading ' + baseText;
+          }
+        }
+        if (modeEl) {
+          modeEl.addEventListener('change', function () {
+            state.prefs.fuelOdoMode = normalizeOdoMode(modeEl.value);
+            savePrefs();
+            odoEl.value = '';
+            updateOdoHint();
+            try { odoEl.focus(); } catch (e) { /* ignore */ }
+          });
+        }
+        if (odoEl) odoEl.addEventListener('input', updateOdoHint);
+        updateOdoHint();
+        if (countryEl) {
+          countryEl.addEventListener('change', function () {
+            state.prefs.stationCountry = normalizeCountryCode(countryEl.value);
+            savePrefs();
+            rebuildPick();
+          });
+        }
+        function numOf(el) { return C.parseNum(el ? el.value : ''); }
+        function fmtNum(n, dec) { var m = Math.pow(10, dec); return String(Math.round(n * m) / m); }
+        // Like Fuelio: the two fields you type into stay put; the third follows.
+        var calcOrder = existing ? ['pricePerUnit', 'amount'] : [];
+        function syncCalc(source) {
+          var res = C.fuelAutoFill(calcOrder, source, {
+            volume: numOf(volEl), amount: numOf(amtEl), pricePerUnit: numOf(pplEl)
+          });
+          calcOrder = res.order;
+          if (!res.field) return;
+          var el = res.field === 'volume' ? volEl : res.field === 'amount' ? amtEl : pplEl;
+          el.value = isFinite(res.value) ? fmtNum(res.value, res.field === 'amount' ? 2 : 3) : '';
+        }
+        volEl.addEventListener('input', function () { syncCalc('volume'); });
+        amtEl.addEventListener('input', function () { syncCalc('amount'); });
+        pplEl.addEventListener('input', function () { syncCalc('pricePerUnit'); });
+
+        function stationName() {
+          if (!pickEl) return String(stationEl.value || '').trim();
+          return pickEl.value === STATION_OTHER ? String(stationEl.value || '').trim() : pickEl.value;
+        }
+        function updateStar() {
+          starBtn.textContent = isFavoriteStation(stationName()) ? '\u2605' : '\u2606';
+        }
+        function rebuildPick() {
+          if (!pickEl) return;
+          var other = pickEl.value === STATION_OTHER;
+          var cur = other ? '' : pickEl.value;
+          pickEl.innerHTML = stationPickHtml(cur, v);
+          if (other) pickEl.value = STATION_OTHER;
+          stationEl.hidden = !other;
+          if (!other) stationEl.value = cur;
+          updateStar();
+        }
+        if (pickEl) {
+          pickEl.addEventListener('change', function () {
+            if (pickEl.value === STATION_OTHER) {
+              stationEl.hidden = false;
+              if (stationIsBrand(stationEl.value, v)) stationEl.value = '';
+              try { stationEl.focus(); } catch (e) { /* ignore */ }
+            } else {
+              stationEl.value = pickEl.value;
+              stationEl.hidden = true;
+            }
+            updateStar();
+          });
+        }
+        stationEl.addEventListener('input', updateStar);
+        starBtn.addEventListener('click', function () {
+          var name = stationName();
+          if (!name) { if (pickEl) pickEl.focus(); return; }
+          var added = toggleFavoriteStation(name);
+          haptic('light');
+          rebuildPick();
+          toast(added ? 'Saved to favorite stations' : 'Removed from favorite stations');
+        });
+        updateStar();
+        form.__draftGetExtra = function () { return { calcOrder: calcOrder.slice() }; };
+        form.__draftRestore = function () {
+          var vals = form.__draftValues || {};
+          var ex = form.__draftExtraState;
+          if (ex && Object.prototype.toString.call(ex.calcOrder) === '[object Array]') calcOrder = ex.calcOrder.slice();
+          updateOdoHint();
+          if (pickEl) {
+            var savedPick = vals.f_stationPick != null ? String(vals.f_stationPick) : pickEl.value;
+            var other = savedPick === STATION_OTHER;
+            var stationVal = String(stationEl.value || '').trim();
+            pickEl.innerHTML = stationPickHtml(other ? '' : stationVal, v);
+            if (other) pickEl.value = STATION_OTHER;
+            stationEl.hidden = !other;
+            updateStar();
+          }
+        };
+      },
+      onSubmit: function (form) {
+        clearFieldErrs(form);
+        var ok = true;
+        var date = valOf(form, 'date');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { setFieldErr(form, 'date', 'Pick a date.'); ok = false; }
+        var odoRaw = valOf(form, 'odometer');
+        var odoVal = C.parseNum(odoRaw);
+        var odoModeVal = valOf(form, 'odoMode') === 'trip' ? 'trip' : 'total';
+        var odo = 0;
+        if (odoRaw === '' || isNaN(odoVal) || odoVal <= 0) {
+          setFieldErr(form, 'odometer', odoModeVal === 'trip' ? 'Enter the trip distance.' : 'Enter the odometer reading.');
+          ok = false;
+        } else {
+          odo = odoModeVal === 'trip' ? baseOdo + odoVal : odoVal;
+          if (!(odo > 0)) { setFieldErr(form, 'odometer', 'Enter the odometer reading.'); ok = false; }
+        }
+        var vol = C.parseNum(valOf(form, 'volume'));
+        if (isNaN(vol) || vol <= 0) { setFieldErr(form, 'volume', 'Enter the litres put in.'); ok = false; }
+        var amtRaw = valOf(form, 'amount');
+        var pplRaw = valOf(form, 'pricePerUnit');
+        var amt = C.parseNum(amtRaw);
+        var ppl = C.parseNum(pplRaw);
+        if ((amtRaw === '' || isNaN(amt) || amt <= 0) && ppl > 0 && vol > 0) amt = ppl * vol;
+        if (isNaN(amt) || amt <= 0) { setFieldErr(form, 'amount', 'Enter the total cost or the price per litre.'); ok = false; }
+        if (isNaN(ppl) || ppl <= 0) ppl = (amt > 0 && vol > 0) ? amt / vol : NaN;
+        if (!ok) { focusFirstError(form); return; }
+        var rec = {
+          id: existing ? existing.id : C.uid(),
+          type: 'expense',
+          vehicleId: v.id,
+          date: date,
+          category: 'Fuel',
+          odometer: odo,
+          volume: Math.round(vol * 1000) / 1000,
+          amount: Math.round(amt * 100) / 100,
+          pricePerUnit: isFinite(ppl) ? Math.round(ppl * 1000) / 1000 : 0,
+          fullTank: !!(form.querySelector('[name="fullTank"]') && form.querySelector('[name="fullTank"]').checked),
+          station: valOf(form, 'station'),
+          fuelType: valOf(form, 'fuelType'),
+          notes: valOf(form, 'notes')
+        };
+        if (!(rec.pricePerUnit > 0)) delete rec.pricePerUnit;
+        if (!rec.fuelType) delete rec.fuelType;
+        if (!rec.station) delete rec.station;
+        if (!rec.notes) delete rec.notes;
+        putRecord(rec);
+        closeModal();
+        render();
+        haptic('success');
+        toast(existing ? 'Fill-up updated' : 'Fill-up logged');
+      },
+      onDelete: existing ? function () {
+        closeModal();
+        openConfirm('Delete this fill-up?', 'Removing it updates fuel economy, totals and reports on every synced device.', 'Delete fill-up', function () {
+          deleteRecord(existing);
+          render();
+          haptic('warn');
+          toast('Fill-up deleted');
+        });
+      } : null
+    });
+  }
+
+  function fuelioSummary(counts) {
+    counts = counts || {};
+    var parts = [];
+    if (counts.vehicles) parts.push(plural(counts.vehicles, 'vehicle'));
+    if (counts.fillups) parts.push(plural(counts.fillups, 'fill-up'));
+    if (counts.favorites) parts.push(plural(counts.favorites, 'favorite station'));
+    if (counts.skipped) parts.push(counts.skipped + ' skipped');
+    return parts.length ? 'Imported ' + parts.join(' \u00b7 ') : 'Nothing new to import';
+  }
+
+  function applyFuelioCsv(text) {
+    var res = C.importFuelioCsv(text, state.doc.records, state.deviceId);
+    if (!res || !res.ok) { toast('That file is not a Fuelio export CSV.'); return; }
+    if (!res.records.length && !(res.favorites && res.favorites.length)) {
+      toast(res.counts && res.counts.skipped ? 'No Fuelio rows could be imported. Check dates and amounts.' : 'No Fuelio rows found in that file.');
+      return;
+    }
+    if (res.records.length) state.doc.records = C.mergeRecords(state.doc.records, res.records);
+    if (res.favorites && res.favorites.length) mergeFavoriteStations(res.favorites);
+    if (!state.prefs.selectedVehicleId) {
+      var vs = vehicleList();
+      if (vs.length) { state.prefs.selectedVehicleId = vs[0].id; savePrefs(); }
+    }
+    persist();
+    render();
+    toast(fuelioSummary(res.counts));
   }
 
   // ---------- reminders view ----------
@@ -1213,9 +2297,15 @@
       bdHtml = '<div class="card"><div class="card-pad"><p class="footnote">No costs in this period yet. Add a service or a cost and it shows up here.</p></div></div>';
     }
 
+    var exportBar = '<div class="report-export">' +
+      '<span class="report-export-label">Export report</span>' +
+      '<button class="btn btn-ghost btn-sm" data-act="export-report" data-format="csv" aria-label="Export report as CSV">' + icon('download') + '<span>CSV</span></button>' +
+      '<button class="btn btn-ghost btn-sm" data-act="export-report" data-format="pdf" aria-label="Export report as PDF">' + icon('download') + '<span>PDF</span></button>' +
+    '</div>';
+
     return '<div class="page-head"><div><h1>Reports</h1><p class="page-sub">Cost, income and balance for the period, per day and per kilometre, with the month-by-month picture.</p></div></div>' +
       '<div class="report-top">' + chips + note + '</div>' +
-      cards + chart + bdHtml;
+      exportBar + cards + chart + bdHtml;
   }
 
   // ---------- garage view ----------
@@ -1259,7 +2349,7 @@
       '<div class="seg" role="group" aria-label="Appearance">' + appBtns + '</div>' +
       '<span class="hint">Light, dark, or follow this device.</span></div>' +
       '<div class="field mt-12"><label for="currencyInput">Currency</label>' +
-      '<select id="currencyInput" data-change="currency">' + opts + '</select>' +
+      '<select id="currencyInput" aria-label="Currency" data-change="currency">' + opts + '</select>' +
       '<span class="hint">Used for every amount, on this device.</span></div>' +
     '</div></div>';
   }
@@ -1269,10 +2359,12 @@
       '<div class="panel-title">Backup &amp; import</div>' +
       '<p class="panel-desc">A backup is one JSON file with every vehicle, service, cost, income and reminder. Importing merges it with what is already here.</p>' +
       '<p class="panel-desc">Coming from Drivvo? In its import sheet choose File → Download → CSV, then bring it in here: fill-ups become Fuel costs and services, costs and income keep their dates, odometers and amounts.</p>' +
+      '<p class="panel-desc">Coming from Fuelio? Export its CSV (Vehicle + Log) and import it here: vehicles, fill-ups, stations and favorites carry over.</p>' +
       '<div class="btn-row mt-12">' +
         '<button class="btn btn-ghost" data-act="export">' + icon('download') + '<span>Export backup</span></button>' +
         '<button class="btn btn-ghost" data-act="import">' + icon('upload') + '<span>Import backup</span></button>' +
         '<button class="btn btn-ghost" data-act="import-drivvo">' + icon('upload') + '<span>Import from Drivvo</span></button>' +
+        '<button class="btn btn-ghost" data-act="import-fuelio">' + icon('upload') + '<span>Import from Fuelio</span></button>' +
       '</div>' +
     '</div></div>';
   }
@@ -1335,17 +2427,34 @@
       var qrBlock = qrMarkup
         ? '<div class="sync-qr"><div class="qr-tile">' + qrMarkup + '</div><span class="qr-cap">Scan with your phone</span></div>'
         : '';
+      var devices = Array.isArray(m.devices) ? m.devices : [];
+      var deviceRows = devices.map(function (d) {
+        var when = d.lastSyncAt ? ('Last synced ' + timeAgo(d.lastSyncAt)) : 'Not synced yet';
+        return '<div class="device-row">' +
+          '<span class="device-main"><b>' + esc(d.name || 'Android phone') + '</b><span>Paired ' + esc(timeAgo(d.createdAt)) + ' \u00b7 ' + esc(when) + '</span></span>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-act="forget-device" data-id="' + esc(d.id || '') + '">Forget</button>' +
+        '</div>';
+      }).join('');
+      var devicesBlock = '<div class="sync-devices">' +
+        '<div class="kv"><span class="k">Paired phones</span></div>' +
+        (deviceRows
+          ? '<div class="device-list">' + deviceRows + '</div>' +
+            '<div class="sync-note">Each phone signs its sync with its own key. Forget a phone to cut it off; it will need to pair again.</div>'
+          : '<div class="sync-note">None yet. Each phone gets its own key when paired and signs every sync with it.</div>') +
+      '</div>';
       return '<div class="card"><div class="card-pad">' +
         '<div class="panel-title">Sync with Android</div>' +
         '<p class="panel-desc">Open Glovesky on your phone and tap Find my Mac, scan this code, or enter the address and pairing code below. Both devices need to be on the same Wi-Fi.</p>' +
         '<div class="sync-top">' +
           '<div class="sync-block">' +
             '<div class="kv"><span class="k">Address and port</span><div class="addr-list">' + addrHtml + '</div></div>' +
-            '<div class="kv"><span class="k">Pairing code</span><div class="pair-code"><span class="code">' + esc(m.pairCode || '------') + '</span></div></div>' +
-            '<div class="sync-note">This Mac keeps the main copy' + (m.dataPath ? ' in ' + esc(shortenPath(m.dataPath)) : '') + '. Services, costs, income and reminders merge both ways each time the phone syncs.</div>' +
+            '<div class="kv"><span class="k">Pairing code</span><div class="pair-code-row"><div class="pair-code"><span class="code">' + esc(m.pairCode || '------') + '</span></div>' +
+              '<button type="button" class="btn btn-ghost btn-sm" data-act="rotate-code">New code</button></div></div>' +
+            '<div class="sync-note">This Mac keeps the main copy' + (m.dataPath ? ' in ' + esc(shortenPath(m.dataPath)) : '') + '. Services, costs, income and reminders merge both ways each time the phone syncs. A new code only affects new pairings; paired phones keep syncing.</div>' +
           '</div>' +
           qrBlock +
         '</div>' +
+        devicesBlock +
       '</div></div>';
     }
     if (state.mode === 'android') {
@@ -1375,9 +2484,9 @@
             '<details class="manual-pair"' + (canPair ? '' : ' open') + '>' +
               '<summary>Enter address manually</summary>' +
               '<div class="form-grid mt-12">' +
-                '<div class="field"><label for="syncHost">Mac address</label><input id="syncHost" name="syncHost" inputmode="decimal" autocomplete="off" placeholder="192.168.1.20" value="' + esc(s.syncHost || '') + '"></div>' +
-                '<div class="field"><label for="syncPort">Port</label><input id="syncPort" name="syncPort" inputmode="numeric" autocomplete="off" placeholder="47800" value="' + esc(String(s.syncPort || 47800)) + '"></div>' +
-                '<div class="field span-2"><label for="syncCode">Pairing code</label><input id="syncCode" name="syncCode" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6 digits from the Mac app" value="' + esc(s.syncCode || '') + '"></div>' +
+                '<div class="field"><label for="syncHost">Mac address</label><input id="syncHost" name="syncHost" aria-label="Mac address" inputmode="decimal" autocomplete="off" placeholder="192.168.1.20" value="' + esc(s.syncHost || '') + '"></div>' +
+                '<div class="field"><label for="syncPort">Port</label><input id="syncPort" name="syncPort" aria-label="Port" inputmode="numeric" autocomplete="off" placeholder="47800" value="' + esc(String(s.syncPort || 47800)) + '"></div>' +
+                '<div class="field span-2"><label for="syncCode">Pairing code</label><input id="syncCode" name="syncCode" aria-label="Pairing code" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6 digits from the Mac app" value="' + esc(s.syncCode || '') + '"></div>' +
               '</div>' +
               '<div class="btn-row mt-12"><button type="submit" class="btn btn-ghost">' + icon('sync') + '<span>Sync now</span></button></div>' +
             '</details>' +
@@ -1441,8 +2550,182 @@
     }
   }
 
+  function captureDraftValues(form) {
+    var values = {};
+    var els = form.querySelectorAll('input, select, textarea');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.disabled) continue;
+      if (el.type === 'button' || el.type === 'submit' || el.type === 'file') continue;
+      var key = el.name || el.id;
+      if (!key) continue;
+      values[key] = (el.type === 'checkbox' || el.type === 'radio') ? (el.checked ? 1 : 0) : el.value;
+    }
+    return values;
+  }
+
+  function saveModalDraft(form) {
+    if (!modalDraft || !form) return;
+    modalDraft.values = captureDraftValues(form);
+    modalDraft.extra = (typeof form.__draftGetExtra === 'function') ? form.__draftGetExtra() : null;
+    modalDraft.at = Date.now();
+    uiState.draft = modalDraft;
+    writeUiState();
+  }
+
+  function clearModalDraft() {
+    if (!modalDraft && !uiState.draft) return;
+    modalDraft = null;
+    uiState.draft = null;
+    writeUiState();
+  }
+
+  function draftOpener(kind, id) {
+    if (kind === 'fillup') {
+      if (id === 'new') { if (!currentVehicle()) return false; openFillUpModal(null); return true; }
+      var fuel = findLive(id);
+      if (!fuel || fuel.category !== 'Fuel') return false;
+      openFillUpModal(fuel);
+      return true;
+    }
+    var rec = id === 'new' ? null : findLive(id);
+    if (id !== 'new' && !rec) return false;
+    if (kind === 'vehicle') openVehicleModal(rec);
+    else if (kind === 'service') openServiceModal(rec);
+    else if (kind === 'expense') openExpenseModal(rec);
+    else if (kind === 'income') openIncomeModal(rec);
+    else if (kind === 'reminder') openReminderModal(rec);
+    else return false;
+    return true;
+  }
+
+  function restoreModalDraft() {
+    var draft = uiState.draft;
+    if (!draft || !draft.key || !draft.values) return;
+    var parts = String(draft.key).split(':');
+    var kind = parts[0], id = parts.slice(1).join(':') || 'new';
+    skipModalFocus = true;
+    var opened = false;
+    try { opened = draftOpener(kind, id); } catch (e) { opened = false; }
+    skipModalFocus = false;
+    var form = $('modalForm');
+    if (!opened || !form) { uiState.draft = null; writeUiState(); return; }
+    var els = form.querySelectorAll('input, select, textarea');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.disabled || el.type === 'button' || el.type === 'submit' || el.type === 'file') continue;
+      var key = el.name || el.id;
+      if (!key || !Object.prototype.hasOwnProperty.call(draft.values, key)) continue;
+      var val = draft.values[key];
+      if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!val;
+      else el.value = val == null ? '' : String(val);
+    }
+    form.__draftValues = draft.values;
+    form.__draftExtraState = draft.extra || null;
+    if (typeof form.__draftRestore === 'function') {
+      try { form.__draftRestore(); } catch (e2) { /* ignore */ }
+    }
+    modalDraft = { key: draft.key, values: {}, at: Date.now(), lastField: draft.lastField || '', extra: draft.extra || null };
+    saveModalDraft(form);
+  }
+
+  function resetModalState() {
+    modalHandlers = { onSubmit: null, onDelete: null };
+    modalDragging = null;
+  }
+
+  function clearModalDom() {
+    if (modalCloseTimer) { clearTimeout(modalCloseTimer); modalCloseTimer = null; }
+    var root = $('modalRoot');
+    if (root) root.innerHTML = '';
+  }
+
+  function clearModal() {
+    clearModalDom();
+    resetModalState();
+    clearModalDraft();
+  }
+
+  // Drag the sheet down from its header (or from the body when it is scrolled
+  // to the top) to dismiss; short drags spring back.
+  function wireSheetDismiss(form) {
+    var wrap = form.parentNode;
+    var suppressClick = 0;
+    var drag = null;
+
+    form.addEventListener('touchstart', function (ev) {
+      if (ev.touches.length !== 1) { drag = null; return; }
+      var t = ev.touches[0];
+      var body = form.querySelector('.modal-body');
+      var inHead = t.clientY < form.getBoundingClientRect().top + 72;
+      var atTop = body ? body.scrollTop <= 0 : true;
+      if (!inHead && !atTop) { drag = null; return; }
+      drag = { id: t.identifier, startY: t.clientY, startX: t.clientX, dy: 0, inHead: inHead, atTop: atTop, active: false, time: Date.now() };
+    }, { passive: true });
+
+    form.addEventListener('touchmove', function (ev) {
+      if (!drag) return;
+      var t = null;
+      for (var i = 0; i < ev.touches.length; i++) if (ev.touches[i].identifier === drag.id) t = ev.touches[i];
+      if (!t) return;
+      var dy = t.clientY - drag.startY;
+      var dx = t.clientX - drag.startX;
+      if (!drag.active) {
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) { drag = null; return; }
+        if (dy <= 4) {
+          if (dy < -4) drag = null;
+          return;
+        }
+        if (!drag.inHead && !drag.atTop) { drag = null; return; }
+        drag.active = true;
+        form.style.animation = 'none';
+        form.style.transition = 'none';
+      }
+      if (ev.cancelable) ev.preventDefault();
+      drag.dy = Math.max(0, dy);
+      if (!drag.ticked && drag.dy > 96) {
+        drag.ticked = true;
+        haptic('light');
+      }
+      modalDragging = drag;
+      form.style.transform = 'translateY(' + drag.dy + 'px)';
+      if (wrap) wrap.style.opacity = String(Math.max(0.25, 1 - drag.dy / 480));
+    }, { passive: false });
+
+    function endDrag() {
+      if (!drag) return;
+      var d = drag;
+      drag = null;
+      if (!d.active) return;
+      suppressClick = Date.now() + 320;
+      var speed = d.dy / Math.max(1, Date.now() - d.time);
+      if (d.dy > 96 || (d.dy > 40 && speed > 0.8)) {
+        closeModal();
+        return;
+      }
+      modalDragging = null;
+      form.style.transition = 'transform 200ms cubic-bezier(.22,.9,.3,1)';
+      form.style.transform = '';
+      if (wrap) {
+        wrap.style.transition = 'opacity 200ms';
+        wrap.style.opacity = '';
+      }
+      setTimeout(function () {
+        if (!form.isConnected) return;
+        form.style.transition = '';
+        form.style.animation = '';
+        if (wrap) wrap.style.transition = '';
+      }, 220);
+    }
+    form.addEventListener('touchend', endDrag);
+    form.addEventListener('touchcancel', endDrag);
+    form.addEventListener('click', function (ev) {
+      if (Date.now() < suppressClick) { ev.preventDefault(); ev.stopPropagation(); }
+    }, true);
+  }
+
   function openModal(opts) {
-    closeModal();
+    clearModal();
     rememberFocus();
     var root = $('modalRoot');
     var foot = opts.hideFoot ? '' : '<div class="modal-foot">' +
@@ -1457,6 +2740,7 @@
         '<div class="modal-body">' + opts.body + '</div>' + foot +
       '</form>' +
     '</div>';
+    updateBackHandled();
     modalHandlers = { onSubmit: opts.onSubmit || null, onDelete: opts.onDelete || null };
     var form = $('modalForm');
     form.addEventListener('submit', function (ev) {
@@ -1464,22 +2748,91 @@
       if (modalHandlers.onSubmit) modalHandlers.onSubmit(form);
     });
     if (opts.onMount) opts.onMount(form);
-    var target = null;
-    if (opts.focusSelector) target = form.querySelector(opts.focusSelector);
-    if (!target) target = form.querySelector('input:not([type=hidden]):not([disabled]), select, textarea');
-    if (target) {
-      try {
-        target.focus();
-        if (target.tagName === 'INPUT' && target.type !== 'date' && target.value) target.select();
-      } catch (e) { /* ignore */ }
+    if (opts.draftKey) {
+      modalDraft = { key: opts.draftKey, values: {}, at: Date.now(), lastField: '', extra: null };
+      saveModalDraft(form);
+      form.addEventListener('input', function (ev) {
+        if (!modalDraft) return;
+        modalDraft.lastField = (ev.target && (ev.target.name || ev.target.id)) || '';
+        saveModalDraft(form);
+      });
+      form.addEventListener('change', function (ev) {
+        if (!modalDraft) return;
+        modalDraft.lastField = (ev.target && (ev.target.name || ev.target.id)) || '';
+        saveModalDraft(form);
+      });
+    }
+    wireSheetDismiss(form);
+    if (!skipModalFocus) {
+      var target = null;
+      if (opts.focusSelector) target = form.querySelector(opts.focusSelector);
+      if (!target) target = form.querySelector('input:not([type=hidden]):not([disabled]), select, textarea');
+      if (target) {
+        try {
+          target.focus();
+          if (target.tagName === 'INPUT' && target.type !== 'date' && target.value) target.select();
+        } catch (e) { /* ignore */ }
+      }
     }
   }
 
   function closeModal() {
     var root = $('modalRoot');
-    if (root) root.innerHTML = '';
-    modalHandlers = { onSubmit: null, onDelete: null };
-    restoreFocus();
+    var wrap = root ? root.querySelector('.modal-backdrop') : null;
+    if (!wrap) { clearModal(); restoreFocus(); updateBackHandled(); return; }
+    var byDrag = !!modalDragging;
+    resetModalState();
+    clearModalDraft();
+    try {
+      var active = document.activeElement;
+      if (active && active.blur && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) active.blur();
+    } catch (e) { /* ignore */ }
+    if (reducedMotion()) {
+      clearModalDom();
+      restoreFocus();
+      updateBackHandled();
+      return;
+    }
+    var modal = wrap.querySelector('.modal');
+    if (byDrag && modal) {
+      modal.style.animation = 'none';
+      modal.style.transition = 'transform 180ms cubic-bezier(.22,.9,.3,1)';
+      modal.style.transform = 'translateY(100%)';
+      wrap.style.transition = 'opacity 180ms ease-in';
+      wrap.style.opacity = '0';
+    } else {
+      wrap.classList.add('closing');
+    }
+    var finished = false;
+    var finish = function () {
+      if (finished) return;
+      finished = true;
+      if (modalCloseTimer) { clearTimeout(modalCloseTimer); modalCloseTimer = null; }
+      var r = $('modalRoot');
+      if (r && wrap.parentNode === r) r.removeChild(wrap);
+      if (r && r.querySelector('.modal-backdrop')) return;
+      if (r) r.innerHTML = '';
+      restoreFocus();
+      updateBackHandled();
+    };
+    modalCloseTimer = setTimeout(finish, 210);
+  }
+
+  function dismissConfirm(wrap, after) {
+    var done = false;
+    var finish = function () {
+      if (done) return;
+      done = true;
+      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      var r = $('modalRoot');
+      if (r && !r.querySelector('.modal-backdrop')) r.innerHTML = '';
+      restoreFocus();
+      updateBackHandled();
+      if (after) after();
+    };
+    if (reducedMotion()) { finish(); return; }
+    wrap.classList.add('closing');
+    setTimeout(finish, 190);
   }
 
   function openConfirm(title, message, confirmLabel, onConfirm) {
@@ -1496,12 +2849,13 @@
       '</div>' +
     '</div>';
     root.appendChild(wrap);
+    updateBackHandled();
     wrap.addEventListener('click', function (e) {
-      if (e.target === wrap) { wrap.remove(); restoreFocus(); return; }
+      if (e.target === wrap) { dismissConfirm(wrap, null); return; }
       var btn = e.target.closest('[data-confirm]');
       if (!btn) return;
-      if (btn.getAttribute('data-confirm') === 'ok') { wrap.remove(); restoreFocus(); onConfirm(); }
-      else { wrap.remove(); restoreFocus(); }
+      var ok = btn.getAttribute('data-confirm') === 'ok';
+      dismissConfirm(wrap, ok ? onConfirm : null);
     });
     var ok = wrap.querySelector('[data-confirm="ok"]');
     if (ok) { try { ok.focus(); } catch (e2) { /* ignore */ } }
@@ -1517,13 +2871,13 @@
     '</div>';
   }
   function textField(label, name, value, attrs, opts) {
-    return fieldWrap(label, name, '<input id="f_' + name + '" name="' + name + '" autocomplete="off" ' + (attrs || '') + ' value="' + esc(value == null ? '' : value) + '">', opts);
+    return fieldWrap(label, name, '<input id="f_' + name + '" name="' + name + '" aria-label="' + esc(label) + '" autocomplete="off" ' + (attrs || '') + ' value="' + esc(value == null ? '' : value) + '">', opts);
   }
   function dateField(label, name, value, opts) {
-    return fieldWrap(label, name, '<input id="f_' + name + '" name="' + name + '" type="date" value="' + esc(value || '') + '">', opts);
+    return fieldWrap(label, name, '<input id="f_' + name + '" name="' + name + '" type="date" aria-label="' + esc(label) + '" value="' + esc(value || '') + '">', opts);
   }
   function selectField(label, name, options, value, opts) {
-    var html = '<select id="f_' + name + '" name="' + name + '">' + options.map(function (o) {
+    var html = '<select id="f_' + name + '" name="' + name + '" aria-label="' + esc(label) + '">' + options.map(function (o) {
       var v = typeof o === 'string' ? o : o.value;
       var t = typeof o === 'string' ? o : o.label;
       return '<option value="' + esc(v) + '"' + (String(value) === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>';
@@ -1531,7 +2885,7 @@
     return fieldWrap(label, name, html, opts);
   }
   function textareaField(label, name, value, placeholder) {
-    return fieldWrap(label, name, '<textarea id="f_' + name + '" name="' + name + '" placeholder="' + esc(placeholder || '') + '">' + esc(value || '') + '</textarea>', { span: true });
+    return fieldWrap(label, name, '<textarea id="f_' + name + '" name="' + name + '" aria-label="' + esc(label) + '" placeholder="' + esc(placeholder || '') + '">' + esc(value || '') + '</textarea>', { span: true });
   }
 
   function valOf(form, name) {
@@ -1558,8 +2912,9 @@
 
   function openAddMenu() {
     var items = [
+      ['fuel', 'fuel', 'petrol', 'Fill-up', 'Litres, price and odometer for real fuel economy'],
       ['service', 'wrench', 'petrol', 'Service', 'Oil change, tires, brakes — with odometer and shop'],
-      ['expense', 'receipt', 'copper', 'Cost', 'Insurance, registration, fuel, tolls'],
+      ['expense', 'receipt', 'copper', 'Cost', 'Insurance, registration, tolls, parking'],
       ['income', 'coins', 'good', 'Income', 'Earnings or reimbursements for this vehicle'],
       ['reminder', 'bell', 'slate', 'Reminder', 'Tax, insurance, registration or service'],
       ['vehicle', 'car', 'slate', 'Vehicle', 'Add a car, motorcycle or other vehicle']
@@ -1595,6 +2950,7 @@
       submitLabel: existing ? 'Save changes' : 'Add vehicle',
       deleteLabel: existing ? 'Delete vehicle' : null,
       focusSelector: '#f_name',
+      draftKey: 'vehicle:' + (existing ? existing.id : 'new'),
       onSubmit: function (form) {
         clearFieldErrs(form);
         var ok = true;
@@ -1627,6 +2983,7 @@
         if (wasEmpty) state.view = 'dash';
         closeModal();
         render();
+        haptic('success');
         toast(existing ? 'Vehicle updated' : (wasEmpty ? 'Vehicle added' : 'Vehicle added'));
       },
       onDelete: existing ? function () {
@@ -1636,6 +2993,7 @@
           'Delete vehicle', function () {
             deleteVehicleCascade(existing);
             render();
+            haptic('warn');
             toast('Vehicle deleted');
           });
       } : null
@@ -1664,7 +3022,7 @@
 
     var body = '<div class="form-grid">' +
         dateField('Date', 'date', s.date || today()) +
-        fieldWrap('Odometer (' + u + ')', 'odometer', '<input id="f_odometer" name="odometer" inputmode="decimal" autocomplete="off" placeholder="e.g. ' + esc(C.group(latest || 52000, 0)) + '" value="' + esc(s.odometer === '' || s.odometer == null ? '' : s.odometer) + '">', { warn: true }) +
+        fieldWrap('Odometer (' + u + ')', 'odometer', '<input id="f_odometer" name="odometer" aria-label="Odometer (' + esc(u) + ')" inputmode="decimal" autocomplete="off" placeholder="e.g. ' + esc(C.group(latest || 52000, 0)) + '" value="' + esc(s.odometer === '' || s.odometer == null ? '' : s.odometer) + '">', { warn: true }) +
         textField('Place', 'place', s.place, 'type="text" placeholder="Auto repair shop"', { span: true }) +
         textField('Title (optional)', 'title', s.title, 'type="text" placeholder="e.g. 60k km service"', { span: true }) +
       '</div>' +
@@ -1675,7 +3033,7 @@
       '</div>' +
       '<div class="field" data-field="discount">' +
         '<label for="f_discount">Discount (optional)</label>' +
-        '<input id="f_discount" name="discount" class="input-medium" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(s.discount ? String(s.discount) : '') + '">' +
+        '<input id="f_discount" name="discount" aria-label="Discount (optional)" class="input-medium" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(s.discount ? String(s.discount) : '') + '">' +
         '<span class="msg"></span>' +
       '</div>' +
       textareaField('Notes (optional)', 'notes', s.notes, 'Receipt number, what they found, what comes next…') +
@@ -1687,6 +3045,7 @@
       submitLabel: existing ? 'Save changes' : 'Add service',
       deleteLabel: existing ? 'Delete service' : null,
       focusSelector: '#f_place',
+      draftKey: 'service:' + (existing ? existing.id : 'new'),
       onMount: function (form) {
         var recalc = function () {
           var sum = 0;
@@ -1717,6 +3076,22 @@
             });
           }
         }
+        form.__draftGetExtra = function () {
+          return {
+            items: Array.prototype.map.call(form.querySelectorAll('.item-row'), function (row) {
+              return {
+                name: row.querySelector('.item-name') ? row.querySelector('.item-name').value : '',
+                cost: row.querySelector('.item-cost') ? row.querySelector('.item-cost').value : ''
+              };
+            })
+          };
+        };
+        form.__draftRestore = function () {
+          var ex = form.__draftExtraState;
+          var rows = form.querySelector('#itemRows');
+          if (rows && ex && ex.items && ex.items.length) rows.innerHTML = ex.items.map(itemRowHtml).join('');
+          recalc();
+        };
       },
       onSubmit: function (form) {
         clearFieldErrs(form);
@@ -1764,6 +3139,7 @@
         putRecord(rec);
         closeModal();
         render();
+        haptic('success');
         toast(existing ? 'Service updated' : 'Service logged');
       },
       onDelete: existing ? function () {
@@ -1771,6 +3147,7 @@
         openConfirm('Delete this service?', 'Removing it updates totals and reports on every synced device.', 'Delete service', function () {
           deleteRecord(existing);
           render();
+          haptic('warn');
           toast('Service deleted');
         });
       } : null
@@ -1798,6 +3175,7 @@
       body: body,
       submitLabel: existing ? 'Save changes' : 'Add cost',
       deleteLabel: existing ? 'Delete cost' : null,
+      draftKey: 'expense:' + (existing ? existing.id : 'new'),
       onSubmit: function (form) {
         clearFieldErrs(form);
         var ok = true;
@@ -1822,6 +3200,7 @@
         putRecord(rec);
         closeModal();
         render();
+        haptic('success');
         toast(existing ? 'Cost updated' : 'Cost added');
       },
       onDelete: existing ? function () {
@@ -1829,6 +3208,7 @@
         openConfirm('Delete this cost?', 'Removing it updates totals and reports on every synced device.', 'Delete cost', function () {
           deleteRecord(existing);
           render();
+          haptic('warn');
           toast('Cost deleted');
         });
       } : null
@@ -1856,6 +3236,7 @@
       body: body,
       submitLabel: existing ? 'Save changes' : 'Add income',
       deleteLabel: existing ? 'Delete income' : null,
+      draftKey: 'income:' + (existing ? existing.id : 'new'),
       onSubmit: function (form) {
         clearFieldErrs(form);
         var ok = true;
@@ -1880,6 +3261,7 @@
         putRecord(rec);
         closeModal();
         render();
+        haptic('success');
         toast(existing ? 'Income updated' : 'Income added');
       },
       onDelete: existing ? function () {
@@ -1887,6 +3269,7 @@
         openConfirm('Delete this income entry?', 'Removing it updates totals and reports on every synced device.', 'Delete income', function () {
           deleteRecord(existing);
           render();
+          haptic('warn');
           toast('Income deleted');
         });
       } : null
@@ -1919,6 +3302,7 @@
       submitLabel: existing ? 'Save changes' : 'Add reminder',
       deleteLabel: existing ? 'Delete reminder' : null,
       focusSelector: '#f_title',
+      draftKey: 'reminder:' + (existing ? existing.id : 'new'),
       onMount: function (form) {
         if (!existing || !r.title) {
           var kind = form.querySelector('#f_kind');
@@ -1970,6 +3354,7 @@
         putRecord(rec);
         closeModal();
         render();
+        haptic('success');
         toast(existing ? 'Reminder updated' : 'Reminder added');
       },
       onDelete: existing ? function () {
@@ -1977,6 +3362,7 @@
         openConfirm('Delete this reminder?', 'It is removed on every synced device.', 'Delete reminder', function () {
           deleteRecord(existing);
           render();
+          haptic('warn');
           toast('Reminder deleted');
         });
       } : null
@@ -1988,6 +3374,7 @@
   function openAdd(type) {
     if (type === 'vehicle') openVehicleModal(null);
     else if (type === 'service') openServiceModal(null);
+    else if (type === 'fuel') openFillUpModal(null);
     else if (type === 'expense') openExpenseModal(null);
     else if (type === 'income') openIncomeModal(null);
     else if (type === 'reminder') openReminderModal(null);
@@ -1996,6 +3383,7 @@
     if (!rec) return;
     if (rec.type === 'vehicle') openVehicleModal(rec);
     else if (rec.type === 'service') openServiceModal(rec);
+    else if (rec.type === 'fuel') openFillUpModal(rec);
     else if (rec.type === 'expense') openExpenseModal(rec);
     else if (rec.type === 'income') openIncomeModal(rec);
     else if (rec.type === 'reminder') openReminderModal(rec);
@@ -2052,6 +3440,12 @@
     var doc = { app: 'Glovesky', schema: 1, exportedAt: new Date().toISOString(), records: state.doc.records };
     var json = JSON.stringify(doc, null, 2);
     var filename = 'glovesky-backup-' + today() + '.json';
+    if (state.mode === 'android' && window.AndroidBridge && typeof window.AndroidBridge.exportBackup === 'function') {
+      try {
+        window.AndroidBridge.exportBackup(filename, json);
+      } catch (e) { toast('Could not save the backup.'); }
+      return;
+    }
     if (state.mode === 'android' && window.AndroidBridge && window.AndroidBridge.saveBackup) {
       try {
         var p = window.AndroidBridge.saveBackup(filename, json);
@@ -2078,6 +3472,60 @@
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); if (a.parentNode) a.parentNode.removeChild(a); }, 500);
     } catch (e2) { toast('Could not export the backup.'); }
+  }
+
+  function reportFileName(v, b, ext) {
+    var slug = String(v.name || 'vehicle').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'vehicle';
+    return 'glovesky-report-' + slug + '-' + b.from + '-to-' + b.to + '.' + ext;
+  }
+
+  function saveTextFile(filename, mime, text, kind) {
+    if (state.mode === 'android' && window.AndroidBridge && typeof window.AndroidBridge.exportFile === 'function') {
+      try {
+        window.AndroidBridge.exportFile(filename, mime, text, kind || 'file');
+      } catch (e) { return false; }
+      return true;
+    }
+    if (window.ipc && typeof window.ipc.postMessage === 'function') {
+      window.ipc.postMessage(JSON.stringify({ action: 'export', filename: filename, json: text }));
+      toast('Choose where to save ' + (kind === 'report' ? 'the report' : 'the file'));
+      return true;
+    }
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native) {
+      window.webkit.messageHandlers.native.postMessage({ action: 'export', filename: filename, json: text });
+      toast('Choose where to save ' + (kind === 'report' ? 'the report' : 'the file'));
+      return true;
+    }
+    try {
+      var blob = new Blob([text], { type: mime || 'text/plain' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); if (a.parentNode) a.parentNode.removeChild(a); }, 500);
+      return true;
+    } catch (e2) { return false; }
+  }
+
+  function exportReport(format) {
+    var v = currentVehicle();
+    if (!v) return;
+    var earliest = C.earliestEntryDate(state.doc.records, v.id);
+    var b = C.periodBounds(state.period, today(), earliest);
+    var code = state.prefs.currency || C.DEFAULT_CURRENCY;
+    var isPdf = format === 'pdf';
+    var filename = reportFileName(v, b, isPdf ? 'pdf' : 'csv');
+    var content;
+    try {
+      content = isPdf
+        ? C.reportPdf(state.doc.records, v, b.from, b.to, code)
+        : C.reportCsv(state.doc.records, v, b.from, b.to, code);
+    } catch (e) { toast('Could not build the report.'); return; }
+    haptic('light');
+    if (!saveTextFile(filename, isPdf ? 'application/pdf' : 'text/csv', content, 'report')) {
+      toast('Could not export the report.');
+    }
   }
 
   // ---------- drivvo csv import ----------
@@ -2130,6 +3578,9 @@
     text = String(text == null ? '' : text);
     var trimmed = text.replace(/^\uFEFF/, '').trim();
     var looksJson = trimmed.charAt(0) === '{' || trimmed.charAt(0) === '[';
+    if (looksJson) { applyBackupText(text); return; }
+    var looksFuelio = /(^|\r?\n)\s*"?##\s*Log\b/i.test(text);
+    if (mode === 'fuelio' || looksFuelio) { applyFuelioCsv(text); return; }
     if (mode === 'drivvo' || !looksJson) { applyDrivvoCsv(text); return; }
     applyBackupText(text);
   }
@@ -2152,6 +3603,9 @@
   function syncErrorText(code) {
     switch (String(code || '')) {
       case 'wrong_pair_code': return 'Pairing code does not match. Check the code in the Mac app (Garage).';
+      case 'unknown_device': return 'This phone was forgotten on your Mac. Pair again to resume syncing.';
+      case 'clock_skew': return 'Your phone\u2019s clock is off. Set the time to automatic and try again.';
+      case 'unauthorized': case 'bad_signature': case 'replayed': return 'Could not verify sync with your Mac. Pair with it again.';
       case 'rate_limited': return 'Too many tries. Wait a minute and try again.';
       case 'timeout': return 'The Mac did not answer. Is it awake and on the same Wi-Fi?';
       case 'connect': case 'no_route': return 'Could not reach the Mac. Check the address and Wi-Fi.';
@@ -2166,10 +3620,43 @@
   }
 
   function updateSyncStatusDom() {
+    updateSyncIndicator();
     var el = document.getElementById('syncStatus');
     if (!el || !state.syncStatus) return;
     el.textContent = state.syncStatus.text;
     el.className = 'sync-status ' + (state.syncStatus.kind === 'ok' ? 'ok' : state.syncStatus.kind === 'err' ? 'err' : '');
+  }
+
+  // Quiet sync state for the phone's top bar: a small dot (tap to try again)
+  // that says whether edits are saved here and already on the Mac.
+  function syncIndicatorState() {
+    if (!androidPaired()) return null;
+    if (syncInFlight) return { kind: 'busy', label: 'Syncing with your Mac\u2026' };
+    var st = state.syncStatus || {};
+    if (st.kind === 'ok') return { kind: 'ok', label: st.text || 'Synced with your Mac' };
+    if (st.kind === 'err') return { kind: 'err', label: st.text || 'Sync needs attention \u2014 tap to try again' };
+    return { kind: 'pending', label: st.text || 'Saved on this phone \u2014 waiting for your Mac' };
+  }
+
+  function syncSlotHtml() {
+    return '<span class="sync-slot" id="syncSlot"></span>';
+  }
+
+  // Builds, updates or clears the dot in place so status changes do not need
+  // a full re-render (pairing, syncing, going offline, coming back).
+  function updateSyncIndicator() {
+    var slot = document.getElementById('syncSlot');
+    if (!slot) return;
+    var ind = syncIndicatorState();
+    if (!ind) { slot.innerHTML = ''; return; }
+    var dot = slot.firstChild;
+    if (!dot) {
+      slot.innerHTML = '<button type="button" class="sync-dot" data-act="sync-now"><span class="sync-dot-mark" aria-hidden="true"></span></button>';
+      dot = slot.firstChild;
+    }
+    dot.className = 'sync-dot ' + ind.kind;
+    dot.setAttribute('aria-label', ind.label);
+    dot.setAttribute('title', ind.label);
   }
 
   var syncAgain = false;
@@ -2179,7 +3666,76 @@
 
   function androidPaired() {
     var s = state.doc.settings || {};
-    return state.mode === 'android' && !!window.AndroidBridge && !!s.syncHost;
+    return state.mode === 'android' && !!window.AndroidBridge && !!s.syncHost && !!s.syncDeviceId && !!s.syncToken;
+  }
+
+  function androidNeedsRedeem() {
+    var s = state.doc.settings || {};
+    return state.mode === 'android' && !!window.AndroidBridge && !!s.syncHost && !s.syncToken && !!s.syncCode;
+  }
+
+  function androidRedeem(host, port, code, cb) {
+    if (!window.AndroidBridge || typeof window.AndroidBridge.redeemAsync !== 'function') {
+      cb({ ok: false, error: 'unreachable' });
+      return;
+    }
+    if (redeemInFlight) {
+      cb({ ok: false, error: 'busy' });
+      return;
+    }
+    redeemInFlight = true;
+    redeemCallback = cb;
+    try {
+      window.AndroidBridge.redeemAsync(host, port, code);
+    } catch (e) {
+      redeemInFlight = false;
+      redeemCallback = null;
+      cb({ ok: false, error: 'unreachable' });
+    }
+  }
+
+  window.__gloveskyRedeemResult = function (raw) {
+    var cb = redeemCallback;
+    redeemInFlight = false;
+    redeemCallback = null;
+    if (!cb) return;
+    var res = null;
+    try { res = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { res = null; }
+    cb(res || { ok: false, error: 'unreachable' });
+  };
+
+  // Older pairings only stored the 6-digit code; swap it for a device token
+  // once so existing phones keep syncing after the update.
+  function androidUpgradePairing() {
+    var s = state.doc.settings;
+    if (state.mode !== 'android' || !s.syncHost || s.syncToken || !s.syncCode || redeemInFlight) return;
+    var code = String(s.syncCode || '').replace(/\s+/g, '');
+    if (!code) return;
+    var host = s.syncHost;
+    var port = Number(s.syncPort) || 47800;
+    androidRedeem(host, port, code, function (res) {
+      var st = state.doc.settings;
+      if (st.syncHost !== host) return;
+      if (res && res.ok && res.deviceId && res.token) {
+        st.syncDeviceId = res.deviceId;
+        st.syncToken = res.token;
+        st.syncCode = '';
+        saveDocLocal();
+        setSyncStatus('Paired with your Mac. Syncing\u2026', '');
+        if (state.view === 'garage') render();
+        androidSync(false);
+        return;
+      }
+      var err = res && res.error;
+      if (err === 'wrong_pair_code' || err === 'rate_limited') {
+        st.syncCode = '';
+        saveDocLocal();
+        setSyncStatus(err === 'wrong_pair_code'
+          ? 'The pairing code changed on your Mac. Pair again to sync.'
+          : syncErrorText('rate_limited'), 'err');
+        if (state.view === 'garage') render();
+      }
+    });
   }
 
   function androidAutoSync() {
@@ -2188,10 +3744,13 @@
       // While the app is open, look for the Mac every 15s so it catches up as
       // soon as the Mac comes on (and picks up Mac-side edits).
       androidPollTimer = setInterval(function () {
-        if (!document.hidden && androidPaired() && !syncInFlight) androidSync(true);
+        if (document.hidden) return;
+        if (androidPaired() && !syncInFlight) androidSync(true);
+        else if (androidNeedsRedeem()) androidUpgradePairing();
       }, 15000);
     }
     if (androidPaired()) androidSync(true);
+    else if (androidNeedsRedeem()) androidUpgradePairing();
   }
 
   // A record change was just written to this phone's data.json. Sync shortly
@@ -2218,19 +3777,26 @@
       if (!silent) setSyncStatus('Enter your Mac\u2019s address first.', 'err');
       return;
     }
+    if (!s.syncDeviceId || !s.syncToken) {
+      if (androidNeedsRedeem()) { androidUpgradePairing(); return; }
+      if (!silent) setSyncStatus('Pair with your Mac first.', 'err');
+      return;
+    }
     if (syncInFlight) { syncAgain = true; return; }
     if (androidSyncTimer) { clearTimeout(androidSyncTimer); androidSyncTimer = null; }
     syncInFlight = true;
     if (!silent) setSyncStatus('Syncing…', '');
+    else updateSyncIndicator();
     var host = s.syncHost;
     var port = Number(s.syncPort) || 47800;
-    var code = s.syncCode || '';
+    var deviceId = s.syncDeviceId || '';
+    var token = s.syncToken || '';
     var payload = JSON.stringify(state.doc.records);
     var done = function (result) { finishAndroidSync(result, silent); };
     if (typeof window.AndroidBridge.syncAsync === 'function') {
       syncCallback = done;
       try {
-        window.AndroidBridge.syncAsync(host, port, code, payload);
+        window.AndroidBridge.syncAsync(host, port, deviceId, token, payload);
       } catch (e) {
         syncCallback = null;
         done({ ok: false, error: 'bridge_error' });
@@ -2240,7 +3806,7 @@
     setTimeout(function () {
       var result = null;
       try {
-        result = JSON.parse(window.AndroidBridge.sync(host, port, code, payload));
+        result = JSON.parse(window.AndroidBridge.sync(host, port, deviceId, token, payload));
       } catch (e) {
         result = { ok: false, error: 'bridge_error' };
       }
@@ -2275,12 +3841,22 @@
       if (!silent) toast('Synced with your Mac');
     } else {
       var err = result && result.error;
-      if (silent && err !== 'wrong_pair_code' && err !== 'rate_limited') {
-        setSyncStatus('Saved on this phone — waiting for your Mac.', '');
+      if (err === 'unknown_device') {
+        s.syncDeviceId = '';
+        s.syncToken = '';
+        saveDocLocal();
+        setSyncStatus(syncErrorText(err), 'err');
+        if (state.view === 'garage') render(); else updateSyncStatusDom();
+        if (!silent) toast(syncErrorText(err));
       } else {
-        var msg = syncErrorText(err);
-        setSyncStatus(msg, 'err');
-        if (!silent) toast(msg);
+        var loud = err === 'clock_skew' || err === 'unauthorized' || err === 'bad_signature' || err === 'replayed' || err === 'rate_limited';
+        if (silent && !loud) {
+          setSyncStatus('Saved on this phone — waiting for your Mac.', '');
+        } else {
+          var msg = syncErrorText(err);
+          setSyncStatus(msg, 'err');
+          if (!silent) toast(msg);
+        }
       }
     }
     if (syncAgain) {
@@ -2299,6 +3875,30 @@
     s.syncCode = code;
     saveDocLocal();
     if (!host) { setSyncStatus('Enter your Mac\u2019s address first.', 'err'); return; }
+    if (code) {
+      setSyncStatus('Pairing with your Mac\u2026', '');
+      androidRedeem(host, s.syncPort, code, function (res) {
+        if (res && res.ok && res.deviceId && res.token) {
+          s.syncDeviceId = res.deviceId;
+          s.syncToken = res.token;
+          s.syncCode = '';
+          saveDocLocal();
+          setSyncStatus('Paired with your Mac. Syncing\u2026', '');
+          if (state.view === 'garage') render();
+          androidSync(false);
+          return;
+        }
+        var err = res && res.error;
+        if (err === 'wrong_pair_code') setSyncStatus('Pairing code does not match. Check the code in the Mac app (Garage).', 'err');
+        else if (err === 'rate_limited') setSyncStatus(syncErrorText('rate_limited'), 'err');
+        else setSyncStatus('Could not reach your Mac. Check the address and Wi-Fi.', 'err');
+      });
+      return;
+    }
+    if (!s.syncToken) {
+      setSyncStatus('Enter the 6-digit pairing code from your Mac.', 'err');
+      return;
+    }
     androidSync(false);
   }
 
@@ -2445,10 +4045,17 @@
     pairing = null;
     var status = res && res.status;
     if (res && res.ok && status === 'approved') {
+      if (!res.token || !res.deviceId) {
+        updateDiscoverDom();
+        setSyncStatus('Your Mac did not send a device key. Pair again.', 'err');
+        return;
+      }
       var s = state.doc.settings;
       s.syncHost = p.host;
       s.syncPort = p.port;
-      s.syncCode = String(res.code || '');
+      s.syncDeviceId = String(res.deviceId || '');
+      s.syncToken = String(res.token || '');
+      s.syncCode = '';
       saveDocLocal();
       state.discovery = { status: 'idle', hubs: [], error: '' };
       setSyncStatus('Paired with ' + p.name + '. Syncing\u2026', '');
@@ -2467,7 +4074,7 @@
     if (!window.AndroidBridge || typeof window.AndroidBridge.scanQr !== 'function') return;
     if (pairing) return;
     scanPrevStatus = state.syncStatus ? { kind: state.syncStatus.kind, text: state.syncStatus.text } : null;
-    setSyncStatus('Take a photo of the QR code in Glovesky on your Mac\u2026', '');
+    setSyncStatus('Point the camera at the QR code in Glovesky on your Mac\u2026', '');
     try {
       window.AndroidBridge.scanQr();
     } catch (e) {
@@ -2496,15 +4103,32 @@
       setSyncStatus('That QR code points outside your local network \u2014 not pairing.', 'err');
       return;
     }
-    var s = state.doc.settings;
-    s.syncHost = host;
-    s.syncPort = port;
-    s.syncCode = code;
-    saveDocLocal();
-    state.discovery = { status: 'idle', hubs: [], error: '' };
+    if (!window.AndroidBridge || typeof window.AndroidBridge.redeemAsync !== 'function') {
+      setSyncStatus('Could not pair. Update the app and try again.', 'err');
+      return;
+    }
+    cancelPair();
     setSyncStatus('Pairing with your Mac\u2026', '');
-    if (state.view === 'garage') render(); else updateDiscoverDom();
-    androidSync(false);
+    androidRedeem(host, port, code, function (res) {
+      if (res && res.ok && res.deviceId && res.token) {
+        var s = state.doc.settings;
+        s.syncHost = host;
+        s.syncPort = port;
+        s.syncDeviceId = res.deviceId;
+        s.syncToken = res.token;
+        s.syncCode = '';
+        saveDocLocal();
+        state.discovery = { status: 'idle', hubs: [], error: '' };
+        setSyncStatus('Paired with your Mac. Syncing\u2026', '');
+        if (state.view === 'garage') render(); else updateDiscoverDom();
+        androidSync(false);
+        return;
+      }
+      var err = res && res.error;
+      if (err === 'wrong_pair_code') setSyncStatus('That QR code has expired. Show a new code on your Mac and scan again.', 'err');
+      else if (err === 'rate_limited') setSyncStatus('Too many tries. Wait a minute and try again.', 'err');
+      else setSyncStatus('Could not reach your Mac. Check that both are on the same Wi-Fi.', 'err');
+    });
   }
 
   function parsePairText(text) {
@@ -2528,6 +4152,18 @@
     return { host: host, port: Math.floor(port), code: code };
   }
 
+  window.__gloveskyBackupResult = function (raw) {
+    var res = null;
+    try { res = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { res = null; }
+    var isReport = !!(res && res.kind === 'report');
+    if (res && res.ok) {
+      haptic('success');
+      toast(isReport ? 'Report saved' : 'Backup saved');
+    } else if (!res || res.error !== 'cancelled') {
+      toast(isReport ? 'Could not save the report.' : 'Could not save the backup.');
+    }
+  };
+
   window.__gloveskyQrResult = function (raw) {
     if (state.mode !== 'android') return;
     var res = null;
@@ -2538,9 +4174,9 @@
         if (scanPrevStatus) setSyncStatus(scanPrevStatus.text, scanPrevStatus.kind);
         return;
       }
-      if (err === 'no_permission') setSyncStatus('Allow storage access to save the QR photo, or use Find my Mac.', 'err');
-      else if (err === 'no_camera') setSyncStatus('No camera app found. Use Find my Mac instead.', 'err');
-      else setSyncStatus('Could not read a QR code. Try again or use Find my Mac.', 'err');
+      if (err === 'no_permission') setSyncStatus('Allow camera access to scan the QR code, or use Find my Mac.', 'err');
+      else if (err === 'no_camera') setSyncStatus('No camera found. Use Find my Mac instead.', 'err');
+      else setSyncStatus('Could not read a QR code. Hold the code steady and try again.', 'err');
       return;
     }
     var p = parsePairText(res.text);
@@ -2554,10 +4190,17 @@
 
   // Returning to the app or regaining Wi-Fi: try the Mac right away.
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && androidPaired() && !syncInFlight) androidSync(true);
+    if (document.hidden) return;
+    if (androidPaired() && !syncInFlight) androidSync(true);
+    else if (androidNeedsRedeem()) androidUpgradePairing();
   });
+  window.addEventListener('scroll', function () {
+    noticeScroll();
+    updateTabScrollFluid();
+  }, { passive: true });
   window.addEventListener('resize', function () {
     if (document.querySelector('[data-line-stops]')) layoutServiceLine();
+    alignTabLens(tabActiveIndex(), true);
   });
   // Android draws edge-to-edge without resizing the page for the keyboard; keep
   // the focused field in view above it.
@@ -2571,9 +4214,61 @@
   });
   window.addEventListener('online', function () {
     if (androidPaired() && !syncInFlight) androidSync(true);
+    else if (androidNeedsRedeem()) androidUpgradePairing();
   });
   window.__gloveskyOnResume = function () {
     if (androidPaired() && !syncInFlight) androidSync(true);
+    else if (androidNeedsRedeem()) androidUpgradePairing();
+    syncReminderAlarms();
+  };
+
+  // Notification actions from the Android shell: open the Reminders section
+  // (content tap) or mark the reminder done (Done action). The notification
+  // payload is {action: "open_reminders"|"reminder_done", id}.
+  function focusReminderCard(id) {
+    if (!id) return;
+    var card = null;
+    var cards = document.querySelectorAll('.rem[data-rem-id]');
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].getAttribute('data-rem-id') === id) { card = cards[i]; break; }
+    }
+    if (!card) return;
+    var details = card.closest ? card.closest('details') : null;
+    if (details) details.open = true;
+    card.classList.add('rem-flash');
+    try { card.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); } catch (e) { /* ignore */ }
+    setTimeout(function () { card.classList.remove('rem-flash'); }, 1700);
+  }
+
+  window.__gloveskyNotificationAction = function (raw) {
+    var data = null;
+    try { data = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { data = null; }
+    if (!data || !data.action) return;
+    var id = String(data.id || '');
+    var rec = id ? findLive(id) : null;
+    if (rec && rec.vehicleId) {
+      var cur = currentVehicle();
+      if (!cur || cur.id !== rec.vehicleId) {
+        var tv = C.vehicleById(state.doc.records, rec.vehicleId);
+        if (tv) { state.prefs.selectedVehicleId = tv.id; savePrefs(); }
+      }
+    }
+    if (data.action === 'reminder_done' && rec && rec.type === 'reminder') {
+      state.view = 'reminders';
+      markReminderDone(id);
+      setTimeout(function () { focusReminderCard(id); }, 80);
+      return;
+    }
+    if (data.action === 'open_reminders' || data.action === 'reminder_done') {
+      if (!currentVehicle()) return;
+      if (state.view !== 'reminders') {
+        state.view = 'reminders';
+        renderFluid();
+      } else {
+        render();
+      }
+      setTimeout(function () { focusReminderCard(id); }, 80);
+    }
   };
 
   // Android system Back: close the open sheet/menu, else return to the
@@ -2632,6 +4327,7 @@
       updatePairPrompt();
       checkPairRequests();
       if (res && res.ok) toast(allow ? ('Paired with ' + name) : 'Pair request declined');
+      if (res && res.ok && allow) window.__gloveskyRemoteChange();
     }).catch(function () { /* ignore */ });
   }
 
@@ -2686,6 +4382,7 @@
       e.preventDefault();
       var view = el.getAttribute('data-view');
       if (view && view !== state.view) {
+        haptic('light');
         state.view = view;
         renderFluid();
       }
@@ -2703,7 +4400,9 @@
     if (act === 'edit') {
       e.preventDefault();
       var rec = findLive(el.getAttribute('data-id'));
-      if (rec) openEdit(rec); else render();
+      if (!rec) { render(); return; }
+      if (el.getAttribute('data-type') === 'fuel') openFillUpModal(rec);
+      else openEdit(rec);
       return;
     }
     if (act === 'stop-group') {
@@ -2717,11 +4416,20 @@
       if (rv) requestDeleteVehicle(rv);
       return;
     }
+    if (act === 'sync-now') {
+      e.preventDefault();
+      if (!androidPaired() || syncInFlight) return;
+      androidSync(false);
+      return;
+    }
     if (act === 'close-modal') { e.preventDefault(); closeModal(); return; }
     if (act === 'modal-delete') { e.preventDefault(); if (modalHandlers.onDelete) modalHandlers.onDelete(); return; }
     if (act === 'costs-tab') {
-      state.costsTab = el.getAttribute('data-tab') === 'income' ? 'income' : 'costs';
-      render();
+      e.preventDefault();
+      var ctab = el.getAttribute('data-tab');
+      state.costsTab = ctab === 'income' ? 'income' : (ctab === 'fuel' ? 'fuel' : 'costs');
+      if (state.view !== 'costs') { state.view = 'costs'; renderFluid(); }
+      else render();
       return;
     }
     if (act === 'appearance') {
@@ -2792,7 +4500,38 @@
       decidePair(el.getAttribute('data-id') || '', el.getAttribute('data-allow') === '1');
       return;
     }
+    if (act === 'rotate-code') {
+      e.preventDefault();
+      fetch('/api/v1/ui-pair/rotate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}'
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
+        if (!res || !res.ok) { toast('Could not change the pairing code.'); return; }
+        if (state.meta) state.meta.pairCode = res.pairCode;
+        render();
+        toast('New pairing code set');
+      }).catch(function () { toast('Could not change the pairing code.'); });
+      return;
+    }
+    if (act === 'forget-device') {
+      e.preventDefault();
+      var devId = el.getAttribute('data-id') || '';
+      if (!devId) return;
+      fetch('/api/v1/ui-devices/forget', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: devId })
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
+        if (!res || !res.ok) { toast('Could not forget that phone.'); return; }
+        if (state.meta) state.meta.devices = res.devices || [];
+        render();
+        toast('Phone forgotten');
+      }).catch(function () { toast('Could not forget that phone.'); });
+      return;
+    }
     if (act === 'export') { e.preventDefault(); exportBackup(); return; }
+    if (act === 'export-report') { e.preventDefault(); exportReport(el.getAttribute('data-format')); return; }
     if (act === 'import') {
       e.preventDefault();
       pickImport('backup');
@@ -2801,6 +4540,11 @@
     if (act === 'import-drivvo') {
       e.preventDefault();
       pickImport('drivvo');
+      return;
+    }
+    if (act === 'import-fuelio') {
+      e.preventDefault();
+      pickImport('fuelio');
       return;
     }
     if (act === 'add-item') {
@@ -2866,8 +4610,9 @@
     var wraps = document.querySelectorAll('#modalRoot .modal-backdrop');
     if (!wraps.length) return false;
     var top = wraps[wraps.length - 1];
-    if (top.parentNode) top.parentNode.removeChild(top);
-    if (!document.querySelectorAll('#modalRoot .modal-backdrop').length) closeModal();
+    if (top.classList.contains('closing')) return true;
+    if (wraps.length > 1) { dismissConfirm(top, null); return true; }
+    closeModal();
     return true;
   }
 
@@ -2895,6 +4640,8 @@
 
   // ---------- go ----------
 
+  wireTabGlass();
+  wireModalScrollLock();
   load();
 })();
 

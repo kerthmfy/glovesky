@@ -1,0 +1,23 @@
+appId: com.personal.glovesky
+---
+# The station dropdown is a native list (no keyboard); picking "Other station…"
+# reveals the text input for a custom name.
+- launchApp:
+    clearState: true
+- runFlow: "setup.yaml"
+- tapOn: "Costs"
+- tapOn: "Fuel.*"
+- tapOn: "Log fill-up"
+- hideKeyboard
+- tapOn:
+    id: "f_stationPick"
+- scrollUntilVisible:
+    element:
+      text: "Other station.*"
+- tapOn: "Other station.*"
+- assertVisible:
+    id: "f_station"
+- tapOn:
+    id: "f_station"
+- inputText: "Tio Gas"
+- assertVisible: "Tio Gas"
