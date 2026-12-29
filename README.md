@@ -2,14 +2,14 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="Sources/icon/logo-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="Sources/icon/logo-light.svg">
-    <img src="Sources/icon/logo-light.svg" alt="Glovesky — the greatest logbook to your whip, for real" width="560">
+    <img src="Sources/icon/logo-light.svg" alt="Glovesky — the greatest logbook to your whip, for real." width="560">
   </picture>
 </p>
 
 # Glovesky
 
 <p align="center">
-  <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111113">
+  <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111113?logo=apple&logoColor=white">
   <img alt="Android 7+" src="https://img.shields.io/badge/Android-7%2B-3DDC84">
   <img alt="Rust hub" src="https://img.shields.io/badge/Rust-hub-000000">
   <img alt="Kotlin Android shell" src="https://img.shields.io/badge/Kotlin-Android-7F52FF">
