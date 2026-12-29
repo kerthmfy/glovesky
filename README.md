@@ -1,18 +1,37 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Sources/icon/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="Sources/icon/logo-light.svg">
+    <img src="Sources/icon/logo-light.svg" alt="Glovesky — the greatest logbook to your whip, for real" width="560">
+  </picture>
+</p>
+
 # Glovesky
+
+<p align="center">
+  <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111113?style=flat-square&logo=apple&logoColor=white">
+  <img alt="Android 7+" src="https://img.shields.io/badge/Android-7%2B-3DDC84?style=flat-square&logo=android&logoColor=white">
+  <img alt="Rust hub" src="https://img.shields.io/badge/Rust-hub-000000?style=flat-square&logo=rust&logoColor=white">
+  <img alt="Kotlin Android shell" src="https://img.shields.io/badge/Kotlin-Android-7F52FF?style=flat-square&logo=kotlin&logoColor=white">
+  <img alt="Vanilla JS UI" src="https://img.shields.io/badge/UI-vanilla%20JS-F7DF1E?style=flat-square&logo=javascript&logoColor=black">
+  <img alt="No account, offline first" src="https://img.shields.io/badge/no%20account-offline%20first-0E9F76?style=flat-square">
+  <img alt="Tests: 36 unit, 24 sync" src="https://img.shields.io/badge/tests-36%20unit%20%C2%B7%2024%20sync-0E9F76?style=flat-square">
+</p>
 
 A subscription-free vehicle manager for personal use: services, costs, income, reminders and reports for every vehicle you own. It is a native macOS app that stores everything on your Mac and syncs over your local Wi-Fi with an Android app. No account, no ads, no cloud.
 
 ## What it does
 
-- **Vehicles** — cars, motorcycles, trucks, vans; km or miles; starting odometer per vehicle.
+- **Vehicles** — scooters, motorcycles, cars, vans, trucks and buses; km or miles; starting odometer per vehicle.
 - **Services** — oil changes, tires, brakes and other visits, with line items, discount, shop, date, odometer and notes.
 - **Fuel** — fill-ups with a **Trip meter / Total odometer** dropdown (trip adds to your last reading and shows the resulting total), price per litre, total cost and litres (type any two and the third calculates itself, e.g. price/L then total fills in the litres), a grouped fuel-type dropdown (RON 80–110 gasoline grades, diesel and other fuels), full-tank switch and notes. The station picker starts with a **country** dropdown (default from your region, remembered; 59 curated country lists plus Worldwide popular brands), then a **station dropdown** of recent and favorite stations and that country's brands — the keyboard only appears when you pick **Other station…** to type a custom name — all bundled offline. Full-to-full tank economy shows km/L and cost per km per tank, a 12-tank trend, best and average — partial fills fold into the next full tank. Fill-ups are Fuel costs, so totals and Reports stay in step; Fuel is a tab in Costs plus a card on the Dashboard.
-- **Costs & income** — insurance, registration, tax, tolls, parking, fines, plus rideshare/delivery income to offset the vehicle.
-- **Reminders** — by date, by odometer, or both; repeating reminders roll on to the next due date/reading when marked done. On the Mac, date reminders raise notifications (7 days before and on the day); on Android they become on-device notifications at 09:00 on the due date (armed through `AlarmManager`, re-armed after a reboot, notification permission asked the first time a dated reminder is saved — nothing leaves the phone). Android notifications carry **Done** and **Snooze** actions (Snooze re-arms the reminder for 09:00 the next day) and tapping one opens the reminder in the Reminders section.
-- **Reports** — cost, income and balance per day and per km/mi for this month, 3 months, this year or all time, with a 12-month chart and category breakdown. Any report exports as a **CSV** or a colour-coded **PDF** with the gauge mark and GLVSKY wordmark (summary cards, category bars and the period's entries), saved through the Mac save panel, the Android document picker or a browser download.
+- **Money** — fuel, other costs (insurance, registration, tax, tolls, parking, fines) and earnings (rideshare, delivery, reimbursements) to offset the vehicle. New installs open with a swipeable four-step welcome (intro, what you ride, units and currency, name and optional odometer), and a small Get started checklist on the Dashboard points to the first fill-up, service or reminder until they are done.
+- **Reminders** — by date, by the latest odometer reading you log, or both (odometer reminders move only when you log a fill-up or service — no live tracking). Repeat choices are plain (every month, every 6 months, every 5,000 km) with a custom option, and repeating reminders roll on to the next due date/reading when marked done. On the Mac, date reminders raise notifications (7 days before and on the day); on Android they become on-device notifications at 09:00 on the due date (armed through `AlarmManager`, re-armed after a reboot, notification permission asked the first time a dated reminder is saved — nothing leaves the phone). Android notifications carry **Done** and **Snooze** actions (Snooze re-arms the reminder for 09:00 the next day) and tapping one opens the reminder in the Reminders section.
+- **Reports** — a plain-language summary of spending, earnings, balance and cost per km for this month, 3 months, this year or all time first, with the detailed per-day/per-km cards, 12-month chart and category breakdown behind Show detailed report. Any report exports as a **CSV** or a colour-coded **PDF** with the gauge mark and GLVSKY wordmark (summary cards, category bars and the period's entries), saved through the Mac save panel, the Android document picker or a browser download.
 - **Backup** — export/import all records as one JSON file; on Android the export goes through the system document picker so you choose where it lands (Downloads, Drive, etc.).
 - **Drivvo import** — bring a Drivvo import sheet (the Google Sheets template with the `##Vehicles`, `##Refuelling`, `##Service`, `##Expense`, `##Income` sections) in as CSV. Fill-ups become Fuel costs, services keep their items, shop, date and odometer, and income keeps its amounts; example rows, `##Route` and `##Drivers` are skipped. Re-importing the same sheet updates instead of duplicating.
 - **Fuelio import** — bring a Fuelio CSV export (`## Vehicle`, `## Log`, `## FavStations`) in as CSV: vehicles (make, model, year, plate, tank capacity, km/mi) and fill-ups (date, odometer, litres, full tank, total, price per litre, station, notes) are imported keyed by Fuelio's `guid`, so re-importing updates instead of duplicating; favorites come over as station favorites. CSV files are auto-detected, so picking either import works.
+- **Merging Drivvo and Fuelio** — when a CSV arrives for a ride you already have, Glovesky asks which ride it belongs to, suggesting one by the same plate, name, model or brand. Merge keeps the existing ride's name and details (filling blank ones like plate, year or tank capacity), joins its entries onto that one ride, and folds away any earlier separate import of the same CSV — so fuel logs and maintenance live together.
 - **Currency** — picker with 26 currencies (Philippine peso is the default, shown as ₱); the choice is per device and stored with your display prefs.
 - **Sync** — the Mac is the hub; each device keeps its own copy and merges both ways. Pairing is plug-and-play: on the phone tap Find my Mac (it scans the local Wi-Fi for your Mac's hub), tap the Mac it finds and confirm, then tap Allow in the Mac window; or scan the QR code from the Mac's Garage with the phone camera (the phone asks you to confirm the Mac first and only accepts a private LAN address); or enter the address and 6-digit code by hand. Each phone gets its own device key and signs every sync with it, and you can forget a phone or rotate the pairing code in Garage. On the phone every change saves locally first, then syncs on its own: shortly after an edit, when the app returns to the foreground, and every 15 s while it is open, so it catches the Mac as soon as it is reachable. The Mac window refreshes live when the phone pushes records.
 
@@ -71,7 +90,7 @@ Run the Mac app headless (useful for tests or leaving the hub on):
 ## Tests
 
 ```bash
-node --test web/tests/core.test.mjs      # domain logic (32 tests)
+node --test web/tests/core.test.mjs      # domain logic (36 tests)
 node scripts/test-sync.mjs               # sync protocol + security checks against a live headless hub
 ```
 
