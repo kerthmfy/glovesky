@@ -9,13 +9,13 @@
 # Glovesky
 
 <p align="center">
-  <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111113?style=flat-square&logo=apple&logoColor=white">
-  <img alt="Android 7+" src="https://img.shields.io/badge/Android-7%2B-3DDC84?style=flat-square&logo=android&logoColor=white">
-  <img alt="Rust hub" src="https://img.shields.io/badge/Rust-hub-000000?style=flat-square&logo=rust&logoColor=white">
-  <img alt="Kotlin Android shell" src="https://img.shields.io/badge/Kotlin-Android-7F52FF?style=flat-square&logo=kotlin&logoColor=white">
-  <img alt="Vanilla JS UI" src="https://img.shields.io/badge/UI-vanilla%20JS-F7DF1E?style=flat-square&logo=javascript&logoColor=black">
-  <img alt="No account, offline first" src="https://img.shields.io/badge/no%20account-offline%20first-0E9F76?style=flat-square">
-  <img alt="Tests: 36 unit, 24 sync" src="https://img.shields.io/badge/tests-36%20unit%20%C2%B7%2024%20sync-0E9F76?style=flat-square">
+  <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111113">
+  <img alt="Android 7+" src="https://img.shields.io/badge/Android-7%2B-3DDC84">
+  <img alt="Rust hub" src="https://img.shields.io/badge/Rust-hub-000000">
+  <img alt="Kotlin Android shell" src="https://img.shields.io/badge/Kotlin-Android-7F52FF">
+  <img alt="Vanilla JS UI" src="https://img.shields.io/badge/UI-vanilla%20JS-323330">
+  <img alt="No account, offline first" src="https://img.shields.io/badge/no%20account-offline%20first-0E9F76">
+  <img alt="Tests: 36 unit, 24 sync" src="https://img.shields.io/badge/tests-36%20unit%20%C2%B7%2024%20sync-0E9F76">
 </p>
 
 A subscription-free vehicle manager for personal use: services, costs, income, reminders and reports for every vehicle you own. It is a native macOS app that stores everything on your Mac and syncs over your local Wi-Fi with an Android app. No account, no ads, no cloud.
