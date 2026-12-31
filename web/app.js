@@ -113,32 +113,11 @@
   };
 
   // The glovebox/toolkit brand mark sits beside the unchanged custom GLVSKY
-  // lettering: a dark tile with a cream open glovebox, wrench, drop-down door
-  // and vermilion latch — shaded so the compartment reads at header size.
+  // lettering: the shaded cream glovebox on its dark rounded tile.
   var GLVSKY_WORDMARK_D = 'M 25.31 17.83 C 21.3 12.5 15.01 11.68 10.29 15.86 C 5.57 20.05 3.73 28.08 5.91 35.05 C 8.08 42.01 13.65 45.97 19.22 44.5 C 24.79 43.03 28.8 36.54 28.8 29 L 16.3 29 M 44.2 10 L 44.2 44.4 L 59.6 44.4 M 71.48 5.5 L 81.68 44.5 L 91.88 5.5 M 81.68 44.5 L 81.68 57 M 71.08 5.8 L 65.98 4.2 M 92.28 5.8 L 97.18 4.2 M 85.38 44.5 C 85.38 42.46 83.72 40.8 81.68 40.8 C 79.63 40.8 77.98 42.46 77.98 44.5 C 77.98 46.54 79.63 48.2 81.68 48.2 C 83.72 48.2 85.38 46.54 85.38 44.5 M 128.03 15.8 C 125.81 12.6 122.47 13 119.69 13 C 115.23 13 109.3 14.6 109.3 18.8 C 109.3 23.8 114.49 25.8 119.5 29 C 124.51 32.2 129.7 34.2 129.7 39.2 C 129.7 43.4 123.77 45 119.31 45 C 116.53 45 113.19 45.4 110.97 42.2 M 145.5 10 L 145.5 48 M 161 12.3 L 147.1 29 L 161 45.7 M 176.35 11.8 L 185.85 28.2 L 195.35 11.8 M 185.85 28.2 L 185.85 48';
 
   function wordmark() {
-    return '<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none">' +
-        '<rect x="1" y="1" width="38" height="38" rx="9" fill="#17191D" stroke="#2C3037" stroke-width="1"/>' +
-        '<rect x="4.1" y="23" width="31.8" height="2" rx="1" fill="#07080A" opacity=".7"/>' +
-        '<path fill="#F1EEE6" d="M9.2 8 H30.8 Q32.8 8 33.8 9.8 L35.6 13 Q35.9 14 35.7 15.1 L34.9 21.5 Q34.7 23.6 32.6 23.6 H7.4 Q5.3 23.6 5.1 21.5 L4.3 15.1 Q4.1 14 4.4 13 L6.2 9.8 Q7.2 8 9.2 8 Z"/>' +
-        '<path fill="#C9C4BA" d="M5.5 21.9 Q20 23.3 34.5 21.9 L34.4 22.5 Q34.1 23.6 32.6 23.6 H7.4 Q5.9 23.6 5.6 22.5 Z"/>' +
-        '<path fill="#5C6068" d="M10.4 10.9 H29.6 L32.2 14.4 V19.2 Q32.2 20.5 30.9 20.5 H9.1 Q7.8 20.5 7.8 19.2 V14.4 Z"/>' +
-        '<path fill="#15181C" d="M10.7 11.4 H29.3 L31.5 14.7 V19.3 Q31.5 19.6 30.4 19.6 H9.6 Q8.5 19.6 8.5 19.3 V14.7 Z"/>' +
-        '<path fill="#20242A" d="M9.4 17.4 Q20 19 30.6 17.4 V18.6 Q20 20.2 9.4 18.6 Z"/>' +
-        '<path fill="#3B3F46" opacity=".8" d="M9.1 14.6 L10.3 12.1 V18.5 L9.1 19.2 Z M30.9 14.6 L29.7 12.1 V18.5 L30.9 19.2 Z"/>' +
-        '<g stroke="#A0A5AE" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' +
-          '<path d="M14.1 13.7 L11 12.7 L9.6 15.5 L11 18.3 L14.1 17.3"/>' +
-          '<path d="M14.1 15.5 H25.3"/>' +
-          '<circle cx="27.4" cy="15.5" r="2.15"/>' +
-        '</g>' +
-        '<rect x="16.2" y="8.55" width="7.6" height="1.8" rx=".7" fill="#D2402F"/>' +
-        '<path fill="#07080A" d="M6.4 23.8 H33.6 L35.2 25.5 H4.8 Z"/>' +
-        '<path fill="#F1EEE6" d="M8.2 24.8 H31.8 Q33 24.8 33.5 25.9 L36.4 30.7 Q37.4 33.1 34.8 33.7 H5.2 Q2.6 33.1 3.6 30.7 L6.5 25.9 Q7 24.8 8.2 24.8 Z"/>' +
-        '<path fill="#C9C4BA" opacity=".8" d="M4 31.4 Q20 33.2 36 31.4 L35.2 33 Q20 34.7 4.8 33 Z"/>' +
-        '<rect x="15.4" y="27.2" width="9.2" height="4.2" rx="1.1" fill="#202329"/>' +
-        '<rect x="17.5" y="28.35" width="5" height="2" rx=".6" fill="#D2402F"/>' +
-      '</svg>' +
+    return '<img class="brand-mark" src="brand-mark.png" alt="" aria-hidden="true">' +
       '<svg class="wordmark" viewBox="0 0 200 62" role="img" aria-label="GLVSKY" fill="none" stroke="currentColor" stroke-width="7.2" stroke-linecap="butt" stroke-linejoin="round">' +
         '<path d="' + GLVSKY_WORDMARK_D + '"/>' +
       '</svg>';

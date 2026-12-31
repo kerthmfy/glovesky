@@ -22,7 +22,7 @@ chmod +x "$APP/Contents/MacOS/Glovesky"
 
 rm -rf "$APP/Contents/Resources/web"
 mkdir -p "$APP/Contents/Resources/web"
-for f in index.html style.css material.css boot.js core.js stations.js qrcode.js material.js app.js icon.png; do
+for f in index.html style.css material.css boot.js core.js stations.js qrcode.js material.js app.js icon.png brand-mark.png; do
   cp "$ROOT/web/$f" "$APP/Contents/Resources/web/$f"
 done
 cp -R "$ROOT/web/fonts" "$APP/Contents/Resources/web/fonts"

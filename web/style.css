@@ -265,7 +265,7 @@ a { color: var(--primary-ink); }
 }
 
 .brand { display: flex; align-items: center; gap: 10px; padding: 0; flex: none; }
-.brand-mark { width: 30px; height: 30px; display: block; flex: none; color: var(--ink); }
+.brand-mark { width: 30px; height: 30px; display: block; flex: none; object-fit: contain; }
 .wordmark { height: 30px; width: auto; display: block; flex: none; color: var(--ink); }
 
 .vehicle-switch { padding: 0; margin-left: auto; width: 360px; max-width: 42vw; }

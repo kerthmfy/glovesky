@@ -127,7 +127,7 @@ rm -rf "$BUILD"
 mkdir -p "$BUILD/gen" "$BUILD/classes" "$BUILD/dex" "$BUILD/assets/web" "$BUILD/res" "$BUILD/axres" "$DIST"
 
 echo "== staging web assets =="
-for f in index.html style.css material.css boot.js core.js stations.js qrcode.js material.js app.js icon.png; do
+for f in index.html style.css material.css boot.js core.js stations.js qrcode.js material.js app.js icon.png brand-mark.png; do
   cp "$ROOT/web/$f" "$BUILD/assets/web/$f"
 done
 cp -R "$ROOT/web/fonts" "$BUILD/assets/web/fonts"
