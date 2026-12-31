@@ -1,4 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Glovesky</string>
+    <string name="widget_description">Odometer, last fill-up, next reminder and quick actions</string>
+    <string name="widget_reminders_label">Glovesky Reminders</string>
+    <string name="widget_reminders_description">Next reminders at a glance</string>
+    <string name="widget_fuel_label">Glovesky Fuel</string>
+    <string name="widget_fuel_description">Last fill-up, tank economy and quick fill-up</string>
+    <string name="widget_costs_label">Glovesky Money</string>
+    <string name="widget_costs_description">This month\'s spending, earnings and balance</string>
+    <string name="widget_mini_label">Glovesky Mini</string>
+    <string name="widget_mini_description">Compact odometer, reminders and quick actions</string>
+    <string name="shortcut_fuel">Fill-up</string>
+    <string name="shortcut_fuel_long">Log a fill-up</string>
+    <string name="shortcut_service">Service</string>
+    <string name="shortcut_service_long">Log a service</string>
+    <string name="shortcut_expense">Expense</string>
+    <string name="shortcut_expense_long">Add an expense</string>
 </resources>

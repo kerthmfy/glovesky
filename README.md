@@ -18,6 +18,18 @@
   <img alt="Tests: 36 unit, 24 sync" src="https://img.shields.io/badge/tests-36%20unit%20%C2%B7%2024%20sync-0E9F76">
 </p>
 
+<p align="center">
+  <img src="Sources/icon/readme-showcase.png" alt="Glovesky on macOS and Android — dashboard with the Service Line, fuel log, reminders, reports and glass navigation" width="880">
+</p>
+
+<p align="center">
+  <img src="Sources/icon/screenshots/android-dashboard.png" alt="Glovesky on Android — dashboard" width="240">
+  &nbsp;
+  <img src="Sources/icon/screenshots/android-fuel.png" alt="Glovesky on Android — fuel economy" width="240">
+  &nbsp;
+  <img src="Sources/icon/screenshots/android-reminders.png" alt="Glovesky on Android — reminders" width="240">
+</p>
+
 A private, offline-first vehicle logbook for **macOS** and **Android**. Track services, fuel, costs, income and reminders for every ride you own — stored on your Mac, synced to your phone over local Wi-Fi. No account, no ads, no cloud.
 
 ## What it does
@@ -46,6 +58,10 @@ A private, offline-first vehicle logbook for **macOS** and **Android**. Track se
 - Plain repeat choices (every month, every 6 months, every 5,000 km) plus custom repeat; repeating reminders roll forward when marked done.
 - **macOS:** notifications 7 days before and on the day.
 - **Android:** on-device notifications at 09:00 on the due date (`AlarmManager`, re-armed after reboot, notification permission asked on first dated reminder). **Done** and **Snooze** actions included; Snooze re-arms for 09:00 next day and tapping opens the reminder.
+
+### Android extras
+- Home-screen widgets (all follow system light/dark): **Glovesky** dashboard (odometer, last fill-up, next reminder and quick actions), **Glovesky Mini** (compact 2×2 version), **Glovesky Reminders** (next three reminders, overdue/soon tinted), **Glovesky Fuel** (last fill-up and full-to-full tank economy with best/average), and **Glovesky Money** (this month's spending, earnings and balance with Expense/Income actions).
+- Launcher shortcuts for **Fill-up**, **Service** and **Expense**.
 
 ### Reports & backup
 - Plain-language summary of spending, earnings, balance and cost per km for this month, 3 months, this year or all time, with per-day/per-km cards, 12-month chart and category breakdown behind **Show detailed report**.
@@ -86,7 +102,7 @@ One shared codebase serves all three shells.
 
 **Data:** `~/Library/Application Support/Glovesky/data.json` on the Mac, and the app's private files directory on Android. If `~/Library/Application Support/DrivvoPersonal/data.json` from before the rename exists, the Mac app keeps using that folder so no records are lost.
 
-**Credits:** Familjen Grotesk and JetBrains Mono (OFL), Phosphor Icons (MIT), Material Symbols Rounded (Apache 2.0), ZXing (Apache 2.0), qrcode-generator (MIT), OpenStreetMap data (ODbL 1.0). Licenses live in `web/licenses/`.
+**Credits:** Familjen Grotesk and JetBrains Mono (OFL), Fluent System Icons (MIT), Material Symbols Rounded (Apache 2.0), ZXing (Apache 2.0), qrcode-generator (MIT), OpenStreetMap data (ODbL 1.0). Licenses live in `web/licenses/`.
 
 </details>
 

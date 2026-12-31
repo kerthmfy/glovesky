@@ -552,6 +552,142 @@ test('importFuelioCsv: converts gallons and offers a fallback vehicle for log-on
   assert.equal(res2.counts.fillups, 1);
 });
 
+test('suggestMergeTarget matches plate, name, model or brand', () => {
+  const existing = [
+    { id: 'v1', type: 'vehicle', name: 'Mio Gravis', make: 'Yamaha', model: 'Mio Gravis (BKV3)', plate: '', year: null, updatedAt: 1 },
+    { id: 'v2', type: 'vehicle', name: 'Civic', make: 'Honda', model: 'Civic', plate: 'ABC 1234', year: 2019, updatedAt: 1 }
+  ];
+  const byBrand = C.suggestMergeTarget({ name: 'Gravissimo', make: 'Yamaha', model: '2026', plate: 'O3258H' }, existing);
+  assert.equal(byBrand.id, 'v1');
+  assert.equal(byBrand.reason, 'Same brand');
+  const byPlate = C.suggestMergeTarget({ name: 'Other', make: '', model: '', plate: 'abc-1234' }, existing);
+  assert.equal(byPlate.id, 'v2');
+  assert.equal(byPlate.reason, 'Same plate');
+  assert.equal(C.suggestMergeTarget({ name: 'Nope', make: 'Suzuki', model: 'Raider', plate: 'X1' }, existing), null);
+});
+
+test('importFuelioCsv: merge folds fill-ups into an existing ride and updates blank details', () => {
+  const drivvo = C.importDrivvoCsv([
+    '##Vehicles,', 'Name,Brand,Model,Plate,FuelCapacity,Year,Notes',
+    'Civic,Honda,Civic,,50,2019,',
+    '##Service,', 'Vehicle,Odometer,Date,TotalCost,ServiceName,Local,Latitude,Longitude,Notes',
+    'Civic,14500,2026-01-02 09:00:00,1500,Oil change,Shop,0,0,'
+  ].join('\n'), [], 'mac');
+  const target = drivvo.records.find(r => r.type === 'vehicle');
+  assert.ok(target);
+
+  const fuelio = [
+    '"## Vehicle"',
+    '"Name","Description","DistUnit","FuelUnit","ConsumptionUnit","ImportCSVDateFormat","VIN","Insurance","Plate","Make","Model","Year","TankCount","Tank1Type","Tank2Type","Active","Tank1Capacity"',
+    '"Gravissimo","","0","0","3","yyyy-MM-dd","","","O3258H","Yamaha","2026","2026","1","100","0","1","4.2"',
+    '"## Log"',
+    '"Data","Odo (km)","Fuel (litres)","Full","Price (optional)","City (optional)","guid"',
+    '"2026-12-24 22:13","12590.0","3.016","1","205.69","Antipolo - Shell","log-1"'
+  ].join('\n');
+
+  const preview = C.importFuelioCsv(fuelio, drivvo.records, 'mac');
+  assert.equal(preview.ok, true);
+  assert.equal(preview.vehiclesInfo.length, 1);
+  assert.equal(preview.vehiclesInfo[0].name, 'Gravissimo');
+  assert.equal(preview.vehiclesInfo[0].make, 'Yamaha');
+
+  const merged = C.importFuelioCsv(fuelio, drivvo.records, 'mac', { mergeVehicleId: target.id });
+  assert.equal(merged.ok, true);
+  assert.equal(merged.counts.vehicles, 0);
+  const vOut = merged.records.filter(r => r.type === 'vehicle');
+  assert.equal(vOut.length, 1);
+  assert.equal(vOut[0].id, target.id);
+  assert.equal(vOut[0].name, 'Civic'); // keeps the ride's existing identity
+  assert.equal(vOut[0].plate, 'O3258H');
+  assert.equal(vOut[0].tankCapacity, 4.2);
+  assert.equal(vOut[0].initialOdometer, 12590);
+  const fill = merged.records.find(r => r.type === 'expense');
+  assert.equal(fill.vehicleId, target.id);
+  assert.equal(fill.amount, 205.69);
+  assert.equal(fill.fullTank, true);
+  assert.equal(merged.counts.fillups, 1);
+
+  const combined = C.mergeRecords(drivvo.records, merged.records);
+  assert.equal(C.vehicles(combined).length, 1);
+  assert.equal(combined.filter(r => r.type === 'expense' && r.category === 'Fuel').length, 1);
+});
+
+test('importFuelioCsv: merging folds a previously separate Fuelio ride into the target without duplicates', () => {
+  const drivvo = C.importDrivvoCsv([
+    '##Vehicles,', 'Name,Brand,Model,Plate,FuelCapacity,Year,Notes',
+    'Mio Gravis,Yamaha,Mio Gravis (BKV3),,,,',
+    '##Service,', 'Vehicle,Odometer,Date,TotalCost,ServiceName,Local,Latitude,Longitude,Notes',
+    'Mio Gravis,500,2025-12-05 00:00:00,250,Oil Change,,,,'
+  ].join('\n'), [], 'mac');
+  const fuelio = [
+    '"## Vehicle"',
+    '"Name","Description","DistUnit","FuelUnit","ConsumptionUnit","ImportCSVDateFormat","VIN","Insurance","Plate","Make","Model","Year","TankCount","Tank1Type","Tank2Type","Active","Tank1Capacity"',
+    '"Gravissimo","","0","0","3","yyyy-MM-dd","","","O3258H","Yamaha","2026","2026","1","100","0","1","4.2"',
+    '"## Log"',
+    '"Data","Odo (km)","Fuel (litres)","Full","Price (optional)","City (optional)","guid"',
+    '"2026-12-24 22:13","12590.0","3.016","1","205.69","Antipolo - Shell","log-1"'
+  ].join('\n');
+  // Both apps were imported separately before.
+  const separate = C.importFuelioCsv(fuelio, drivvo.records, 'mac');
+  const both = C.mergeRecords(drivvo.records, separate.records);
+  assert.equal(C.vehicles(both).length, 2);
+  const target = both.find(r => r.type === 'vehicle' && r.name === 'Mio Gravis');
+  const oldFuelio = both.find(r => r.type === 'vehicle' && r.name === 'Gravissimo');
+  assert.ok(target && oldFuelio);
+
+  const merged = C.importFuelioCsv(fuelio, both, 'mac', { mergeVehicleId: target.id });
+  const out = C.mergeRecords(both, merged.records);
+  assert.equal(C.vehicles(out).length, 1);
+  assert.equal(C.vehicles(out)[0].id, target.id);
+  const fuels = out.filter(r => r.type === 'expense' && r.category === 'Fuel' && !r.deleted);
+  assert.equal(fuels.length, 1);
+  assert.equal(fuels[0].vehicleId, target.id);
+  assert.equal(out.find(r => r.id === oldFuelio.id).deleted, true);
+
+  // Re-importing the same file with the same target stays stable.
+  const again = C.importFuelioCsv(fuelio, out, 'mac', { mergeVehicleId: target.id });
+  const out2 = C.mergeRecords(out, again.records);
+  assert.equal(C.vehicles(out2).length, 1);
+  assert.equal(out2.filter(r => r.type === 'expense' && r.category === 'Fuel' && !r.deleted).length, 1);
+});
+
+test('importDrivvoCsv: merging into a differently named ride moves the entries and removes the old ride', () => {
+  const drivvoCsv = [
+    '##Vehicles,', 'Name,Brand,Model,Plate,FuelCapacity,Year,Notes',
+    'Mio Gravis,Yamaha,Mio Gravis (BKV3),,,,',
+    '##Service,', 'Vehicle,Odometer,Date,TotalCost,ServiceName,Local,Latitude,Longitude,Notes',
+    'Mio Gravis,500,2025-12-05 00:00:00,250,Oil Change,,,,'
+  ].join('\n');
+  const fuelio = [
+    '"## Vehicle"',
+    '"Name","Description","DistUnit","FuelUnit","ConsumptionUnit","ImportCSVDateFormat","VIN","Insurance","Plate","Make","Model","Year","TankCount","Tank1Type","Tank2Type","Active","Tank1Capacity"',
+    '"Gravissimo","","0","0","3","yyyy-MM-dd","","","O3258H","Yamaha","2026","2026","1","100","0","1","4.2"',
+    '"## Log"',
+    '"Data","Odo (km)","Fuel (litres)","Full","Price (optional)","City (optional)","guid"',
+    '"2026-12-24 22:13","12590.0","3.016","1","205.69","Antipolo - Shell","log-1"'
+  ].join('\n');
+  const firstFuelio = C.importFuelioCsv(fuelio, [], 'mac');
+  const firstDrivvo = C.importDrivvoCsv(drivvoCsv, firstFuelio.records, 'mac');
+  const both = C.mergeRecords(firstFuelio.records, firstDrivvo.records);
+  assert.equal(C.vehicles(both).length, 2);
+  const target = both.find(r => r.type === 'vehicle' && r.name === 'Gravissimo');
+  assert.ok(target);
+
+  const merged = C.importDrivvoCsv(drivvoCsv, both, 'mac', { mergeVehicleId: target.id });
+  assert.equal(merged.counts.vehicles, 0);
+  const svc = merged.records.find(r => r.type === 'service');
+  assert.equal(svc.vehicleId, target.id);
+  const out = C.mergeRecords(both, merged.records);
+  assert.equal(C.vehicles(out).length, 1);
+  assert.equal(C.vehicles(out)[0].name, 'Gravissimo');
+  assert.equal(out.filter(r => r.type === 'service' && !r.deleted).length, 1);
+  assert.equal(out.find(r => r.type === 'vehicle' && r.name === 'Mio Gravis').deleted, true);
+
+  const again = C.importDrivvoCsv(drivvoCsv, out, 'mac', { mergeVehicleId: target.id });
+  const out2 = C.mergeRecords(out, again.records);
+  assert.equal(out2.filter(r => r.type === 'service' && !r.deleted).length, 1);
+});
+
 test('normalizeDoc keeps favoriteStations, fuel odometer mode and station country', () => {
   const doc = C.normalizeDoc({ settings: { favoriteStations: ['Shell', ' Petron ', 'Shell', 42], fuelOdoMode: 'total', stationCountry: 'ph' } });
   assert.deepEqual(doc.settings.favoriteStations, ['Shell', 'Petron']);
@@ -684,4 +820,49 @@ test('reportPdf paginates long periods', () => {
   assert.ok(count > 1);
   assert.ok(pdf.includes('Page 1 of ' + count));
   assert.ok(pdf.includes('Entries \\(continued\\)'));
+});
+
+test('milestonesFor derives distance, fill-up and ownership milestones without storing records', () => {
+  const y = new Date().getFullYear();
+  const v = V({ name: 'Mio Gravis', initialOdometer: 500, purchaseDate: `${y - 2}-01-01` });
+  const records = [v, exp('f1', { category: 'Fuel', odometer: 12000, volume: 4, amount: 300, date: '2026-01-02' })];
+  for (let i = 0; i < 9; i++) records.push(exp('f' + (i + 2), { category: 'Fuel', odometer: 1000 + i, volume: 3, amount: 200, date: '2026-01-03' }));
+  const ms = C.milestonesFor(records, v);
+  const ids = ms.map(m => m.id);
+  assert.ok(ids.includes('odo:1000'));
+  assert.ok(ids.includes('odo:5000'));
+  assert.ok(ids.includes('odo:10000'));
+  assert.ok(ids.includes('fills:10'));
+  assert.ok(ids.includes('years:2'));
+  assert.equal(ms.find(m => m.id === 'odo:10000').title, '10,000 km with Mio Gravis');
+  assert.equal(records.filter(r => r.type === 'milestone').length, 0);
+});
+
+test('rewindData collects the year, fuel, best tank, top station, spending and distance', () => {
+  const v = V({ name: 'Mio Gravis', initialOdometer: 1000 });
+  const records = [
+    v,
+    exp('f1', { date: '2026-01-05', category: 'Fuel', amount: 200, volume: 3, pricePerUnit: 66.67, odometer: 1100, station: 'Shell', fullTank: true }),
+    exp('f2', { date: '2026-02-05', category: 'Fuel', amount: 300, volume: 4, pricePerUnit: 75, odometer: 1300, station: 'Shell', fullTank: true }),
+    exp('f3', { date: '2026-03-05', category: 'Fuel', amount: 250, volume: 3.5, pricePerUnit: 71.43, odometer: 1550, station: 'Petron', fullTank: true }),
+    svc('s1', { date: '2026-04-01', title: 'CVT service', items: [{ name: 'CVT service', cost: 900 }] }),
+    exp('e1', { date: '2026-05-01', category: 'Insurance', amount: 1200 }),
+    inc('i1', { date: '2026-06-01', amount: 500 }),
+    exp('old', { date: '2025-12-01', category: 'Toll', amount: 999 })
+  ];
+  const d = C.rewindData(records, v, 2026);
+  assert.equal(d.year, 2026);
+  assert.equal(d.entries, 6);
+  assert.equal(d.fills, 3);
+  assert.equal(d.liters, 10.5);
+  assert.equal(d.topStation, 'Shell');
+  assert.equal(d.topStationCount, 2);
+  assert.equal(d.sums.cost, 2850);
+  assert.equal(d.sums.income, 500);
+  assert.equal(d.sums.balance, 500 - 2850);
+  assert.equal(d.distance, 550);
+  assert.ok(Math.abs(d.bestKmPerL - 250 / 3.5) < 0.0001);
+  assert.equal(d.topCategory.name, 'Insurance');
+  assert.equal(d.topService.title, 'CVT service');
+  assert.equal(d.topService.amount, 900);
 });

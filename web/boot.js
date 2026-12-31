@@ -1,5 +1,12 @@
 (function () {
-  if (window.AndroidBridge) document.documentElement.setAttribute('data-platform', 'android');
+  if (window.AndroidBridge) {
+    document.documentElement.setAttribute('data-platform', 'android');
+    try {
+      if (typeof window.AndroidBridge.nativeLiquidBar === 'function' && window.AndroidBridge.nativeLiquidBar() === '1') {
+        document.documentElement.classList.add('native-liquid');
+      }
+    } catch (e) { /* fall back to the CSS glass bar */ }
+  }
   var mq = window.matchMedia('(prefers-color-scheme: dark)');
   var pref = 'system';
   try { pref = localStorage.getItem('glovesky.appearance') || 'system'; } catch (e) { pref = 'system'; }
@@ -17,6 +24,16 @@
     apply();
   };
   apply();
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (typeof window.__gloveskyIntroLeave === 'function') {
+        window.__gloveskyIntroLeave();
+        return;
+      }
+      var splash = document.getElementById('introSplash');
+      if (splash && !splash.classList.contains('leaving')) splash.classList.add('leaving');
+    }, 2800);
+  });
   if (/[?&]glass=1\b/.test(window.location.search)) document.documentElement.classList.add('native-glass');
   if (mq.addEventListener) mq.addEventListener('change', apply);
   else if (mq.addListener) mq.addListener(apply);

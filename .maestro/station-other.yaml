@@ -5,7 +5,7 @@ appId: com.personal.glovesky
 - launchApp:
     clearState: true
 - runFlow: "setup.yaml"
-- tapOn: "Costs"
+- tapOn: "Money"
 - tapOn: "Fuel.*"
 - tapOn: "Log fill-up"
 - hideKeyboard

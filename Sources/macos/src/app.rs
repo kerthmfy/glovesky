@@ -12,9 +12,11 @@ use crate::server;
 use crate::store::Store;
 use muda::accelerator::{Accelerator, Code, Modifiers};
 use muda::{Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::path::PathBuf;
+use std::process::{Command, Stdio};
 use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
 use tao::dpi::{LogicalSize, PhysicalPosition};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
@@ -128,6 +130,21 @@ pub fn run(store: Arc<Store>, web_dir: PathBuf, preferred_port: u16) -> Result<(
     });
 }
 
+// Keep the newest `keep` automatic backup files; keep == 0 keeps everything.
+fn rotate_auto_backups(dir: &PathBuf, keep: usize) {
+    if keep == 0 { return; }
+    let Ok(entries) = std::fs::read_dir(dir) else { return; };
+    let mut names: Vec<String> = entries
+        .filter_map(|e| e.ok())
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| n.starts_with("glovesky-auto-") && n.ends_with(".json"))
+        .collect();
+    names.sort_by(|a, b| b.cmp(a));
+    for name in names.into_iter().skip(keep) {
+        let _ = std::fs::remove_file(dir.join(name));
+    }
+}
+
 fn handle_ipc(webview: &wry::WebView, message: &str) {
     let Ok(value) = serde_json::from_str::<Value>(message) else { return; };
     match value.get("action").and_then(Value::as_str) {
@@ -161,6 +178,57 @@ fn handle_ipc(webview: &wry::WebView, message: &str) {
         Some("appearance") => {
             if let Some(mode) = value.get("appearance").and_then(Value::as_str) {
                 glass::set_appearance(mode);
+            }
+        }
+        Some("chooseBackupFolder") => {
+            if let Some(path) = rfd::FileDialog::new().pick_folder() {
+                let payload = json!({"ok": true, "path": path.to_string_lossy()}).to_string();
+                let script = format!("window.__gloveskyBackupFolder && window.__gloveskyBackupFolder({payload});");
+                let _ = webview.evaluate_script(&script);
+            } else {
+                let _ = webview.evaluate_script(
+                    "window.__gloveskyBackupFolder && window.__gloveskyBackupFolder({ok:false,error:'cancelled'});",
+                );
+            }
+        }
+        Some("autoBackup") => {
+            let manual = value.get("manual").and_then(Value::as_bool).unwrap_or(false);
+            let folder = value.get("folder").and_then(Value::as_str).unwrap_or("").trim();
+            let raw_name = value.get("filename").and_then(Value::as_str).unwrap_or("glovesky-auto.json");
+            let name = std::path::Path::new(raw_name).file_name().and_then(|n| n.to_str()).unwrap_or("glovesky-auto.json");
+            let json_text = value.get("json").and_then(Value::as_str).unwrap_or("{}");
+            let keep = value.get("keep").and_then(Value::as_u64).unwrap_or(7) as usize;
+            let result = if folder.is_empty() {
+                json!({"ok": false, "kind": "backup", "error": "no_folder", "manual": manual})
+            } else {
+                let dir = PathBuf::from(folder);
+                let write = std::fs::create_dir_all(&dir)
+                    .and_then(|_| {
+                        let tmp = dir.join(format!(".{name}.tmp"));
+                        std::fs::write(&tmp, json_text.as_bytes())?;
+                        std::fs::rename(&tmp, dir.join(name))
+                    });
+                match write {
+                    Ok(()) => {
+                        rotate_auto_backups(&dir, keep);
+                        let at = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+                        json!({"ok": true, "kind": "backup", "at": at, "name": name, "manual": manual})
+                    }
+                    Err(_) => json!({"ok": false, "kind": "backup", "error": "write_failed", "manual": manual}),
+                }
+            };
+            let payload = result.to_string();
+            let script = format!("window.__gloveskyBackupResult && window.__gloveskyBackupResult({payload});");
+            let _ = webview.evaluate_script(&script);
+        }
+        Some("copy") => {
+            let text = value.get("text").and_then(Value::as_str).unwrap_or("");
+            if let Ok(mut child) = Command::new("/usr/bin/pbcopy").stdin(Stdio::piped()).spawn() {
+                use std::io::Write;
+                if let Some(mut stdin) = child.stdin.take() {
+                    let _ = stdin.write_all(text.as_bytes());
+                }
+                let _ = child.wait();
             }
         }
         Some("import") => {

@@ -37,7 +37,26 @@ if [ -f "$ICON_SRC" ] && command -v iconutil >/dev/null 2>&1; then
     sips -z "$s" "$s" "$ICON_SRC" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
     sips -z "$((s * 2))" "$((s * 2))" "$ICON_SRC" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
   done
-  iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Glovesky.icns"
+  if ! iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Glovesky.icns" 2>/dev/null; then
+    # iconutil -c icns can reject a valid iconset on newer macOS; pack the PNGs directly.
+    python3 - "$ICONSET" "$APP/Contents/Resources/Glovesky.icns" <<'PY'
+import os, struct, sys
+src, out = sys.argv[1], sys.argv[2]
+maps = [("icp4", "icon_16x16.png"), ("icp5", "icon_32x32.png"), ("icp6", "icon_64x64.png"),
+        ("ic11", "icon_16x16@2x.png"), ("ic12", "icon_32x32@2x.png"), ("ic07", "icon_128x128.png"),
+        ("ic13", "icon_128x128@2x.png"), ("ic08", "icon_256x256.png"), ("ic14", "icon_256x256@2x.png"),
+        ("ic09", "icon_512x512.png"), ("ic10", "icon_512x512@2x.png")]
+chunks = []
+for kind, name in maps:
+    path = os.path.join(src, name)
+    if not os.path.exists(path):
+        continue
+    data = open(path, "rb").read()
+    chunks.append(kind.encode("ascii") + struct.pack(">I", 8 + len(data)) + data)
+body = b"".join(chunks)
+open(out, "wb").write(b"icns" + struct.pack(">I", 8 + len(body)) + body)
+PY
+  fi
   rm -rf "$ICONSET"
 fi
 

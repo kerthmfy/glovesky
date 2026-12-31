@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="fuel"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_fuel"
+        android:shortcutLongLabel="@string/shortcut_fuel_long"
+        android:icon="@drawable/ic_shortcut_fuel">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.personal.glovesky"
+            android:targetClass="com.personal.glovesky.MainActivity">
+            <extra android:name="glovesky_shortcut" android:value="fuel" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="service"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_service"
+        android:shortcutLongLabel="@string/shortcut_service_long"
+        android:icon="@drawable/ic_shortcut_service">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.personal.glovesky"
+            android:targetClass="com.personal.glovesky.MainActivity">
+            <extra android:name="glovesky_shortcut" android:value="service" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="expense"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_expense"
+        android:shortcutLongLabel="@string/shortcut_expense_long"
+        android:icon="@drawable/ic_shortcut_expense">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.personal.glovesky"
+            android:targetClass="com.personal.glovesky.MainActivity">
+            <extra android:name="glovesky_shortcut" android:value="expense" />
+        </intent>
+    </shortcut>
+</shortcuts>

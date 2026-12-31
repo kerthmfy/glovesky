@@ -10,7 +10,7 @@
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  var VEHICLE_TYPES = ['Car', 'Motorcycle', 'Truck', 'Bus', 'Van', 'Other'];
+  var VEHICLE_TYPES = ['Scooter', 'Motorcycle', 'Car', 'Van', 'Truck', 'Bus', 'Other'];
   var SERVICE_TYPES = ['Oil change', 'Oil filter', 'Air filter', 'Tires', 'Brakes', 'Battery', 'Coolant', 'Transmission', 'Inspection', 'Air conditioning', 'Other'];
   var EXPENSE_CATEGORIES = ['Insurance', 'Registration', 'Tax', 'Fuel', 'Toll', 'Parking', 'Car wash', 'Fine', 'Accessories', 'Other'];
   var INCOME_SOURCES = ['Rideshare', 'Delivery', 'Reimbursement', 'Other'];
@@ -571,14 +571,14 @@
     var entries = timeline(records, vehicle.id)
       .filter(function (r) { return inRange(r.date, fromBound, toBound); })
       .map(function (r) {
-        var kind = r.type === 'service' ? 'Service' : (r.type === 'income' ? 'Income' : 'Cost');
+        var kind = r.type === 'service' ? 'Service' : (r.type === 'income' ? 'Earnings' : 'Cost');
         var category, description = '';
         var volume = null, price = null, station = '';
         if (r.type === 'service') {
           category = serviceSummary(r);
           description = [r.title, r.place].filter(Boolean).join(' - ');
         } else if (r.type === 'income') {
-          category = r.source || 'Income';
+          category = r.source || 'Earnings';
         } else {
           category = r.category || 'Cost';
           if (category === 'Fuel') {
@@ -633,12 +633,12 @@
     rows.push(['Services cost', exportFixed(d.totals.services, 2)]);
     rows.push(['Other costs', exportFixed(d.totals.expenses, 2)]);
     rows.push(['Total cost', exportFixed(d.totals.cost, 2)]);
-    rows.push(['Income', exportFixed(d.totals.income, 2)]);
+    rows.push(['Earnings', exportFixed(d.totals.income, 2)]);
     rows.push(['Balance', exportFixed(d.totals.balance, 2)]);
     rows.push(['Cost per day', exportFixed(d.perDay.cost, 2)]);
     rows.push(['Balance per day', exportFixed(d.perDay.balance, 2)]);
     rows.push(['Cost per ' + d.vehicle.unit, d.perDistance.cost == null ? '' : exportFixed(d.perDistance.cost, 2)]);
-    rows.push(['Income per ' + d.vehicle.unit, d.perDistance.income == null ? '' : exportFixed(d.perDistance.income, 2)]);
+    rows.push(['Earnings per ' + d.vehicle.unit, d.perDistance.income == null ? '' : exportFixed(d.perDistance.income, 2)]);
     rows.push(['Balance per ' + d.vehicle.unit, d.perDistance.balance == null ? '' : exportFixed(d.perDistance.balance, 2)]);
     rows.push([]);
     rows.push(['Date', 'Type', 'Category', 'Description', 'Amount', 'Odometer (' + d.vehicle.unit + ')', 'Volume (L)', 'Price per L', 'Station', 'Notes']);
@@ -866,7 +866,7 @@
     var balNeg = d.totals.balance < 0;
     var boxes = [
       { label: 'COST', value: moneyPdf(d.totals.cost), sub: moneyPdf(d.perDay.cost) + ' / day', bg: AMBER_SOFT, ink: AMBER, accent: AMBER_FILL },
-      { label: 'INCOME', value: moneyPdf(d.totals.income), sub: moneyPdf(d.perDay.income) + ' / day', bg: JADE_SOFT, ink: JADE, accent: JADE_FILL },
+      { label: 'EARNINGS', value: moneyPdf(d.totals.income), sub: moneyPdf(d.perDay.income) + ' / day', bg: JADE_SOFT, ink: JADE, accent: JADE_FILL },
       { label: 'BALANCE', value: moneyPdf(d.totals.balance), sub: moneyPdf(d.perDay.balance) + ' / day', bg: balNeg ? SCARLET_SOFT : SOFT, ink: balNeg ? SCARLET : INK, accent: balNeg ? SCARLET : [0.55, 0.56, 0.61] },
       { label: 'DISTANCE', value: group(d.distance, 0) + ' ' + unit, sub: d.perDistance.cost == null ? '-' : moneyPdf(d.perDistance.cost) + ' / ' + unit, bg: SOFT, ink: INK, accent: MUTED }
     ];
@@ -890,7 +890,7 @@
       rx += textW(val, 8, true) + 14;
     }
     rate('cost ', moneyMaybe(d.perDistance.cost), AMBER);
-    rate('income ', moneyMaybe(d.perDistance.income), JADE);
+    rate('earnings ', moneyMaybe(d.perDistance.income), JADE);
     rate('balance ', moneyMaybe(d.perDistance.balance), balNeg ? SCARLET : INK);
     y -= 22;
 
@@ -954,7 +954,7 @@
         y -= 15;
         y = tableHeader(page, y);
       }
-      var isIncome = e.kind === 'Income';
+      var isIncome = e.kind === 'Earnings';
       var isService = e.kind === 'Service';
       var pillBg = isIncome ? JADE_SOFT : (isService ? SOFT : AMBER_SOFT);
       var pillInk = isIncome ? JADE : (isService ? INK : AMBER);
@@ -1152,17 +1152,85 @@
     return o;
   }
 
-  function importDrivvoCsv(text, existingRecords, deviceId) {
+  function mergeText(v) { return String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' '); }
+  function mergePlate(v) { return mergeText(v).replace(/[\s-]/g, ''); }
+
+  // Suggests which existing ride an imported vehicle likely belongs to: the
+  // same plate, name, model or brand is enough to offer a merge.
+  function suggestMergeTarget(incoming, list) {
+    var inc = incoming || {};
+    var incName = mergeText(inc.name);
+    var incMake = mergeText(inc.make);
+    var incModel = mergeText(inc.model);
+    var incPlate = mergePlate(inc.plate);
+    var best = null;
+    (list || []).forEach(function (v) {
+      if (!v || v.deleted) return;
+      var score = 0, reason = '';
+      if (incPlate && mergePlate(v.plate) && incPlate === mergePlate(v.plate)) { score += 6; reason = 'Same plate'; }
+      if (incName && mergeText(v.name) && incName === mergeText(v.name)) { score += 5; if (!reason) reason = 'Same name'; }
+      var vModel = mergeText(v.model);
+      if (incModel && vModel && (incModel === vModel || incModel.indexOf(vModel) >= 0 || vModel.indexOf(incModel) >= 0)) { score += 3; if (!reason) reason = 'Same model'; }
+      if (incMake && mergeText(v.make) && incMake === mergeText(v.make)) { score += 2; if (!reason) reason = 'Same brand'; }
+      if (score > 0 && (!best || score > best.score)) best = { id: v.id, score: score, reason: reason };
+    });
+    return best;
+  }
+
+  function convertDistance(odo, fromUnit, toUnit) {
+    if (!(odo > 0)) return odo;
+    var from = fromUnit === 'mi' ? 'mi' : 'km';
+    var to = toUnit === 'mi' ? 'mi' : 'km';
+    if (from === to) return odo;
+    var out = from === 'km' ? odo / 1.609344 : odo * 1.609344;
+    return Math.round(out * 100) / 100;
+  }
+
+  // Folds a duplicate ride left by an earlier import into the chosen ride:
+  // its entries move across and the old ride becomes a tombstone, so the two
+  // never stay split.
+  function foldDuplicateVehicle(out, existing, dup, target, stamp, origin, fromUnit, toUnit, replacedIds) {
+    if (!dup || !target || dup.id === target.id) return;
+    for (var i = 0; i < existing.length; i++) {
+      var rec = existing[i];
+      if (!rec || rec.deleted || rec.type === 'vehicle') continue;
+      if (rec.vehicleId !== dup.id) continue;
+      if (replacedIds && replacedIds[rec.id]) continue;
+      var copy = copyRecord(rec);
+      copy.vehicleId = target.id;
+      if (copy.odometer != null) copy.odometer = convertDistance(Number(copy.odometer), fromUnit, toUnit);
+      copy.updatedAt = stamp();
+      copy.origin = origin;
+      out.push(copy);
+    }
+    var tomb = copyRecord(dup);
+    tomb.deleted = true;
+    tomb.updatedAt = stamp();
+    tomb.origin = origin;
+    out.push(tomb);
+  }
+
+  function importDrivvoCsv(text, existingRecords, deviceId, opts) {
     var sections = parseDrivvoSections(text);
     var known = ['vehicles', 'refuelling', 'refueling', 'service', 'expense', 'income'];
     var hasData = false;
     known.forEach(function (k) { if (sections[k] && sections[k].length) hasData = true; });
-    if (!hasData) return { ok: false, error: 'not_drivvo', records: [], counts: {} };
+    if (!hasData) return { ok: false, error: 'not_drivvo', records: [], counts: {}, vehiclesInfo: [] };
 
     var existing = Array.isArray(existingRecords) ? existingRecords : [];
     var origin = deviceId || 'drivvo-import';
     var ts = maxUpdatedAt(existing);
     function stamp() { ts = Math.max(Date.now(), ts + 1); return ts; }
+
+    var mergeId = opts && opts.mergeVehicleId ? String(opts.mergeVehicleId) : '';
+    var mergeTarget = mergeId ? vehicleById(existing, mergeId) : null;
+    var vehiclesInfo = [];
+    var mergeSourceName = '';
+    var mergeDup = null;
+    var mergeRowTarget = null;
+    var mergeRowChanged = false;
+    var incomingIds = {};
+    var sourceNames = {};
 
     var byName = {};
     vehicles(existing).forEach(function (v) {
@@ -1182,11 +1250,30 @@
       return prefix + '-' + drivvoHash(key + (seen > 1 ? '#' + seen : ''));
     }
 
+    // Record ids follow the ride's name in the Drivvo sheet, not its record
+    // id, so re-importing after a merge updates the same rows instead of
+    // duplicating them.
+    function vehKey(v) {
+      var key = sourceNames[v && v.id];
+      if (!key) key = mergeText(v && v.name);
+      return 'dv-veh-' + drivvoHash(key);
+    }
+
     function ensureVehicle(name) {
       var clean = String(name == null ? '' : name).trim();
       var k = clean.toLowerCase();
       if (!k) return null;
-      if (byName[k]) return byName[k];
+      if (mergeTarget && !mergeSourceName) {
+        mergeSourceName = k;
+        var prev = byName[k];
+        if (prev && prev.id !== mergeTarget.id) mergeDup = prev;
+        byName[k] = mergeTarget;
+        sourceNames[mergeTarget.id] = k;
+      }
+      if (byName[k]) {
+        if (!sourceNames[byName[k].id]) sourceNames[byName[k].id] = k;
+        return byName[k];
+      }
       var id = 'dv-veh-' + drivvoHash(k);
       for (var j = 0; j < existing.length; j++) {
         var ex = existing[j];
@@ -1201,6 +1288,7 @@
         updatedAt: stamp(), origin: origin
       };
       byName[k] = v;
+      sourceNames[id] = k;
       newVehicles[id] = v;
       out.push(v);
       counts.vehicles++;
@@ -1211,24 +1299,45 @@
       var name = String(row.Name || '').trim();
       if (!name || name === 'NameVehicle') return;
       var k = name.toLowerCase();
+      var yr = parseInt(row.Year, 10);
+      vehiclesInfo.push({
+        name: name,
+        make: String(row.Brand || '').trim(),
+        model: String(row.Model || '').trim(),
+        plate: String(row.Plate || '').trim(),
+        year: (yr >= 1900 && yr <= 2100) ? yr : null,
+        distanceUnit: 'km'
+      });
       var v = ensureVehicle(name);
       if (!v) return;
       var fresh = !!newVehicles[v.id];
+      var isMerged = !!(mergeTarget && v.id === mergeTarget.id && !fresh);
       var target = fresh ? v : copyRecord(v);
       var changed = false;
       if (!target.make && row.Brand) { target.make = String(row.Brand).trim(); changed = true; }
       if (!target.model && row.Model) { target.model = String(row.Model).trim(); changed = true; }
       if (!target.plate && row.Plate) { target.plate = String(row.Plate).trim(); changed = true; }
-      var yr = parseInt(row.Year, 10);
       if (!target.year && yr >= 1900 && yr <= 2100) { target.year = yr; changed = true; }
-      if (!changed) return;
+      if (!changed) {
+        if (isMerged) mergeRowTarget = target;
+        return;
+      }
       target.updatedAt = stamp();
       target.origin = origin;
-      if (!fresh) { byName[k] = target; out.push(target); }
+      if (!fresh) {
+        byName[k] = target;
+        if (isMerged) {
+          mergeRowTarget = target;
+          mergeRowChanged = true;
+        } else {
+          out.push(target);
+        }
+      }
     }
 
     function trackOdo(v, odo) {
-      if (!v || !newVehicles[v.id] || !(odo > 0)) return;
+      if (!v || !(odo > 0)) return;
+      if (!newVehicles[v.id] && !(mergeTarget && v.id === mergeTarget.id)) return;
       if (minOdo[v.id] == null || odo < minOdo[v.id]) minOdo[v.id] = odo;
     }
 
@@ -1236,6 +1345,9 @@
       var vehName = String(row.Vehicle || '').trim();
       if (vehName === 'NameVehicle') return { example: true };
       if (!vehName) return null;
+      var seen = false;
+      for (var i = 0; i < vehiclesInfo.length; i++) if (mergeText(vehiclesInfo[i].name) === mergeText(vehName)) { seen = true; break; }
+      if (!seen) vehiclesInfo.push({ name: vehName, make: '', model: '', plate: '', year: null, distanceUnit: 'km' });
       return { example: false, vehicle: ensureVehicle(vehName) };
     }
 
@@ -1265,7 +1377,7 @@
       if (row.GasStation) parts.push('Station: ' + row.GasStation);
       if (row.Reason) parts.push(row.Reason);
       if (row.Notes) parts.push(row.Notes);
-      var key = ['fuel', v.id, date, odo || '', amount, row.Fuel || '', row.GasStation || ''].join('|');
+      var key = ['fuel', vehKey(v), date, odo || '', amount, row.Fuel || '', row.GasStation || ''].join('|');
       var rec = {
         id: stableId('dv-exp', key), type: 'expense', vehicleId: v.id, date: date,
         category: 'Fuel', amount: amount, notes: drivvoNotes(parts),
@@ -1273,6 +1385,7 @@
       };
       if (odo != null) rec.odometer = odo;
       trackOdo(v, odo || 0);
+      incomingIds[rec.id] = true;
       out.push(rec);
       counts.refuelling++;
     });
@@ -1290,7 +1403,7 @@
       var odo = drivvoNum(row.Odometer);
       if (!(odo >= 0)) odo = 0;
       var svcName = String(row.ServiceName || '').trim() || 'Other';
-      var key = ['service', v.id, date, odo, cost, svcName].join('|');
+      var key = ['service', vehKey(v), date, odo, cost, svcName].join('|');
       var rec = {
         id: stableId('dv-svc', key), type: 'service', vehicleId: v.id, date: date,
         odometer: odo, place: String(row.Local || '').trim(), title: '',
@@ -1298,6 +1411,7 @@
         notes: String(row.Notes || '').trim(), updatedAt: stamp(), origin: origin
       };
       trackOdo(v, odo);
+      incomingIds[rec.id] = true;
       out.push(rec);
       counts.services++;
     });
@@ -1321,7 +1435,7 @@
       if (row.Local) parts.push(row.Local);
       if (row.Reason) parts.push(row.Reason);
       if (row.Notes) parts.push(row.Notes);
-      var key = ['expense', v.id, date, odo || '', amount, name].join('|');
+      var key = ['expense', vehKey(v), date, odo || '', amount, name].join('|');
       var rec = {
         id: stableId('dv-exp', key), type: 'expense', vehicleId: v.id, date: date,
         category: cat, amount: amount, notes: drivvoNotes(parts),
@@ -1329,6 +1443,7 @@
       };
       if (odo != null) rec.odometer = odo;
       trackOdo(v, odo || 0);
+      incomingIds[rec.id] = true;
       out.push(rec);
       counts.expenses++;
     });
@@ -1350,7 +1465,7 @@
       var parts = [];
       if (name) parts.push(name);
       if (row.Notes) parts.push(row.Notes);
-      var key = ['income', v.id, date, odo || '', amount, name].join('|');
+      var key = ['income', vehKey(v), date, odo || '', amount, name].join('|');
       var rec = {
         id: stableId('dv-inc', key), type: 'income', vehicleId: v.id, date: date,
         source: source, amount: amount, notes: drivvoNotes(parts),
@@ -1358,6 +1473,7 @@
       };
       if (odo != null) rec.odometer = odo;
       trackOdo(v, odo || 0);
+      incomingIds[rec.id] = true;
       out.push(rec);
       counts.income++;
     });
@@ -1374,7 +1490,29 @@
       newVehicles[id].initialOdometer = minOdo[id] != null ? minOdo[id] : 0;
     });
 
-    return { ok: true, records: out, counts: counts };
+    if (mergeTarget) {
+      var curInit = Number(mergeTarget.initialOdometer) || 0;
+      var newInit = curInit;
+      if (minOdo[mergeTarget.id] != null && (curInit <= 0 || minOdo[mergeTarget.id] < curInit)) newInit = minOdo[mergeTarget.id];
+      if (mergeRowTarget) {
+        if (mergeRowChanged || newInit !== curInit) {
+          mergeRowTarget.initialOdometer = newInit;
+          mergeRowTarget.updatedAt = stamp();
+          mergeRowTarget.origin = origin;
+          out.push(mergeRowTarget);
+        }
+      } else if (newInit !== curInit) {
+        var initUpd = copyRecord(mergeTarget);
+        initUpd.initialOdometer = newInit;
+        initUpd.updatedAt = stamp();
+        initUpd.origin = origin;
+        out.push(initUpd);
+      }
+      foldDuplicateVehicle(out, existing, mergeDup, mergeTarget, stamp, origin,
+        mergeDup && mergeDup.distanceUnit || 'km', mergeTarget.distanceUnit || 'km', incomingIds);
+    }
+
+    return { ok: true, records: out, counts: counts, vehiclesInfo: vehiclesInfo };
   }
 
   // ---------- fuel economy + Fuelio CSV import ----------
@@ -1519,12 +1657,12 @@
   // fields (volume in litres, price per litre, full tank, station), and
   // FavStations names come back as favorites. Rows are keyed by Fuelio's guid
   // so re-importing the same export updates instead of duplicating.
-  function importFuelioCsv(text, existingRecords, deviceId) {
+  function importFuelioCsv(text, existingRecords, deviceId, opts) {
     var sections = parseDrivvoSections(text);
     var vehRows = sections.vehicle || [];
     var logRows = sections.log || [];
     var hasData = (vehRows && vehRows.length) || (logRows && logRows.length);
-    if (!hasData) return { ok: false, error: 'not_fuelio', records: [], counts: {}, favorites: [] };
+    if (!hasData) return { ok: false, error: 'not_fuelio', records: [], counts: {}, favorites: [], vehiclesInfo: [] };
 
     var existing = Array.isArray(existingRecords) ? existingRecords : [];
     var origin = deviceId || 'fuelio-import';
@@ -1532,6 +1670,15 @@
     function stamp() { ts = Math.max(Date.now(), ts + 1); return ts; }
     function round3(n) { return Math.round(n * 1000) / 1000; }
     var GAL_TO_L = 3.785411784;
+
+    var mergeId = opts && opts.mergeVehicleId ? String(opts.mergeVehicleId) : '';
+    var mergeTarget = mergeId ? vehicleById(existing, mergeId) : null;
+    var vehiclesInfo = [];
+    var mergeDup = null;
+    var mergeRowTarget = null;
+    var mergeRowChanged = false;
+    var incomingIds = {};
+    var primarySourceKey = '';
 
     var favStations = {};
     var favorites = [];
@@ -1562,21 +1709,41 @@
       return prefix + '-' + drivvoHash(key + (seen > 1 ? '#' + seen : ''));
     }
     function trackOdo(v, odo) {
-      if (!v || !newVehicles[v.id] || !(odo > 0)) return;
+      if (!v || !(odo > 0)) return;
+      if (!newVehicles[v.id] && !(mergeTarget && v.id === mergeTarget.id)) return;
       if (minOdo[v.id] == null || odo < minOdo[v.id]) minOdo[v.id] = odo;
     }
 
     var primaryVehicle = null;
     var primaryGal = false;
 
+    var primaryRowUnit = 'km';
     (vehRows || []).forEach(function (row) {
       var name = String(fieldVal(row, ['Name', 'NameVehicle']) || '').trim();
       if (!name || name === 'NameVehicle') return;
       var k = name.toLowerCase();
+      var makeVal = String(fieldVal(row, ['Make']) || '').trim();
+      var modelVal = String(fieldVal(row, ['Model']) || '').trim();
+      var plateVal = String(fieldVal(row, ['Plate']) || '').trim();
+      var yr = parseInt(fieldVal(row, ['Year']), 10);
+      var distRaw = String(fieldVal(row, ['DistUnit']) == null ? '' : fieldVal(row, ['DistUnit'])).trim();
+      var rowUnit = distRaw === '1' ? 'mi' : 'km';
+      vehiclesInfo.push({
+        name: name, make: makeVal, model: modelVal, plate: plateVal,
+        year: (yr >= 1900 && yr <= 2100) ? yr : null, distanceUnit: rowUnit
+      });
       var existingV = byName[k];
-      var isNew = !existingV;
+      var useMerge = !!(mergeTarget && !primaryVehicle);
+      if (useMerge && existingV && existingV.id !== mergeTarget.id) mergeDup = existingV;
+      var isNew = false;
       var v;
-      if (isNew) {
+      if (useMerge) {
+        v = mergeTarget;
+        byName[k] = mergeTarget;
+      } else if (existingV) {
+        v = existingV;
+      } else {
+        isNew = true;
         var vid = 'fuelio-veh-' + drivvoHash(k);
         for (var j = 0; j < existing.length; j++) {
           var ex = existing[j];
@@ -1594,37 +1761,46 @@
         newVehicles[v.id] = v;
         out.push(v);
         counts.vehicles++;
-      } else {
-        v = existingV;
       }
+      var isMerged = !!(mergeTarget && v.id === mergeTarget.id && !isNew);
       var target = isNew ? v : copyRecord(v);
       var changed = false;
       function fill(field, value) {
         if (value == null || value === '') return;
         if (!target[field]) { target[field] = value; changed = true; }
       }
-      fill('make', String(fieldVal(row, ['Make']) || '').trim());
-      fill('model', String(fieldVal(row, ['Model']) || '').trim());
-      fill('plate', String(fieldVal(row, ['Plate']) || '').trim());
-      var yr = parseInt(fieldVal(row, ['Year']), 10);
+      fill('make', makeVal);
+      fill('model', modelVal);
+      fill('plate', plateVal);
       if (yr >= 1900 && yr <= 2100) fill('year', yr);
       var tank = drivvoNum(fieldVal(row, ['Tank1Capacity']));
       if (tank > 0) fill('tankCapacity', round3(tank));
-      var distRaw = String(fieldVal(row, ['DistUnit']) == null ? '' : fieldVal(row, ['DistUnit'])).trim();
-      if (isNew && distRaw !== '') target.distanceUnit = distRaw === '1' ? 'mi' : 'km';
+      if (isNew && distRaw !== '') target.distanceUnit = rowUnit;
       var isGal = String(fieldVal(row, ['FuelUnit']) == null ? '' : fieldVal(row, ['FuelUnit'])).trim() === '1';
       if (isNew && changed) target.updatedAt = stamp();
       if (!isNew && changed) {
         target.updatedAt = stamp();
         target.origin = origin;
         byName[k] = target;
-        out.push(target);
+        if (isMerged) {
+          mergeRowTarget = target;
+          mergeRowChanged = true;
+        } else {
+          out.push(target);
+        }
+      } else if (isMerged) {
+        mergeRowTarget = target;
       }
-      if (!primaryVehicle) { primaryVehicle = target; primaryGal = isGal; }
+      if (!primaryVehicle) {
+        primaryVehicle = target;
+        primaryGal = isGal;
+        primaryRowUnit = rowUnit;
+        primarySourceKey = useMerge ? ('fuelio-veh-' + drivvoHash(k)) : v.id;
+      }
     });
 
     var existingVehicles = vehicles(existing);
-    var logVehicle = primaryVehicle || existingVehicles[0] || null;
+    var logVehicle = primaryVehicle || mergeTarget || existingVehicles[0] || null;
     var gal = primaryVehicle ? primaryGal : false;
     if (logRows && logRows.length && !logVehicle) {
       var fallback = {
@@ -1664,7 +1840,7 @@
       var fuelRaw = String(fieldVal(row, ['FuelType']) || '').trim();
       var fuelType = fuelRaw && !/^\d+$/.test(fuelRaw) ? fuelRaw : '';
       var guid = String(fieldVal(row, ['guid']) || '').trim();
-      var keyBase = logVehicle.id + '|' + (guid || [date, odo || '', vol, amount, station].join('|'));
+      var keyBase = (primarySourceKey || logVehicle.id) + '|' + (guid || [date, odo || '', vol, amount, station].join('|'));
       var rec = {
         id: stableId('fl', keyBase),
         type: 'expense',
@@ -1675,7 +1851,9 @@
         updatedAt: stamp(),
         origin: origin
       };
-      if (odo != null) rec.odometer = odo;
+      var logOdo = odo;
+      if (odo != null && vehiclesInfo.length) logOdo = convertDistance(odo, primaryRowUnit, logVehicle.distanceUnit || 'km');
+      if (logOdo != null) rec.odometer = logOdo;
       if (vol > 0) {
         rec.volume = round3(vol);
         if (isFinite(pricePerUnit) && pricePerUnit > 0) rec.pricePerUnit = round3(pricePerUnit);
@@ -1684,7 +1862,8 @@
       if (station) rec.station = station;
       if (fuelType) rec.fuelType = fuelType;
       if (notes) rec.notes = notes;
-      trackOdo(logVehicle, odo || 0);
+      trackOdo(logVehicle, logOdo || 0);
+      incomingIds[rec.id] = true;
       out.push(rec);
       counts.fillups++;
     });
@@ -1693,7 +1872,114 @@
       newVehicles[id].initialOdometer = minOdo[id] != null ? minOdo[id] : 0;
     });
 
-    return { ok: true, records: out, counts: counts, favorites: favorites };
+    if (mergeTarget) {
+      var curInit = Number(mergeTarget.initialOdometer) || 0;
+      var newInit = curInit;
+      if (minOdo[mergeTarget.id] != null && (curInit <= 0 || minOdo[mergeTarget.id] < curInit)) newInit = minOdo[mergeTarget.id];
+      if (mergeRowTarget) {
+        if (mergeRowChanged || newInit !== curInit) {
+          mergeRowTarget.initialOdometer = newInit;
+          mergeRowTarget.updatedAt = stamp();
+          mergeRowTarget.origin = origin;
+          out.push(mergeRowTarget);
+        }
+      } else if (newInit !== curInit) {
+        var initUpd = copyRecord(mergeTarget);
+        initUpd.initialOdometer = newInit;
+        initUpd.updatedAt = stamp();
+        initUpd.origin = origin;
+        out.push(initUpd);
+      }
+      foldDuplicateVehicle(out, existing, mergeDup, mergeTarget, stamp, origin,
+        mergeDup && mergeDup.distanceUnit || 'km', mergeTarget.distanceUnit || 'km', incomingIds);
+    }
+
+    return { ok: true, records: out, counts: counts, favorites: favorites, vehiclesInfo: vehiclesInfo };
+  }
+
+  // Celebration milestones derived only from recorded data. They are never stored
+  // as records; the UI remembers which ids it has already shown on this device.
+  function milestonesFor(records, vehicle) {
+    if (!vehicle) return [];
+    var out = [];
+    var u = distanceUnit(vehicle);
+    var odo = latestOdometer(records, vehicle);
+    [1000, 5000, 10000, 25000, 50000, 75000, 100000, 150000, 200000, 250000, 300000, 400000, 500000].forEach(function (n) {
+      if (odo >= n) out.push({ id: 'odo:' + n, value: n, title: group(n, 0) + ' ' + u + ' with ' + (vehicle.name || 'your ride'), body: 'Latest odometer reading' });
+    });
+    var fills = fuelEntries(records, vehicle.id).filter(function (r) { return Number(r.volume) > 0; }).length;
+    [10, 25, 50, 100, 250, 500, 1000].forEach(function (n) {
+      if (fills >= n) out.push({ id: 'fills:' + n, value: n, title: 'Fill-up #' + n + ' logged', body: (vehicle.name || 'Your ride') + ' keeps a complete fuel record' });
+    });
+    if (vehicle.purchaseDate && /^\d{4}-\d{2}-\d{2}$/.test(vehicle.purchaseDate)) {
+      var start = parseISO(vehicle.purchaseDate);
+      var now = parseISO(todayISO());
+      if (start && now) {
+        var years = now.y - start.y;
+        if (now.m < start.m || (now.m === start.m && now.d < start.d)) years -= 1;
+        if (years >= 1) out.push({ id: 'years:' + years, value: years, title: (years === 1 ? 'One year' : years + ' years') + ' with ' + (vehicle.name || 'your ride'), body: 'Since ' + fmtDate(vehicle.purchaseDate) });
+      }
+    }
+    return out;
+  }
+
+  // A year in review, computed from entries inside that calendar year.
+  function rewindData(records, vehicle, year) {
+    if (!vehicle) return null;
+    var y = Number(year) || parseISO(todayISO()).y;
+    var from = y + '-01-01';
+    var to = y + '-12-31';
+    var u = distanceUnit(vehicle);
+    var yearEntries = entriesOfVehicle(records, vehicle.id).filter(function (r) { return inRange(r.date, from, to); });
+    var sums = totals(records, vehicle.id, from, to);
+    var distance = distanceInPeriod(records, vehicle, from, to);
+    var fuel = yearEntries.filter(function (r) { return r.type === 'fuel' || (r.type === 'expense' && r.category === 'Fuel' && Number(r.volume) > 0); });
+    var liters = 0;
+    var stations = {};
+    fuel.forEach(function (r) {
+      liters += Number(r.volume) || 0;
+      var s = String(r.station || '').trim();
+      if (s) stations[s] = (stations[s] || 0) + 1;
+    });
+    var topStation = '', topStationCount = 0;
+    Object.keys(stations).forEach(function (name) {
+      if (stations[name] > topStationCount) { topStation = name; topStationCount = stations[name]; }
+    });
+    var stats = fuelStats(records, vehicle);
+    var segments = stats.segments.filter(function (s) { return inRange(s.date, from, to); });
+    var best = null;
+    segments.forEach(function (s) { if (!best || s.kmPerL > best.kmPerL) best = s; });
+    var bd = categoryBreakdown(records, vehicle.id, from, to);
+    var topService = null;
+    yearEntries.forEach(function (r) {
+      if (r.type !== 'service') return;
+      var amt = serviceTotal(r);
+      if (!topService || amt > topService.amount) topService = { title: entryTitleFor(r), amount: amt, date: r.date };
+    });
+    return {
+      year: y, from: from, to: to, unit: u,
+      distance: distance, sums: sums,
+      fills: fuel.length, liters: liters,
+      topStation: topStation, topStationCount: topStationCount,
+      bestKmPerL: best ? best.kmPerL : null,
+      bestDate: best ? best.date : '',
+      topCategory: bd.length ? bd[0] : null,
+      topService: topService,
+      entries: yearEntries.length,
+      activeDays: (function () {
+        var days = {};
+        yearEntries.forEach(function (r) { if (r.date) days[r.date] = true; });
+        return Object.keys(days).length;
+      })()
+    };
+  }
+
+  function entryTitleFor(r) {
+    if (!r) return '';
+    if (r.type === 'service') return r.title || serviceSummary(r) || 'Service';
+    if (r.type === 'income') return r.source || 'Earnings';
+    if (r.type === 'fuel' || (r.category === 'Fuel' && Number(r.volume) > 0)) return r.station || 'Fuel';
+    return r.category || 'Cost';
   }
 
   // ---------- state document ----------
@@ -1781,6 +2067,8 @@
     periodBounds: periodBounds,
     monthTotals: monthTotals,
     categoryBreakdown: categoryBreakdown,
+    milestonesFor: milestonesFor,
+    rewindData: rewindData,
     reminderStatus: reminderStatus,
     completedFields: completedFields,
     activeReminders: activeReminders,
@@ -1796,6 +2084,7 @@
     csvRows: csvRows,
     parseDrivvoSections: parseDrivvoSections,
     importDrivvoCsv: importDrivvoCsv,
+    suggestMergeTarget: suggestMergeTarget,
     isFullFill: isFullFill,
     fuelEntries: fuelEntries,
     fuelAutoFill: fuelAutoFill,

@@ -80,15 +80,15 @@
   --tabbar-fill: var(--md-surface-container);
   --tab-active: var(--md-secondary-container);
   --tab-accent: var(--md-on-secondary-container);
-  --glass-bar: color-mix(in srgb, var(--md-surface-container) 78%, transparent);
-  --glass-bar-sheen: color-mix(in srgb, var(--md-surface) 45%, transparent);
-  --glass-bar-line: color-mix(in srgb, var(--md-outline-variant) 70%, transparent);
-  --glass-bar-hi: color-mix(in srgb, var(--md-surface) 70%, transparent);
-  --glass-bar-shadow: 0 10px 28px -12px rgba(0, 0, 0, .34), 0 2px 8px -4px rgba(0, 0, 0, .18);
-  --glass-lens-top: color-mix(in srgb, var(--md-secondary-container) 94%, var(--md-surface));
-  --glass-lens-bottom: color-mix(in srgb, var(--md-secondary-container) 84%, var(--md-surface-container));
-  --glass-lens-line: color-mix(in srgb, var(--md-on-secondary-container) 10%, transparent);
-  --glass-lens-shadow: 0 2px 6px -1px rgba(0, 0, 0, .22), inset 0 1px 0 color-mix(in srgb, var(--md-surface) 55%, transparent);
+  --glass-bar: color-mix(in srgb, var(--md-surface-container) 62%, transparent);
+  --glass-bar-sheen: color-mix(in srgb, var(--md-surface) 36%, transparent);
+  --glass-bar-line: color-mix(in srgb, var(--md-outline-variant) 55%, transparent);
+  --glass-bar-hi: color-mix(in srgb, var(--md-surface) 80%, transparent);
+  --glass-bar-shadow: 0 16px 38px -16px rgba(0, 0, 0, .42), 0 3px 10px -4px rgba(0, 0, 0, .22);
+  --glass-lens-top: color-mix(in srgb, var(--md-secondary-container) 78%, transparent);
+  --glass-lens-bottom: color-mix(in srgb, var(--md-secondary-container) 66%, transparent);
+  --glass-lens-line: color-mix(in srgb, var(--md-on-secondary-container) 14%, transparent);
+  --glass-lens-shadow: 0 3px 8px -2px rgba(0, 0, 0, .24), inset 0 1px 0 color-mix(in srgb, var(--md-surface) 62%, transparent);
   --tab-hover: color-mix(in srgb, var(--md-on-surface) 8%, transparent);
   --chevron: var(--md-chevron, none);
 }
@@ -514,6 +514,8 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
 :root[data-platform="android"] .sync-status.err { color: var(--md-error); }
 
 /* ---------- navigation bar (floating glass capsule, Material tokens) ---------- */
+/* Android 13+ draws the bar natively with real backdrop refraction (LiquidGlassBar.kt). */
+:root[data-platform="android"].native-liquid .tabbar { display: none !important; }
 
 :root[data-platform="android"] .tabbar {
   left: 50%; right: auto;
@@ -523,19 +525,29 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
   padding: 6px;
   border-radius: 999px;
   background-color: var(--glass-bar);
-  background-image: linear-gradient(180deg, var(--glass-bar-sheen) 0%, transparent 48%);
+  background-image:
+    radial-gradient(120% 150% at 18% 0%, color-mix(in srgb, var(--md-surface) 28%, transparent) 0%, transparent 44%),
+    linear-gradient(180deg, var(--glass-bar-sheen) 0%, transparent 48%);
   border: 1px solid var(--glass-bar-line);
-  box-shadow: var(--glass-bar-shadow);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  backdrop-filter: blur(24px) saturate(160%);
-  transform: translate3d(-50%, 0, 0);
+  box-shadow:
+    inset 0 1px 1px var(--glass-bar-hi),
+    inset 0 -1px 1px rgba(0, 0, 0, .10),
+    var(--glass-bar-shadow);
+  -webkit-backdrop-filter: blur(26px) saturate(185%) brightness(1.03);
+  backdrop-filter: blur(26px) saturate(185%) brightness(1.03);
+  transform: translate3d(calc(-50% + var(--lg-lean, 0px)), 0, 0) scale(var(--lg-scale, 1));
+  transition: transform .28s cubic-bezier(.22, .9, .3, 1), opacity .28s var(--ease-out);
   justify-content: flex-start; align-items: stretch; gap: 2px;
   height: auto;
 }
 :root[data-platform="android"] .tabbar.compact {
-  transform: translate3d(-50%, 7px, 0) scale(.93); opacity: .86;
+  transform: translate3d(calc(-50% + var(--lg-lean, 0px)), 7px, 0) scale(.93) scale(var(--lg-scale, 1)); opacity: .86;
+}
+:root[data-platform="android"] .tabbar.dragging {
+  transition: transform .14s cubic-bezier(.2, .7, .3, 1), opacity .28s var(--ease-out);
 }
 :root[data-platform="android"] .tabbar.no-transition .tab-lens { transition: none; }
+:root[data-platform="android"] .tab-hover { display: none; }
 :root[data-platform="android"] .tab-item {
   position: relative; z-index: 1;
   flex: 1 1 0; max-width: none; min-width: 0;
@@ -550,6 +562,7 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
   margin: 0; font-size: 24px; line-height: 24px;
   transition: transform .28s var(--ease-out);
 }
+:root[data-platform="android"] .gs-check .msym { font-size: 14px; width: 14px; height: 14px; }
 :root[data-platform="android"] .tab-item .tab-label {
   display: block; position: relative; z-index: 1;
   font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: .2px;
@@ -557,6 +570,8 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
   visibility: visible; color: inherit;
 }
 :root[data-platform="android"] .tab-item.active { background: transparent; box-shadow: none; color: var(--md-on-secondary-container); }
+:root[data-platform="android"] .tab-item .tab-label { display: none; }
+:root[data-platform="android"] .tab-item { gap: 0; }
 :root[data-platform="android"] .tab-item.active .msym { color: var(--md-on-secondary-container); }
 :root[data-platform="android"] .tab-item.active .tab-label { visibility: visible; color: var(--md-on-secondary-container); }
 :root[data-platform="android"] .tab-item.lens-preview { color: var(--md-on-secondary-container); }
@@ -565,11 +580,14 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
   transform: scale(1.07);
 }
 :root[data-platform="android"] .tab-item.lens-preview .tab-label { color: var(--md-on-secondary-container); }
-:root[data-platform="android"] .tabbar.dragging .tab-item.active:not(.lens-preview) { color: var(--md-on-surface-variant); }
-:root[data-platform="android"] .tabbar.dragging .tab-item.active:not(.lens-preview) .msym {
+:root[data-platform="android"] .tabbar.dragging .tab-item.active:not(.lens-preview),
+:root[data-platform="android"] .tabbar.pressing .tab-item.active:not(.lens-preview) { color: var(--md-on-surface-variant); }
+:root[data-platform="android"] .tabbar.dragging .tab-item.active:not(.lens-preview) .msym,
+:root[data-platform="android"] .tabbar.pressing .tab-item.active:not(.lens-preview) .msym {
   font-family: "Material Symbols Rounded"; color: var(--md-on-surface-variant); transform: none;
 }
-:root[data-platform="android"] .tabbar.dragging .tab-item.active:not(.lens-preview) .tab-label { color: var(--md-on-surface-variant); }
+:root[data-platform="android"] .tabbar.dragging .tab-item.active:not(.lens-preview) .tab-label,
+:root[data-platform="android"] .tabbar.pressing .tab-item.active:not(.lens-preview) .tab-label { color: var(--md-on-surface-variant); }
 :root[data-platform="android"] .tab-item:focus-visible {
   outline: 2px solid var(--md-primary); outline-offset: -2px; border-radius: 999px;
 }
@@ -641,10 +659,85 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
 
 /* ---------- onboarding ---------- */
 
+/* Full-height first-run: the steps sit in the middle, the route rail and the
+   actions dock at the bottom above the gesture bar. */
+:root[data-platform="android"] #app.onboarding .main-wrap {
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column;
+  width: 100%; max-width: 100%;
+}
+:root[data-platform="android"] #app.onboarding .main {
+  flex: 1; display: flex; flex-direction: column;
+  width: 100%; min-width: 0; max-width: 100%;
+  padding: 0 16px calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+}
 :root[data-platform="android"] .onboard {
   margin: 0; max-width: none;
-  padding: 28px 24px calc(120px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  padding: 8px 8px 0;
   border-radius: 0; background-color: transparent;
+}
+:root[data-platform="android"] #app.onboarding .onboard {
+  flex: 1; display: flex; flex-direction: column;
+  width: 100%; min-width: 0; max-width: 100%;
+}
+:root[data-platform="android"] #app.onboarding .onboard-viewport {
+  margin-top: auto; margin-bottom: auto;
+  width: 100%; min-width: 0; max-width: 100%;
+}
+:root[data-platform="android"] .onboard-choice {
+  border: 0; border-radius: 16px;
+  background-color: var(--md-surface-container-high); color: var(--md-on-surface);
+  font-family: var(--font); font-weight: 500; font-size: 15px;
+}
+:root[data-platform="android"] .onboard-choice.active {
+  background-color: var(--md-primary); color: var(--md-on-primary); box-shadow: none;
+}
+:root[data-platform="android"] .onboard-choice-tick { opacity: .45; }
+:root[data-platform="android"] .onboard-choice-tick .msym { font-size: 14px; }
+:root[data-platform="android"] .onboard-choice.active .onboard-choice-tick,
+:root[data-platform="android"] .onboard-unit.active .onboard-choice-tick {
+  opacity: 1; background: color-mix(in srgb, var(--md-on-primary) 18%, transparent);
+}
+:root[data-platform="android"] .onboard-unit {
+  border: 0; border-radius: 16px; padding: 16px 16px 14px;
+  background-color: var(--md-surface-container-high); color: var(--md-on-surface);
+  font-family: var(--font);
+}
+:root[data-platform="android"] .onboard-unit.active {
+  background-color: var(--md-primary); color: var(--md-on-primary); box-shadow: none;
+}
+:root[data-platform="android"] .onboard-unit-code {
+  font-family: var(--font); font-size: 24px; font-weight: 500; line-height: 1.15; letter-spacing: 0;
+}
+:root[data-platform="android"] .onboard-unit-name { font-size: 13px; font-weight: 400; opacity: .82; }
+:root[data-platform="android"] .onboard-preview {
+  background-color: var(--md-surface-container-high);
+  border: 0; border-radius: 12px;
+}
+:root[data-platform="android"] .onboard-preview-cell + .onboard-preview-cell { border-left-color: var(--md-outline-variant); }
+:root[data-platform="android"] .onboard-preview-cell span {
+  font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none;
+  color: var(--md-on-surface-variant);
+}
+:root[data-platform="android"] .onboard-preview-cell b {
+  font-family: var(--font); font-size: 15px; font-weight: 500; color: var(--md-on-surface);
+}
+:root[data-platform="android"] .onboard-route::before { opacity: .12; }
+:root[data-platform="android"] .onboard-route-rail {
+  background: color-mix(in srgb, var(--md-on-surface) 14%, transparent); box-shadow: none;
+}
+:root[data-platform="android"] .onboard-route-fill { background: var(--md-primary); }
+:root[data-platform="android"] .onboard-route-now {
+  width: 14px; height: 14px;
+  background: var(--md-primary);
+  box-shadow: 0 0 0 3px var(--md-surface);
+}
+:root[data-platform="android"] .onboard-station-dot {
+  background: var(--md-surface); border-color: var(--md-outline);
+}
+:root[data-platform="android"] .onboard-station.done .onboard-station-dot,
+:root[data-platform="android"] .onboard-station.active .onboard-station-dot {
+  background: var(--md-primary); border-color: var(--md-primary);
 }
 :root[data-platform="android"] .onboard-rule {
   width: 96px; height: 4px;
@@ -652,10 +745,14 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
 }
 :root[data-platform="android"] .onboard-rule::before,
 :root[data-platform="android"] .onboard-rule::after { box-shadow: 0 0 0 3px var(--md-surface); }
-:root[data-platform="android"] .onboard-rule::before { background: var(--md-primary); }
-:root[data-platform="android"] .onboard-rule::after { background: var(--md-tertiary); }
+:root[data-platform="android"] .onboard-rule::before { left: 0; background: var(--md-primary); }
+:root[data-platform="android"] .onboard-rule::after { right: 0; background: var(--md-tertiary); }
 :root[data-platform="android"] .onboard h1 {
   font-family: var(--display); font-size: 32px; font-weight: 500; line-height: 40px; letter-spacing: 0;
+  color: var(--md-on-surface);
+}
+:root[data-platform="android"] .onboard .onboard-h2 {
+  font-family: var(--display); font-size: 28px; font-weight: 500; line-height: 36px; letter-spacing: 0;
   color: var(--md-on-surface);
 }
 :root[data-platform="android"] .onboard-lead {
@@ -672,11 +769,78 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
 :root[data-platform="android"] .onboard-points .row-ic {
   width: 40px; height: 40px; background-color: transparent; color: var(--md-primary);
 }
+:root[data-platform="android"] .onboard-nav .btn { height: auto; min-height: 48px; font-size: 15px; }
+:root[data-platform="android"] .onboard-nav .btn-primary { padding: 0 24px; }
+:root[data-platform="android"] .onboard-nav .btn-ghost {
+  background: transparent; color: var(--md-primary); padding: 0 18px;
+}
+
+/* ---------- import merge picker ---------- */
+
+:root[data-platform="android"] .merge-opt {
+  border: 1px solid var(--md-outline-variant);
+  background-color: var(--md-surface-container-high);
+}
+:root[data-platform="android"] .merge-opt.active {
+  border-color: var(--md-primary);
+  background-color: color-mix(in srgb, var(--md-primary) 10%, var(--md-surface-container-high));
+}
+:root[data-platform="android"] .merge-opt-main b { font-weight: 500; font-size: 15px; }
+:root[data-platform="android"] .merge-badge {
+  color: var(--md-on-primary-container); background-color: var(--md-primary-container);
+  font-weight: 500;
+}
+:root[data-platform="android"] .merge-opt input { accent-color: var(--md-primary); }
+
+:root[data-platform="android"] .fuel-trend-cap {
+  font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none;
+  color: var(--md-on-surface-variant);
+}
+
+/* ---------- motion: touch ripple, tab spring, smooth state layers ---------- */
+
+:root[data-platform="android"] .md-ripple-host { position: relative; }
+:root[data-platform="android"] .md-ripple-clip {
+  position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
+  pointer-events: none; z-index: 0;
+}
+:root[data-platform="android"] .md-ripple-dot {
+  position: absolute; border-radius: 50%; background-color: currentColor;
+  opacity: .2; transform: translate(-50%, -50%) scale(0);
+  animation: mdRipple .46s cubic-bezier(.2, 0, 0, 1) forwards;
+  pointer-events: none;
+}
+@keyframes mdRipple {
+  0% { transform: translate(-50%, -50%) scale(0); opacity: .22; }
+  70% { opacity: .14; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+@keyframes mdTabPop {
+  0% { transform: scale(.8); }
+  60% { transform: scale(1.12); }
+  100% { transform: none; }
+}
+:root[data-platform="android"] .tab-item.active .msym { animation: mdTabPop .34s var(--ease-out); }
+:root[data-platform="android"] .tab-item:active .msym { transform: scale(.86); transition-duration: .08s; }
+:root[data-platform="android"] .seg button,
+:root[data-platform="android"] .chip {
+  transition: background-color .2s var(--ease-out), color .2s var(--ease-out), border-color .2s var(--ease-out);
+}
+:root[data-platform="android"] .seg-thumb {
+  top: 0; bottom: 0;
+  background: var(--md-secondary-container);
+  box-shadow: none;
+}
+:root[data-platform="android"] .seg button.active {
+  background: transparent;
+  color: var(--md-on-secondary-container);
+}
 
 /* ---------- Android touch targets (48dp) and text scale ---------- */
 
 :root[data-platform="android"] .icon-btn { width: 40px; height: 40px; }
 :root[data-platform="android"] .icon-btn::before { inset: -4px; }
+:root[data-platform="android"] .repeat-btn::before { inset: -7px; }
 :root[data-platform="android"] .check-btn::before { inset: -8px; }
 :root[data-platform="android"] .btn-done { height: auto; min-height: 40px; padding: 0 12px; }
 :root[data-platform="android"] .btn-done::before { inset: -4px; }
@@ -696,3 +860,7 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
 :root[data-platform="android"] .manual-pair > summary { color: var(--md-primary); font-weight: 500; }
 :root[data-platform="android"] .sync-actions .btn,
 :root[data-platform="android"] .manual-pair .btn { height: auto; min-height: 44px; }
+/* Garage: the fixed Add vehicle FAB covers the settings, so use an inline button there. */
+.vehicles-add { display: none; }
+:root[data-platform="android"][data-view="garage"] .page-actions { display: none; }
+:root[data-platform="android"][data-view="garage"] .vehicles-add { display: inline-flex; }

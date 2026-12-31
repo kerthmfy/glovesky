@@ -3,20 +3,17 @@ appId: com.personal.glovesky
 # Shared subflow: adds the first vehicle if the onboarding screen is showing.
 - runFlow:
     when:
-      visible: "The service book your car deserves."
+      visible: "The greatest logbook to your whip, for real."
     commands:
-      - tapOn: "Add your vehicle"
+      - tapOn: "Next"
+      - tapOn: "Next"
+      - tapOn: "Next"
       - tapOn:
-          id: "f_name"
+          id: "onboardName"
       - inputText: "Test Car"
-      - scrollUntilVisible:
-          element:
-            id: "f_initialOdometer"
       - tapOn:
-          id: "f_initialOdometer"
+          id: "onboardOdometer"
       - inputText: "13000"
       - hideKeyboard
-      - tapOn:
-          text: "Add vehicle"
-          index: 1
-      - assertVisible: "Dashboard"
+      - tapOn: "Start Glovesky"
+      - assertVisible: "Log fill-up"

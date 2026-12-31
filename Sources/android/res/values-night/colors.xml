@@ -4,4 +4,13 @@
     <color name="panel">#0D0D0F</color>
     <color name="petrol">#F2F2F3</color>
     <color name="signal">#E5484D</color>
+    <color name="widget_bg">#F2161619</color>
+    <color name="widget_stroke">#33FFFFFF</color>
+    <color name="widget_text">#FFF4F4F5</color>
+    <color name="widget_muted">#FFB9B9C0</color>
+    <color name="widget_button_bg">#26FFFFFF</color>
+    <color name="widget_button_text">#FFF4F4F5</color>
+    <color name="widget_soon">#FFF0B45A</color>
+    <color name="widget_overdue">#FFFF8A7A</color>
+    <color name="widget_needle">#FFD2402F</color>
 </resources>

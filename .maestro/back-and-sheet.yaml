@@ -4,7 +4,7 @@ appId: com.personal.glovesky
 - launchApp:
     clearState: true
 - runFlow: "setup.yaml"
-- tapOn: "Costs"
+- tapOn: "Money"
 - tapOn: "Fuel.*"
 - tapOn: "Log fill-up"
 - assertVisible: "Save fill-up"
@@ -12,4 +12,4 @@ appId: com.personal.glovesky
 - pressKey: Back
 - assertNotVisible: "Save fill-up"
 - pressKey: Back
-- assertVisible: "Dashboard"
+- assertVisible: "Log fill-up"

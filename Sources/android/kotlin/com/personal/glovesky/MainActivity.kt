@@ -10,8 +10,11 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.WindowInsets
@@ -62,6 +65,7 @@ class MainActivity : Activity() {
         private const val REQUEST_CAMERA_PERM = 4323
         private const val REQUEST_SAVE_BACKUP = 4324
         const val REQUEST_NOTIF_PERM = 4325
+        private const val REQUEST_BACKUP_FOLDER = 4326
     }
 
     private lateinit var web: WebView
@@ -76,15 +80,44 @@ class MainActivity : Activity() {
     private var pendingExportKind = "backup"
     private var pageReady = false
     private var pendingWebAction: String? = null
+    private var pendingShortcut: String? = null
     private var scanner: QrScannerOverlay? = null
+    @Volatile private var contentDrawn = false
+    private var splashDismiss: (() -> Unit)? = null
+
+    private fun markContentDrawn() {
+        if (contentDrawn) return
+        contentDrawn = true
+        val dismiss = splashDismiss
+        splashDismiss = null
+        if (dismiss != null) dismiss()
+    }
     private var backCallback: OnBackInvokedCallback? = null
     private var backAnimated = false
     @Volatile private var backHandledByWeb = false
+    @Volatile private var liquidBar: LiquidGlassBar? = null
     private val pairToken = AtomicInteger(0)
 
     @SuppressLint("SetJavaScriptEnabled")
     public override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Hold the Android 12+ launch splash over the WebView until the page has
+        // actually painted; otherwise a slow cold start flashes an empty window.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { provider ->
+                if (contentDrawn) {
+                    provider.remove()
+                } else {
+                    val view = provider
+                    splashDismiss = {
+                        view.animate().alpha(0f).setDuration(180L)
+                            .withEndAction { provider.remove() }
+                            .start()
+                    }
+                }
+            }
+            Handler(Looper.getMainLooper()).postDelayed({ markContentDrawn() }, 5000)
+        }
         stateFile = File(filesDir, "data.json")
         prefs = getSharedPreferences("glovesky", MODE_PRIVATE)
 
@@ -117,6 +150,16 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 pageReady = true
                 flushPendingWebAction()
+                flushPendingShortcut()
+                try {
+                    web.postVisualStateCallback(1L, object : WebView.VisualStateCallback() {
+                        override fun onComplete(requestId: Long) {
+                            markContentDrawn()
+                        }
+                    })
+                } catch (_: Throwable) {
+                    markContentDrawn()
+                }
             }
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
@@ -165,7 +208,42 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Bridge(), "AndroidBridge")
 
         rootView = FrameLayout(this)
-        rootView.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        // The native glass bar captures this bounded wrapper, while the WebView
+        // itself sits on a hardware layer (see LiquidGlassBar.recordBackdrop):
+        // Chromium's functor then renders once and both the window and the glass
+        // share the cached texture, so scrolling stays sharp, real-time and flicker-free.
+        val webHost = FrameLayout(this)
+        webHost.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        rootView.addView(webHost, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                val bar = LiquidGlassBar(this, webHost, object : LiquidGlassBar.Listener {
+                    override fun onTab(id: String) {
+                        if (::web.isInitialized) web.evaluateJavascript(
+                            "window.__gloveskyNativeNav && window.__gloveskyNativeNav(" + JSONObject.quote(id) + ")", null
+                        )
+                    }
+
+                    override fun onFallback() {
+                        liquidBar?.visibility = View.GONE
+                        setBackdropHardwareLayer(false)
+                        if (::web.isInitialized) web.evaluateJavascript(
+                            "window.__gloveskyNativeBarFallback && window.__gloveskyNativeBarFallback()", null
+                        )
+                    }
+                })
+                val lp = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    android.view.Gravity.BOTTOM
+                )
+                rootView.addView(bar, lp)
+                liquidBar = bar
+                setBackdropHardwareLayer(true)
+            } catch (_: Throwable) {
+                liquidBar = null
+            }
+        }
         setContentView(rootView)
         applyEdgeToEdge()
         applyAppearanceNative(prefs.getString("appearance", "system"))
@@ -173,12 +251,32 @@ class MainActivity : Activity() {
         updateBackCallback()
         web.loadUrl("file:///android_asset/web/index.html")
         handleReminderIntent(intent)
+        handleShortcutIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handleReminderIntent(intent)
+        handleShortcutIntent(intent)
+    }
+
+    private fun handleShortcutIntent(intent: Intent?) {
+        val type = intent?.getStringExtra("glovesky_shortcut") ?: return
+        intent.removeExtra("glovesky_shortcut")
+        if (type !in listOf("fuel", "service", "expense", "income", "reminder")) return
+        pendingShortcut = type
+        flushPendingShortcut()
+    }
+
+    private fun flushPendingShortcut() {
+        if (!pageReady || !::web.isInitialized) return
+        val type = pendingShortcut ?: return
+        pendingShortcut = null
+        web.evaluateJavascript(
+            "window.__gloveskyShortcut && window.__gloveskyShortcut(" + JSONObject.quote(type) + ")",
+            null
+        )
     }
 
     // A reminder notification's tap or Done action opens this activity with a
@@ -226,6 +324,7 @@ class MainActivity : Activity() {
         insetTopCss = (bars.top / density).toInt()
         insetBottomCss = (bars.bottom / density).toInt()
         insetImeCss = (ime.bottom / density).toInt()
+        liquidBar?.setWindowInsets(bars.bottom, ime.bottom)
         if (::web.isInitialized) {
             val script = "window.__gloveskyInsets && window.__gloveskyInsets($insetTopCss,$insetBottomCss,$insetImeCss)"
             web.post { web.evaluateJavascript(script, null) }
@@ -271,16 +370,34 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        liquidBar?.setActivityActive(true)
         if (::web.isInitialized) {
             web.evaluateJavascript("window.__gloveskyOnResume && window.__gloveskyOnResume()", null)
         }
     }
 
     override fun onPause() {
+        liquidBar?.setActivityActive(false)
         if (scanner != null) scanner?.cancel()
         // Flush the open sheet draft and scroll position before the process can be killed.
         if (::web.isInitialized) web.evaluateJavascript("window.__gloveskyOnPause && window.__gloveskyOnPause()", null)
         super.onPause()
+    }
+
+    private fun setBackdropHardwareLayer(on: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !::web.isInitialized) return
+        try {
+            if (on) {
+                if (web.layerType == View.LAYER_TYPE_NONE) web.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            } else if (web.layerType == View.LAYER_TYPE_HARDWARE) {
+                web.setLayerType(View.LAYER_TYPE_NONE, null)
+            }
+        } catch (_: Throwable) { }
+    }
+
+    override fun onDestroy() {
+        setBackdropHardwareLayer(false)
+        super.onDestroy()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -349,6 +466,12 @@ class MainActivity : Activity() {
         web.scaleY = scale
         val dir = if (edge == BackEvent.EDGE_RIGHT) -1f else 1f
         web.translationX = dir * web.width * 0.06f * p
+        val lb = liquidBar
+        if (lb != null) {
+            lb.scaleX = scale
+            lb.scaleY = scale
+            lb.translationX = dir * lb.width * 0.06f * p
+        }
     }
 
     private fun resetBackTransform() {
@@ -356,6 +479,9 @@ class MainActivity : Activity() {
         web.scaleX = 1f
         web.scaleY = 1f
         web.translationX = 0f
+        liquidBar?.scaleX = 1f
+        liquidBar?.scaleY = 1f
+        liquidBar?.translationX = 0f
     }
 
     override fun onBackPressed() {
@@ -393,7 +519,28 @@ class MainActivity : Activity() {
             }.start()
             return
         }
+        if (requestCode == REQUEST_BACKUP_FOLDER) {
+            val uri = if (resultCode == RESULT_OK) data?.data else null
+            if (uri == null) {
+                deliverJs("__gloveskyBackupFolder", JSONObject().put("ok", false).put("error", "cancelled").toString())
+            } else {
+                val label = backupFolderLabel(uri)
+                deliverJs("__gloveskyBackupFolder", JSONObject().put("ok", true).put("label", label).put("uri", uri.toString()).toString())
+            }
+            return
+        }
         super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    private fun backupFolderLabel(uri: Uri): String {
+        return try {
+            val docId = DocumentsContract.getTreeDocumentId(uri)
+            val part = docId.substringAfter(':', docId).trim('/')
+            val last = part.substringAfterLast('/')
+            if (last.isNotEmpty()) last else docId.ifEmpty { "Backup folder" }
+        } catch (_: Exception) {
+            uri.lastPathSegment ?: "Backup folder"
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -606,6 +753,9 @@ class MainActivity : Activity() {
             } catch (e: Exception) {
                 // Best effort: a failed write leaves the previous data.json intact.
             }
+            runOnUiThread {
+                try { WidgetSupport.updateAll(this@MainActivity) } catch (_: Exception) { /* ignore */ }
+            }
         }
 
         @JavascriptInterface
@@ -715,6 +865,82 @@ class MainActivity : Activity() {
                     deliverJs("__gloveskyBackupResult", JSONObject().put("ok", false).put("error", "unavailable").put("kind", exportKind).toString())
                 }
             }
+        }
+
+        // Automatic local backups in a folder the user picks with the system picker.
+        @JavascriptInterface
+        fun chooseBackupFolder() {
+            runOnUiThread {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                }
+                try {
+                    startActivityForResult(intent, REQUEST_BACKUP_FOLDER)
+                } catch (_: Exception) {
+                    deliverJs("__gloveskyBackupFolder", JSONObject().put("ok", false).put("error", "unavailable").toString())
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun setBackupFolderUri(uri: String?, label: String?, freqDays: Int, keep: Int) {
+            val parsed = try { Uri.parse(uri ?: "") } catch (_: Exception) { null }
+            if (parsed != null && uri?.isNotEmpty() == true) {
+                BackupManager.setFolder(this@MainActivity, parsed, label ?: "Backup folder", freqDays, keep)
+            }
+        }
+
+        @JavascriptInterface
+        fun configureBackup(enabled: String?, freqDays: Int, keep: Int) {
+            BackupManager.setConfig(this@MainActivity, enabled == "1", freqDays, keep)
+        }
+
+        @JavascriptInterface
+        fun backupNow(manual: String?) {
+            val isManual = manual == "1"
+            Thread {
+                val out = BackupManager.runBackup(this@MainActivity, isManual)
+                deliverJs("__gloveskyBackupResult", out.toString())
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun backupStatus(): String = BackupManager.status(this@MainActivity).toString()
+
+        @JavascriptInterface
+        fun shareText(text: String?) {
+            runOnUiThread {
+                try {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, text ?: "")
+                    }
+                    startActivity(Intent.createChooser(send, "Share Rewind"))
+                } catch (_: Exception) { /* ignore */ }
+            }
+        }
+
+        // Native liquid glass navbar (Android 13+): state sync, backdrop redraw
+        // and the compact scroll hint. The web CSS bar stays as the fallback.
+        @JavascriptInterface
+        fun nativeLiquidBar(): String = if (liquidBar != null) "1" else "0"
+
+        @JavascriptInterface
+        fun liquidBarState(json: String?) {
+            if (json == null) return
+            val parsed = try { JSONObject(json) } catch (e: Exception) { return }
+            runOnUiThread { liquidBar?.updateState(parsed) }
+        }
+
+        @JavascriptInterface
+        fun setLiquidBarCompact(compact: String?) {
+            runOnUiThread { liquidBar?.setCompact(compact == "1") }
+        }
+
+        @JavascriptInterface
+        fun invalidateLiquidBar() {
+            val bar = liquidBar ?: return
+            web.post { bar.invalidateBackdrop() }
         }
 
         // Re-arm the on-device date reminder alarms (see Reminders.kt).
