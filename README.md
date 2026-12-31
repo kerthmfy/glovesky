@@ -15,19 +15,10 @@
   <img alt="Kotlin Android shell" src="https://img.shields.io/badge/Kotlin-Android-7F52FF">
   <img alt="Vanilla JS UI" src="https://img.shields.io/badge/UI-vanilla%20JS-323330">
   <img alt="No account, offline first" src="https://img.shields.io/badge/no%20account-offline%20first-0E9F76">
-  <img alt="Tests: 36 unit, 24 sync" src="https://img.shields.io/badge/tests-36%20unit%20%C2%B7%2024%20sync-0E9F76">
 </p>
 
 <p align="center">
-  <img src="Sources/icon/readme-showcase.png" alt="Glovesky on macOS and Android — dashboard with the Service Line, fuel log, reminders, reports and glass navigation" width="880">
-</p>
-
-<p align="center">
-  <img src="Sources/icon/screenshots/android-dashboard.png" alt="Glovesky on Android — dashboard" width="240">
-  &nbsp;
-  <img src="Sources/icon/screenshots/android-fuel.png" alt="Glovesky on Android — fuel economy" width="240">
-  &nbsp;
-  <img src="Sources/icon/screenshots/android-reminders.png" alt="Glovesky on Android — reminders" width="240">
+  <img src="Sources/icon/readme-showcase.png" alt="Glovesky on macOS and Android" width="880">
 </p>
 
 A private, offline-first vehicle logbook for **macOS** and **Android**. Track services, fuel, costs, income and reminders for every ride you own — stored on your Mac, synced to your phone over local Wi-Fi. No account, no ads, no cloud.
