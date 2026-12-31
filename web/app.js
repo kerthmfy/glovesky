@@ -112,18 +112,23 @@
     carLine: 'directions_car'
   };
 
-  // GLVSKY wordmark + gauge brand mark. The wordmark is the custom geometric
-  // cap set (G, L, V, S, K, Y) with the V drawn as a forked wrench/holder tool
-  // — pin tips, pivot boss and a handle tail reaching above the cap line and
-  // below the baseline. The mark is the flat mono version of the app icon
-  // gauge, so it follows the theme ink and stays crisp at header size.
+  // The glovebox/toolkit brand mark sits beside the unchanged custom GLVSKY
+  // lettering. Its open compartment and drop-down door keep the name's origin
+  // readable at header size.
   var GLVSKY_WORDMARK_D = 'M 25.31 17.83 C 21.3 12.5 15.01 11.68 10.29 15.86 C 5.57 20.05 3.73 28.08 5.91 35.05 C 8.08 42.01 13.65 45.97 19.22 44.5 C 24.79 43.03 28.8 36.54 28.8 29 L 16.3 29 M 44.2 10 L 44.2 44.4 L 59.6 44.4 M 71.48 5.5 L 81.68 44.5 L 91.88 5.5 M 81.68 44.5 L 81.68 57 M 71.08 5.8 L 65.98 4.2 M 92.28 5.8 L 97.18 4.2 M 85.38 44.5 C 85.38 42.46 83.72 40.8 81.68 40.8 C 79.63 40.8 77.98 42.46 77.98 44.5 C 77.98 46.54 79.63 48.2 81.68 48.2 C 83.72 48.2 85.38 46.54 85.38 44.5 M 128.03 15.8 C 125.81 12.6 122.47 13 119.69 13 C 115.23 13 109.3 14.6 109.3 18.8 C 109.3 23.8 114.49 25.8 119.5 29 C 124.51 32.2 129.7 34.2 129.7 39.2 C 129.7 43.4 123.77 45 119.31 45 C 116.53 45 113.19 45.4 110.97 42.2 M 145.5 10 L 145.5 48 M 161 12.3 L 147.1 29 L 161 45.7 M 176.35 11.8 L 185.85 28.2 L 195.35 11.8 M 185.85 28.2 L 185.85 48';
 
   function wordmark() {
     return '<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none">' +
-        '<path d="M 26.1 33.7 A 15 15 0 1 0 13.9 33.7" stroke="currentColor" stroke-width="6.4" stroke-linecap="round"/>' +
-        '<path d="M 27.67 12.33 L 21.73 20.88 L 18.69 23.08 L 16.92 21.31 L 19.12 18.27 Z" fill="var(--scarlet-fill, #D2402F)"/>' +
-        '<circle cx="20" cy="20" r="3.55" fill="currentColor"/>' +
+        '<g stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">' +
+          '<path d="M7 9 H33 Q35.2 9 34.8 11.2 L33.2 21.6 Q32.9 24 30.4 24 H9.6 Q7.1 24 6.8 21.6 L5.2 11.2 Q4.8 9 7 9 Z"/>' +
+          '<path d="M8 24 L4.4 31.6 Q3.4 34 6 34 H34 Q36.6 34 35.6 31.6 L32 24"/>' +
+        '</g>' +
+        '<g stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">' +
+          '<path d="M14.2 14 L10.6 12.8 L9 16.5 L10.6 20.2 L14.2 19"/>' +
+          '<path d="M14.2 16.5 H25.2"/>' +
+          '<circle cx="27.3" cy="16.5" r="2.8"/>' +
+        '</g>' +
+        '<rect x="16.8" y="29.4" width="6.4" height="3" rx="1.2" fill="var(--scarlet-fill, #D2402F)"/>' +
       '</svg>' +
       '<svg class="wordmark" viewBox="0 0 200 62" role="img" aria-label="GLVSKY" fill="none" stroke="currentColor" stroke-width="7.2" stroke-linecap="butt" stroke-linejoin="round">' +
         '<path d="' + GLVSKY_WORDMARK_D + '"/>' +

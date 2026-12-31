@@ -714,8 +714,8 @@
 
   // GLVSKY wordmark (the same strokes as the app's SVG logo) in viewBox units
   // 0 0 200 62, pre-converted to lines and cubic Beziers so the PDF can draw
-  // it as crisp vector artwork with no embedded font or image. The gauge mark
-  // is drawn flat beside it (bezel arc, red pointer, hub dot).
+  // it as crisp vector artwork with no embedded font or image. The glovebox
+  // mark beside it has an open compartment and a drop-down door.
   var WORDMARK_PATH = [
     ['M', 25.31, 17.83], ['C', 21.3, 12.5, 15.01, 11.68, 10.29, 15.86], ['C', 5.57, 20.05, 3.73, 28.08, 5.91, 35.05], ['C', 8.08, 42.01, 13.65, 45.97, 19.22, 44.5], ['C', 24.79, 43.03, 28.8, 36.54, 28.8, 29], ['L', 16.3, 29],
     ['M', 44.2, 10], ['L', 44.2, 44.4], ['L', 59.6, 44.4],
@@ -728,7 +728,14 @@
     ['M', 161, 12.3], ['L', 147.1, 29], ['L', 161, 45.7],
     ['M', 176.35, 11.8], ['L', 185.85, 28.2], ['L', 195.35, 11.8], ['M', 185.85, 28.2], ['L', 185.85, 48]
   ];
-  var BRAND_MARK_POINTER = [[27.67, 12.33], [21.73, 20.88], [18.69, 23.08], [16.92, 21.31], [19.12, 18.27]];
+  var BRAND_MARK_PATHS = [
+    [['M',7,9],['L',33,9],['Q',35.2,9,34.8,11.2],['L',33.2,21.6],['Q',32.9,24,30.4,24],['L',9.6,24],['Q',7.1,24,6.8,21.6],['L',5.2,11.2],['Q',4.8,9,7,9],['Z']],
+    [['M',8,24],['L',4.4,31.6],['Q',3.4,34,6,34],['L',34,34],['Q',36.6,34,35.6,31.6],['L',32,24]]
+  ];
+  var BRAND_MARK_WRENCH = [
+    [['M',14.2,14],['L',10.6,12.8],['L',9,16.5],['L',10.6,20.2],['L',14.2,19]],
+    [['M',14.2,16.5],['L',25.2,16.5]]
+  ];
 
   function reportPdf(records, vehicle, from, to, currencyCode) {
     var d = reportExportData(records, vehicle, from, to, currencyCode);
@@ -773,36 +780,35 @@
     }
     function drawBrandMark(p, x, topY, box, ink, red) {
       var s = box / 40;
-      var cx = 20, cy = 20, r = 15;
       function X(v) { return x + v * s; }
       function Y(v) { return topY - v * s; }
-      var a0 = -66, a1 = 246, segs = 4, da = (a1 - a0) / segs;
-      var bezel = '';
-      for (var i = 0; i < segs; i++) {
-        var q0 = a0 + i * da, q1 = q0 + da;
-        var t = 4 / 3 * Math.tan((q1 - q0) * Math.PI / 180 / 4);
-        var r0 = q0 * Math.PI / 180, r1 = q1 * Math.PI / 180;
-        var P0 = [cx + r * Math.cos(r0), cy - r * Math.sin(r0)];
-        var P3 = [cx + r * Math.cos(r1), cy - r * Math.sin(r1)];
-        var D0 = [-r * Math.sin(r0), -r * Math.cos(r0)];
-        var D1 = [-r * Math.sin(r1), -r * Math.cos(r1)];
-        var C1 = [P0[0] + t * D0[0], P0[1] + t * D0[1]];
-        var C2 = [P3[0] - t * D1[0], P3[1] - t * D1[1]];
-        if (i === 0) bezel += pdfNum(X(P0[0])) + ' ' + pdfNum(Y(P0[1])) + ' m ';
-        bezel += pdfNum(X(C1[0])) + ' ' + pdfNum(Y(C1[1])) + ' ' + pdfNum(X(C2[0])) + ' ' + pdfNum(Y(C2[1])) + ' ' + pdfNum(X(P3[0])) + ' ' + pdfNum(Y(P3[1])) + ' c ';
+      var path = '';
+      for (var i = 0; i < BRAND_MARK_PATHS.length; i++) {
+        var commands = BRAND_MARK_PATHS[i];
+        for (var j = 0; j < commands.length; j++) {
+          var c = commands[j];
+          if (c[0] === 'Z') path += 'h ';
+          else path += pdfNum(X(c[1])) + ' ' + pdfNum(Y(c[2])) + ' ' + (c[0] === 'M' ? 'm ' : 'l ');
+          if (c[0] === 'Q') path += pdfNum(X(c[3])) + ' ' + pdfNum(Y(c[4])) + ' l ';
+        }
       }
-      emit(p, 'q ' + pdfNum(6.4 * s) + ' w ' + strokeColor(ink) + ' 1 J 1 j ' + bezel + 'S Q');
-      var ptr = BRAND_MARK_POINTER;
-      var pp = pdfNum(X(ptr[0][0])) + ' ' + pdfNum(Y(ptr[0][1])) + ' m ';
-      for (var j = 1; j < ptr.length; j++) pp += pdfNum(X(ptr[j][0])) + ' ' + pdfNum(Y(ptr[j][1])) + ' l ';
-      emit(p, 'q ' + color(red) + ' ' + pp + 'h f Q');
-      var hx = X(cx), hy = Y(cy), hr = 3.55 * s, kk = K * hr;
-      var hub = pdfNum(hx + hr) + ' ' + pdfNum(hy) + ' m ' +
-        pdfNum(hx + hr) + ' ' + pdfNum(hy + kk) + ' ' + pdfNum(hx + kk) + ' ' + pdfNum(hy + hr) + ' ' + pdfNum(hx) + ' ' + pdfNum(hy + hr) + ' c ' +
-        pdfNum(hx - kk) + ' ' + pdfNum(hy + hr) + ' ' + pdfNum(hx - hr) + ' ' + pdfNum(hy + kk) + ' ' + pdfNum(hx - hr) + ' ' + pdfNum(hy) + ' c ' +
-        pdfNum(hx - hr) + ' ' + pdfNum(hy - kk) + ' ' + pdfNum(hx - kk) + ' ' + pdfNum(hy - hr) + ' ' + pdfNum(hx) + ' ' + pdfNum(hy - hr) + ' c ' +
-        pdfNum(hx + kk) + ' ' + pdfNum(hy - hr) + ' ' + pdfNum(hx + hr) + ' ' + pdfNum(hy - kk) + ' ' + pdfNum(hx + hr) + ' ' + pdfNum(hy) + ' c h';
-      emit(p, 'q ' + color(ink) + ' ' + hub + ' f Q');
+      emit(p, 'q ' + pdfNum(2.5 * s) + ' w ' + strokeColor(ink) + ' 1 J 1 j ' + path + 'S Q');
+      var wrench = '';
+      for (var wi = 0; wi < BRAND_MARK_WRENCH.length; wi++) {
+        for (var wj = 0; wj < BRAND_MARK_WRENCH[wi].length; wj++) {
+          var wc = BRAND_MARK_WRENCH[wi][wj];
+          wrench += pdfNum(X(wc[1])) + ' ' + pdfNum(Y(wc[2])) + ' ' + (wc[0] === 'M' ? 'm ' : 'l ');
+        }
+      }
+      emit(p, 'q ' + pdfNum(2.3 * s) + ' w ' + strokeColor(ink) + ' 1 J 1 j ' + wrench + 'S Q');
+      var gx = X(27.3), gy = Y(16.5), gr = 2.8 * s, gk = K * gr;
+      emit(p, 'q ' + pdfNum(2.3 * s) + ' w ' + strokeColor(ink) + ' ' +
+        pdfNum(gx + gr) + ' ' + pdfNum(gy) + ' m ' +
+        pdfNum(gx + gr) + ' ' + pdfNum(gy + gk) + ' ' + pdfNum(gx + gk) + ' ' + pdfNum(gy + gr) + ' ' + pdfNum(gx) + ' ' + pdfNum(gy + gr) + ' c ' +
+        pdfNum(gx - gk) + ' ' + pdfNum(gy + gr) + ' ' + pdfNum(gx - gr) + ' ' + pdfNum(gy + gk) + ' ' + pdfNum(gx - gr) + ' ' + pdfNum(gy) + ' c ' +
+        pdfNum(gx - gr) + ' ' + pdfNum(gy - gk) + ' ' + pdfNum(gx - gk) + ' ' + pdfNum(gy - gr) + ' ' + pdfNum(gx) + ' ' + pdfNum(gy - gr) + ' c ' +
+        pdfNum(gx + gk) + ' ' + pdfNum(gy - gr) + ' ' + pdfNum(gx + gr) + ' ' + pdfNum(gy - gk) + ' ' + pdfNum(gx + gr) + ' ' + pdfNum(gy) + ' c h S Q');
+      emit(p, 'q ' + color(red) + ' ' + pdfNum(X(16.8)) + ' ' + pdfNum(Y(32.4)) + ' ' + pdfNum(6.4 * s) + ' ' + pdfNum(3 * s) + ' re f Q');
     }
     function drawLogo(p, x, topY, height, rgb) {
       var red = [0.824, 0.251, 0.184];

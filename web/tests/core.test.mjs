@@ -792,7 +792,7 @@ test('reportPdf is a valid ASCII PDF with correct xref offsets and escaped text'
   assert.ok(pdf.startsWith('%PDF-1.4\n'));
   assert.ok(pdf.trim().endsWith('%%EOF'));
   assert.ok(pdf.includes(' 0 J 1 j '), 'GLVSKY wordmark is drawn as a vector logo');
-  assert.ok(pdf.includes(' 1 J 1 j '), 'gauge brand mark is drawn beside the wordmark');
+  assert.ok(pdf.includes(' 1 J 1 j '), 'glovebox brand mark is drawn beside the wordmark');
   assert.ok(/^[\x00-\x7F]*$/.test(pdf), 'PDF bytes must be ASCII-only for the Android bridge');
   const start = Number(pdf.match(/startxref\n(\d+)\n/)[1]);
   assert.equal(pdf.slice(start, start + 4), 'xref');

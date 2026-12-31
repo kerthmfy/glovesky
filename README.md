@@ -90,7 +90,7 @@ One shared codebase serves all three shells.
 | UI (views, forms, reports) | `web/app.js`, `web/style.css`, `web/material.css`, `web/material.js`, `web/boot.js`, `web/stations.js`, `web/index.html` | Served by the Mac app or bundled in the Android app |
 | Mac hub | `Sources/macos/` (Rust) | `tao` + `wry` window hosting a `WKWebView`, `tiny_http` sync hub, `serde_json` store, `objc2-user-notifications`; headless mode via `--server-only` |
 | Android shell | `Sources/android/` (Kotlin) | `Activity` + `WebView` bridge, CameraX + ZXing QR scanner, reminder alarms/notifications; built with `kotlinc` + `d8`, no Gradle |
-| Branding | `Sources/icon/`, `web/icon.png` | Graphite tile app icon, gauge mark + GLVSKY wordmark, theme-aware README logos |
+| Branding | `Sources/icon/`, `web/icon.png` | Graphite tile app icon, glovebox/toolkit mark + GLVSKY wordmark, theme-aware README logos |
 | Station brands | `web/stations.js` | ~3,265 names from OpenStreetMap `brand` tags (ODbL 1.0) + 59 curated country lists; bundled offline |
 
 <details>

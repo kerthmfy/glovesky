@@ -197,7 +197,7 @@ components:
 
 Glovesky is the glovebox logbook you can trust: private, plain-spoken about what was done and what it cost, calm under pressure. The material is **quiet liquid glass** — Paper Daylight (clean white frosted glass on a neutral off-white ground) by day, Graphite (charcoal glass on a neutral near-black ground) by night — swapped by system appearance from one token set, or pinned to Light or Dark in Garage → Display. Depth is calm and flat-leaning: translucent fill, a 1px hairline, one soft inset top highlight, a faint top wash and a soft neutral shadow. No gloss caps, no beveled rims, no glowing indicator lights, no engraved text.
 
-The brand is a **text-only wordmark**: `GLVSKY`, custom monoline geometric capitals with the V drawn as an odometer needle that reaches above the cap line and below the baseline. It replaces the old icon tile everywhere the brand appears.
+The brand pairs a **glovebox/toolkit mark** with the custom `GLVSKY` wordmark. The mark's open compartment, wrench and drop-down door reference the glovebox toolkit that inspired the name; the wordmark's V remains a forked tool. The text-only launch intro is unchanged.
 
 The signature move is **the Service Line**: the odometer is a route drawn as a clean instrument. Past services are ink stations already passed, the current reading is a vermilion "now" dot, and odometer reminders are hollow amber rings ahead on a dashed future segment, all sitting on a recessed groove rail with a faint engraved ruler scale. The dashboard is a **Bento Instrument**: an asymmetric grid with the Service Line hero spanning wide with the month stats folded inside it, a compact reminders checklist beside it, the recent record ledger below-left and a six-month cost peek below-right. No repeated KPI tile row, no per-section card stack.
 
@@ -210,7 +210,7 @@ Navigation follows the same instrument logic: on desktop a floating glass top ba
 - Bento dashboard: hero Service Line + folded stats, reminders checklist, ledger, cost peek — no KPI tile row.
 - Quiet liquid glass: translucent fill, 24px blur, 1px hairline, inset top highlight, faint top wash, soft neutral offset shadow; solid fallback when blur is unsupported.
 - Fluid but calm motion: spring tokens for press feedback, a 160ms fade + 6px directional nudge on `.main` for section and vehicle switches, all paused under `prefers-reduced-motion`. No hover spotlight, no drifting background.
-- The GLVSKY wordmark in ink, alone in the top bar on desktop and phone.
+- The GLVSKY wordmark with the glovebox/toolkit mark in ink in the top bar on desktop and phone.
 - One system type voice with tabular lining numerals for every measurement.
 
 ## Colors
@@ -314,7 +314,8 @@ Controls are capsules (999px) and content containers are rounded panes: 14px for
 
 ### Brand & Wordmark
 - **Wordmark:** `GLVSKY` drawn as one inline SVG path (viewBox `0 0 200 62`, stroke 7.2, butt caps, round joins, `currentColor` — ink in both appearances). Custom monoline geometric capitals; the V is drawn as a mechanic's holder wrench / forked pry tool — two arms rising to y=5.5 above the cap line (y=12) with small pin nubs at the tips, a round pivot boss at the joint (y=44.5) and a straight handle tail to y=57 below the baseline (y=46). Always an SVG with `role="img"` and `aria-label="Glovesky"`.
-- **Usage:** desktop top bar at 22px tall and phone top bar at 16px tall, alone in both (the tagline was removed). The app title stays "Glovesky" in `<title>`.
+- **Mark:** an open glovebox with a wrench in the compartment and a hinged drop-down door, in a 40×40 viewBox with a 2.5px stroke and a vermilion latch. Keep its compartment and door distinct so it does not collapse into a generic toolbox.
+- **Usage:** the mark sits beside the wordmark in desktop and phone top bars (30px and 26px respectively). The text-only launch intro is unchanged. The app title stays "Glovesky" in `<title>`.
 - **Don't:** do not place the wordmark inside an icon tile, do not re-typeset it in a system font, do not fill the letters with a data ink or gradient, do not stretch or skew it. The old gauge icon remains available as an `.ic` glyph for app content only.
 
 ### Icons
