@@ -728,14 +728,6 @@
     ['M', 161, 12.3], ['L', 147.1, 29], ['L', 161, 45.7],
     ['M', 176.35, 11.8], ['L', 185.85, 28.2], ['L', 195.35, 11.8], ['M', 185.85, 28.2], ['L', 185.85, 48]
   ];
-  var BRAND_MARK_PATHS = [
-    [['M',7,9],['L',33,9],['Q',35.2,9,34.8,11.2],['L',33.2,21.6],['Q',32.9,24,30.4,24],['L',9.6,24],['Q',7.1,24,6.8,21.6],['L',5.2,11.2],['Q',4.8,9,7,9],['Z']],
-    [['M',8,24],['L',4.4,31.6],['Q',3.4,34,6,34],['L',34,34],['Q',36.6,34,35.6,31.6],['L',32,24]]
-  ];
-  var BRAND_MARK_WRENCH = [
-    [['M',14.2,14],['L',10.6,12.8],['L',9,16.5],['L',10.6,20.2],['L',14.2,19]],
-    [['M',14.2,16.5],['L',25.2,16.5]]
-  ];
 
   function reportPdf(records, vehicle, from, to, currencyCode) {
     var d = reportExportData(records, vehicle, from, to, currencyCode);
@@ -782,33 +774,41 @@
       var s = box / 40;
       function X(v) { return x + v * s; }
       function Y(v) { return topY - v * s; }
-      var path = '';
-      for (var i = 0; i < BRAND_MARK_PATHS.length; i++) {
-        var commands = BRAND_MARK_PATHS[i];
-        for (var j = 0; j < commands.length; j++) {
-          var c = commands[j];
-          if (c[0] === 'Z') path += 'h ';
-          else path += pdfNum(X(c[1])) + ' ' + pdfNum(Y(c[2])) + ' ' + (c[0] === 'M' ? 'm ' : 'l ');
-          if (c[0] === 'Q') path += pdfNum(X(c[3])) + ' ' + pdfNum(Y(c[4])) + ' l ';
-        }
+      function RR(x1, y1, x2, y2, r, rgb) {
+        fillRoundRect(p, X(x1), Y(y2), (x2 - x1) * s, (y2 - y1) * s, r * s, rgb);
       }
-      emit(p, 'q ' + pdfNum(2.5 * s) + ' w ' + strokeColor(ink) + ' 1 J 1 j ' + path + 'S Q');
-      var wrench = '';
-      for (var wi = 0; wi < BRAND_MARK_WRENCH.length; wi++) {
-        for (var wj = 0; wj < BRAND_MARK_WRENCH[wi].length; wj++) {
-          var wc = BRAND_MARK_WRENCH[wi][wj];
-          wrench += pdfNum(X(wc[1])) + ' ' + pdfNum(Y(wc[2])) + ' ' + (wc[0] === 'M' ? 'm ' : 'l ');
-        }
-      }
-      emit(p, 'q ' + pdfNum(2.3 * s) + ' w ' + strokeColor(ink) + ' 1 J 1 j ' + wrench + 'S Q');
-      var gx = X(27.3), gy = Y(16.5), gr = 2.8 * s, gk = K * gr;
-      emit(p, 'q ' + pdfNum(2.3 * s) + ' w ' + strokeColor(ink) + ' ' +
-        pdfNum(gx + gr) + ' ' + pdfNum(gy) + ' m ' +
+      var TILE = [0.09, 0.098, 0.114];
+      var CREAM = [0.945, 0.933, 0.902];
+      var CREAM_SH = [0.788, 0.769, 0.729];
+      var RIM = [0.361, 0.376, 0.408];
+      var CAVITY = [0.082, 0.094, 0.11];
+      var FLOOR = [0.125, 0.141, 0.165];
+      var GAP = [0.027, 0.031, 0.039];
+      var LATCH = [0.125, 0.137, 0.161];
+      var WRENCH = [0.627, 0.647, 0.682];
+      RR(1, 1, 39, 39, 9, TILE);
+      RR(4.3, 8, 35.7, 23.6, 2.5, CREAM);
+      RR(5.2, 21.4, 34.8, 23.4, 0.9, CREAM_SH);
+      RR(7.8, 10.9, 32.2, 20.5, 2.2, RIM);
+      RR(8.5, 11.4, 31.5, 19.6, 1.6, CAVITY);
+      RR(9.4, 17.4, 30.6, 18.8, 0.5, FLOOR);
+      function pt(px, py) { return pdfNum(X(px)) + ' ' + pdfNum(Y(py)) + ' '; }
+      var wrench = pt(14.1, 13.7) + 'm ' + pt(11, 12.7) + 'l ' + pt(9.6, 15.5) + 'l ' +
+        pt(11, 18.3) + 'l ' + pt(14.1, 17.3) + 'l ' +
+        pt(14.1, 15.5) + 'm ' + pt(25.3, 15.5) + 'l ';
+      var gx = X(27.4), gy = Y(15.5), gr = 2.15 * s, gk = K * gr;
+      wrench += pdfNum(gx + gr) + ' ' + pdfNum(gy) + ' m ' +
         pdfNum(gx + gr) + ' ' + pdfNum(gy + gk) + ' ' + pdfNum(gx + gk) + ' ' + pdfNum(gy + gr) + ' ' + pdfNum(gx) + ' ' + pdfNum(gy + gr) + ' c ' +
         pdfNum(gx - gk) + ' ' + pdfNum(gy + gr) + ' ' + pdfNum(gx - gr) + ' ' + pdfNum(gy + gk) + ' ' + pdfNum(gx - gr) + ' ' + pdfNum(gy) + ' c ' +
         pdfNum(gx - gr) + ' ' + pdfNum(gy - gk) + ' ' + pdfNum(gx - gk) + ' ' + pdfNum(gy - gr) + ' ' + pdfNum(gx) + ' ' + pdfNum(gy - gr) + ' c ' +
-        pdfNum(gx + gk) + ' ' + pdfNum(gy - gr) + ' ' + pdfNum(gx + gr) + ' ' + pdfNum(gy - gk) + ' ' + pdfNum(gx + gr) + ' ' + pdfNum(gy) + ' c h S Q');
-      emit(p, 'q ' + color(red) + ' ' + pdfNum(X(16.8)) + ' ' + pdfNum(Y(32.4)) + ' ' + pdfNum(6.4 * s) + ' ' + pdfNum(3 * s) + ' re f Q');
+        pdfNum(gx + gk) + ' ' + pdfNum(gy - gr) + ' ' + pdfNum(gx + gr) + ' ' + pdfNum(gy - gk) + ' ' + pdfNum(gx + gr) + ' ' + pdfNum(gy) + ' c h';
+      emit(p, 'q ' + pdfNum(1.75 * s) + ' w ' + strokeColor(WRENCH) + ' 1 J 1 j ' + wrench + 'S Q');
+      RR(16.2, 8.55, 23.8, 10.35, 0.7, red);
+      RR(4.8, 23.8, 35.2, 25.5, 0.5, GAP);
+      RR(3.6, 24.8, 36.4, 33.7, 2.6, CREAM);
+      RR(4.2, 31.4, 35.8, 33.2, 0.6, CREAM_SH);
+      RR(15.4, 27.2, 24.6, 31.4, 1.1, LATCH);
+      RR(17.5, 28.35, 22.5, 30.35, 0.6, red);
     }
     function drawLogo(p, x, topY, height, rgb) {
       var red = [0.824, 0.251, 0.184];

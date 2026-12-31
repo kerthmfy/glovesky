@@ -34,9 +34,9 @@ A self-hosted replacement for Drivvo's paid tier: the Mac is the hub, the phone 
 
 ## Brand Commitments
 
-- Name: Glovesky; glovebox/toolkit mark beside the GLVSKY wordmark (no tagline).
+- Name: Glovesky; dark glovebox badge beside the GLVSKY wordmark (no tagline).
 - Voice: plain first-person English ("Your data stays here", "Nothing due in the next 30 days"); concise, never marketing.
-- Visual direction: quiet liquid glass, modern, adaptive light/dark following the system; glovebox/toolkit mark beside the custom GLVSKY wordmark (the V remains a forked tool); Bento Instrument layout (hero Service Line odometer route with folded stats, reminders checklist, ledger, cost peek; sections in a vertical glass icon rail on the left); Paper & Graphite palette (neutral paper/graphite grounds, ink chrome, jade income, amber cost/due soon, vermilion overdue + now-stop); phone bottom nav is a clear transparent glass capsule listing all six sections with a brighter glass active pill, no coloured fill.
+- Visual direction: quiet liquid glass, modern, adaptive light/dark following the system; dark glovebox badge beside the custom GLVSKY wordmark (the V remains a forked tool); Bento Instrument layout (hero Service Line odometer route with folded stats, reminders checklist, ledger, cost peek; sections in a vertical glass icon rail on the left); Paper & Graphite palette (neutral paper/graphite grounds, ink chrome, jade income, amber cost/due soon, vermilion overdue + now-stop); phone bottom nav is a clear transparent glass capsule listing all six sections with a brighter glass active pill, no coloured fill.
 
 ## Evidence on Hand
 
