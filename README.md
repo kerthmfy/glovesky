@@ -19,15 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="Sources/icon/readme-showcase.png" alt="Glovesky on macOS and Android — dashboard with the Service Line, fuel log, reminders, reports and glass navigation" width="880">
-</p>
-
-<p align="center">
-  <img src="Sources/icon/screenshots/android-dashboard.png" alt="Glovesky on Android — dashboard" width="240">
-  &nbsp;
-  <img src="Sources/icon/screenshots/android-fuel.png" alt="Glovesky on Android — fuel economy" width="240">
-  &nbsp;
-  <img src="Sources/icon/screenshots/android-reminders.png" alt="Glovesky on Android — reminders" width="240">
+  <img src="Sources/icon/readme-showcase.png" alt="Glovesky on macOS and Android" width="880">
 </p>
 
 A private, offline-first vehicle logbook for **macOS** and **Android**. Track services, fuel, costs, income and reminders for every ride you own — stored on your Mac, synced to your phone over local Wi-Fi. No account, no ads, no cloud.
