@@ -15,7 +15,6 @@
   <img alt="Kotlin Android shell" src="https://img.shields.io/badge/Kotlin-Android-7F52FF">
   <img alt="Vanilla JS UI" src="https://img.shields.io/badge/UI-vanilla%20JS-323330">
   <img alt="No account, offline first" src="https://img.shields.io/badge/no%20account-offline%20first-0E9F76">
-  <img alt="Tests: 36 unit, 24 sync" src="https://img.shields.io/badge/tests-36%20unit%20%C2%B7%2024%20sync-0E9F76">
 </p>
 
 <p align="center">
