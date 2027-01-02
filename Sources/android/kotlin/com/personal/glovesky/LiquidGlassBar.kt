@@ -18,11 +18,13 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Build
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.Choreographer
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import org.json.JSONObject
 import kotlin.math.abs
@@ -1019,7 +1021,24 @@ half4 main(float2 coord) {
         hoverAmt.step(dt)
     }
 
+    private fun reduceMotion(): Boolean = try {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    } catch (_: Throwable) {
+        false
+    }
+
+    // With "Remove animations" on, every spring lands on its target at once.
+    private fun settle() {
+        selX.snap(selX.target); selW.snap(selW.target); press.snap(press.target)
+        scaleX.snap(scaleX.target); scaleY.snap(scaleY.target); glow.snap(glow.target)
+        lean.snap(lean.target); hoverX.snap(hoverX.target); hoverAmt.snap(hoverAmt.target)
+    }
+
     private fun startFrameLoop() {
+        if (reduceMotion()) {
+            settle()
+            return
+        }
         if (frameScheduled || !isAttachedToWindow) return
         frameScheduled = true
         lastFrameTime = 0f
@@ -1588,11 +1607,13 @@ half4 main(float2 coord) {
 
         fun setState(selected: Boolean, preview: Boolean, dim: Boolean, style: Palette) {
             if (this.selected == selected && this.preview == preview && this.dim == dim && this.style == style) return
+            val wasSelected = this.selected
             this.selected = selected
             this.preview = preview
             this.dim = dim
             this.style = style
             isSelected = selected
+            if (wasSelected != selected) sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED)
             invalidate()
         }
 

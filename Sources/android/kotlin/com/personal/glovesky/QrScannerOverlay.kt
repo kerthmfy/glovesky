@@ -86,6 +86,8 @@ class QrScannerOverlay(
             text = "Cancel"
             setTextColor(Color.WHITE)
             textSize = 16f
+            gravity = Gravity.CENTER
+            minHeight = dp(48)
             setPadding(dp(18), dp(10), dp(18), dp(10))
             background = GradientDrawable().apply {
                 setColor(Color.argb(150, 0, 0, 0))
