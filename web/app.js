@@ -302,6 +302,22 @@
   };
 
   // Pick a glyph from what was actually done, so the ledger reads at a glance.
+  // First matching rule wins, so the order of this table is the priority.
+  var SERVICE_GLYPHS = [
+    [/spark|plug|ignition/, 'spark'],
+    [/brake|pad|rotor|disc/, 'brake'],
+    [/tire|tyre|rotation/, 'tire'],
+    [/align|suspens|steer/, 'steer'],
+    [/wheel/, 'tire'],
+    [/wash|clean|detail|polish/, 'wash'],
+    [/battery|alternator|electrical/, 'battery'],
+    [/oil|lube|fluids?|coolant/, 'oil'],
+    [/aircon|air conditioning|cabin|\bair filter\b/, 'air'],
+    [/filter/, 'filter'],
+    [/engine|overhaul|tune|timing|belt/, 'engine'],
+    [/inspect|check|diagnos|scan|test/, 'inspect']
+  ];
+
   function serviceIcon(r) {
     var parts = [];
     if (r.title) parts.push(r.title);
@@ -310,18 +326,9 @@
       r.items.forEach(function (it) { if (it && it.name) parts.push(it.name); });
     }
     var t = parts.join(' ').toLowerCase();
-    if (/spark|plug|ignition/.test(t)) return 'spark';
-    if (/brake|pad|rotor|disc/.test(t)) return 'brake';
-    if (/tire|tyre|rotation/.test(t)) return 'tire';
-    if (/align|suspens|steer/.test(t)) return 'steer';
-    if (/wheel/.test(t)) return 'tire';
-    if (/wash|clean|detail|polish/.test(t)) return 'wash';
-    if (/battery|alternator|electrical/.test(t)) return 'battery';
-    if (/oil|lube|fluids?|coolant/.test(t)) return 'oil';
-    if (/aircon|air conditioning|cabin|\bair filter\b/.test(t)) return 'air';
-    if (/filter/.test(t)) return 'filter';
-    if (/engine|overhaul|tune|timing|belt/.test(t)) return 'engine';
-    if (/inspect|check|diagnos|scan|test/.test(t)) return 'inspect';
+    for (var i = 0; i < SERVICE_GLYPHS.length; i++) {
+      if (SERVICE_GLYPHS[i][0].test(t)) return SERVICE_GLYPHS[i][1];
+    }
     return 'wrench';
   }
 
@@ -2293,18 +2300,10 @@
     return null;
   }
 
-  function rewindHasData(year) {
-    var v = currentVehicle();
-    if (!v) return false;
-    var prefix = String(year) + '-';
-    return state.doc.records.some(function (r) {
-      return r.vehicleId === v.id && typeof r.date === 'string' && r.date.indexOf(prefix) === 0;
-    });
-  }
-
   function rewindPillHtml() {
+    var v = currentVehicle();
     var y = rewindSeasonYear();
-    return y && rewindHasData(y) ? '<button type="button" class="rewind-pill" data-act="rewind" data-year="' + y + '">' +
+    return v && y && C.hasYearEntries(state.doc.records, v.id, y) ? '<button type="button" class="rewind-pill" data-act="rewind" data-year="' + y + '">' +
       '<span class="rewind-pill-mark" aria-hidden="true"></span><span>Rewind ' + y + '</span>' + icon('chevronRight', 'ic-sm') + '</button>' : '';
   }
 
@@ -3432,7 +3431,7 @@
     '</div></div>';
 
     var rewindYear = rewindDefaultYear();
-    var rewindBtn = rewindHasData(rewindYear)
+    var rewindBtn = C.hasYearEntries(recs, v.id, rewindYear)
       ? '<button type="button" class="btn btn-ghost" data-act="rewind" data-year="' + rewindYear + '">' + icon('chart') + '<span>Rewind ' + rewindYear + '</span></button>'
       : '';
     return '<div class="page-head"><div><h1>Reports</h1><p class="page-sub">Spending, earnings and balance for the period \u2014 a plain summary first, with the full detail one tap below.</p></div>' +

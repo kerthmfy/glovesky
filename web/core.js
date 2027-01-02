@@ -1930,6 +1930,14 @@
   }
 
   // A year in review, computed from entries inside that calendar year.
+  function hasYearEntries(records, vehicleId, year) {
+    var y = Number(year);
+    if (!y) return false;
+    var from = y + '-01-01';
+    var to = y + '-12-31';
+    return entriesOfVehicle(records, vehicleId).some(function (r) { return inRange(r.date, from, to); });
+  }
+
   function rewindData(records, vehicle, year) {
     if (!vehicle) return null;
     var y = Number(year) || parseISO(todayISO()).y;
@@ -2074,6 +2082,7 @@
     monthTotals: monthTotals,
     categoryBreakdown: categoryBreakdown,
     milestonesFor: milestonesFor,
+    hasYearEntries: hasYearEntries,
     rewindData: rewindData,
     reminderStatus: reminderStatus,
     completedFields: completedFields,

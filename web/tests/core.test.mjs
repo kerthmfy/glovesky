@@ -838,6 +838,26 @@ test('milestonesFor derives distance, fill-up and ownership milestones without s
   assert.equal(records.filter(r => r.type === 'milestone').length, 0);
 });
 
+test('hasYearEntries: true only for a vehicle with entries inside that calendar year', () => {
+  const records = [
+    V(),
+    svc('s1', { date: '2026-04-01' }),
+    exp('e1', { date: '2025-12-31' }),
+    exp('e2', { date: '2027-01-01' }),
+    exp('other', { date: '2026-06-01', vehicleId: 'v2' }),
+    { ...exp('dead', { date: '2023-07-01' }), deleted: true, updatedAt: 2 },
+    rem('r1', { dueDate: '2026-08-01' })
+  ];
+  assert.equal(C.hasYearEntries(records, 'v1', 2026), true);
+  assert.equal(C.hasYearEntries(records, 'v1', 2027), true);
+  assert.equal(C.hasYearEntries(records, 'v1', 2025), true);
+  assert.equal(C.hasYearEntries(records, 'v1', 2024), false);
+  assert.equal(C.hasYearEntries(records, 'v1', 2023), false);
+  assert.equal(C.hasYearEntries(records, 'v2', 2026), true);
+  assert.equal(C.hasYearEntries(records, 'v1', 'nope'), false);
+  assert.equal(C.hasYearEntries([V(), rem('r1', { dueDate: '2026-08-01' })], 'v1', 2026), false);
+});
+
 test('rewindData collects the year, fuel, best tank, top station, spending and distance', () => {
   const v = V({ name: 'Mio Gravis', initialOdometer: 1000 });
   const records = [

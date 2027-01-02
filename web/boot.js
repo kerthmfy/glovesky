@@ -13,13 +13,13 @@
   function apply() {
     var mode = (pref === 'light' || pref === 'dark') ? pref : (mq.matches ? 'dark' : 'light');
     var root = document.documentElement;
-    if (root.getAttribute('data-appearance') && root.getAttribute('data-appearance') !== mode) {
-      root.classList.add('theme-switching');
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () { root.classList.remove('theme-switching'); });
-      });
-    }
+    var switching = root.getAttribute('data-appearance') && root.getAttribute('data-appearance') !== mode;
+    if (switching) root.classList.add('theme-switching');
     root.setAttribute('data-appearance', mode);
+    if (switching) {
+      void root.offsetWidth;
+      root.classList.remove('theme-switching');
+    }
     var color = mode === 'dark' ? '#0D0D0F' : '#F4F4F2';
     var metas = document.querySelectorAll('meta[name="theme-color"]');
     for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', color);
