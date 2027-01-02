@@ -12,7 +12,14 @@
   try { pref = localStorage.getItem('glovesky.appearance') || 'system'; } catch (e) { pref = 'system'; }
   function apply() {
     var mode = (pref === 'light' || pref === 'dark') ? pref : (mq.matches ? 'dark' : 'light');
-    document.documentElement.setAttribute('data-appearance', mode);
+    var root = document.documentElement;
+    if (root.getAttribute('data-appearance') && root.getAttribute('data-appearance') !== mode) {
+      root.classList.add('theme-switching');
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { root.classList.remove('theme-switching'); });
+      });
+    }
+    root.setAttribute('data-appearance', mode);
     var color = mode === 'dark' ? '#0D0D0F' : '#F4F4F2';
     var metas = document.querySelectorAll('meta[name="theme-color"]');
     for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', color);

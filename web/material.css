@@ -220,9 +220,11 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
 :root[data-platform="android"] .btn::before {
   content: ""; position: absolute; inset: -4px -2px; border-radius: 999px;
 }
-:root[data-platform="android"] .btn:hover {
-  filter: none; box-shadow: none;
-  background-image: linear-gradient(0deg, color-mix(in srgb, currentColor 8%, transparent), color-mix(in srgb, currentColor 8%, transparent));
+@media (hover: hover) and (pointer: fine) {
+  :root[data-platform="android"] .btn:not(:disabled):hover {
+    filter: none; box-shadow: none;
+    background-image: linear-gradient(0deg, color-mix(in srgb, currentColor 8%, transparent), color-mix(in srgb, currentColor 8%, transparent));
+  }
 }
 :root[data-platform="android"] .btn:active {
   transform: none; filter: none; box-shadow: none;
@@ -403,7 +405,9 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
 :root[data-platform="android"] .rows { padding: 4px 0 6px; gap: 0; }
 :root[data-platform="android"] .rows .row { padding: 12px 6px; gap: 12px; border-radius: 0; min-height: 56px; }
 :root[data-platform="android"] .rows .row + .row { box-shadow: inset 0 1px 0 var(--md-outline-variant); }
-:root[data-platform="android"] .rows .row:hover { background: color-mix(in srgb, var(--md-on-surface) 6%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  :root[data-platform="android"] .rows .row:hover { background: color-mix(in srgb, var(--md-on-surface) 6%, transparent); }
+}
 :root[data-platform="android"] .rows .row-ic,
 :root[data-platform="android"] .rem .row-ic,
 :root[data-platform="android"] .menu-item .row-ic {
@@ -421,7 +425,9 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
 :root[data-platform="android"] .rem-due { font-size: 13px; color: var(--md-on-surface-variant); }
 :root[data-platform="android"] .rem-left { font-size: 13px; font-weight: 500; }
 :root[data-platform="android"] .rem-actions { width: auto; flex: none; gap: 8px; }
-:root[data-platform="android"] .rem-open:hover .rem-title { color: var(--md-on-surface); }
+@media (hover: hover) and (pointer: fine) {
+  :root[data-platform="android"] .rem-open:hover .rem-title { color: var(--md-on-surface); }
+}
 
 /* reports: one metrics panel with a hairline grid, not four repeated KPI cards */
 :root[data-platform="android"] .report-cards {
@@ -454,12 +460,16 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
   border: 0; box-shadow: none; background-color: var(--md-surface-container-highest);
   color: var(--md-on-surface-variant);
 }
-:root[data-platform="android"] .check-btn:hover { background-color: var(--md-primary-container); color: var(--md-on-primary-container); }
+@media (hover: hover) and (pointer: fine) {
+  :root[data-platform="android"] .check-btn:hover { background-color: var(--md-primary-container); color: var(--md-on-primary-container); }
+}
 :root[data-platform="android"] .btn-done {
   background-color: var(--md-primary-container); color: var(--md-on-primary-container);
   box-shadow: none; border: 0;
 }
-:root[data-platform="android"] .btn-done:hover { filter: none; }
+@media (hover: hover) and (pointer: fine) {
+  :root[data-platform="android"] .btn-done:hover { filter: none; }
+}
 :root[data-platform="android"] .check-item + .check-item { box-shadow: inset 0 1px 0 var(--md-outline-variant); }
 :root[data-platform="android"] .check-dot { background: var(--md-outline); }
 :root[data-platform="android"] .check-item.s-overdue .check-dot,
@@ -476,7 +486,9 @@ html[data-platform="android"] body { font-family: var(--font); color: var(--md-o
 :root[data-platform="android"] .hub-item {
   border: 0; border-radius: 12px; background-color: var(--md-surface-container);
 }
-:root[data-platform="android"] .hub-item:hover { background-color: var(--md-surface-container-high); }
+@media (hover: hover) and (pointer: fine) {
+  :root[data-platform="android"] .hub-item:hover { background-color: var(--md-surface-container-high); }
+}
 :root[data-platform="android"] .device-row {
   border: 0; border-radius: 12px; background-color: var(--md-surface-container);
 }
