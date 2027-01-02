@@ -312,15 +312,16 @@
     var t = parts.join(' ').toLowerCase();
     if (/spark|plug|ignition/.test(t)) return 'spark';
     if (/brake|pad|rotor|disc/.test(t)) return 'brake';
+    if (/tire|tyre|rotation/.test(t)) return 'tire';
     if (/align|suspens|steer/.test(t)) return 'steer';
-    if (/tire|tyre|wheel|rotation/.test(t)) return 'tire';
+    if (/wheel/.test(t)) return 'tire';
     if (/wash|clean|detail|polish/.test(t)) return 'wash';
     if (/battery|alternator|electrical/.test(t)) return 'battery';
+    if (/oil|lube|fluids?|coolant/.test(t)) return 'oil';
+    if (/aircon|air conditioning|cabin|\bair filter\b/.test(t)) return 'air';
     if (/filter/.test(t)) return 'filter';
-    if (/aircon|air conditioning|cabin/.test(t)) return 'air';
     if (/engine|overhaul|tune|timing|belt/.test(t)) return 'engine';
     if (/inspect|check|diagnos|scan|test/.test(t)) return 'inspect';
-    if (/oil|lube|fluid|coolant|change/.test(t)) return 'oil';
     return 'wrench';
   }
 
@@ -1479,7 +1480,7 @@
       '<section class="onboard-page" data-step="0" data-title="Welcome">' +
         '<div class="onboard-page-in">' +
           '<div class="onboard-rule"></div>' +
-          '<h1>The greatest logbook to your whip, for real.</h1>' +
+          '<h1>The greatest logbook you\u2019ll ever have\u2026 for real.</h1>' +
           '<p class="onboard-lead">Fill-ups, services, costs and reminders for your scooter, motorcycle or car \u2014 private, on your Mac and phone. No account, no ads, no subscription.</p>' +
           '<ul class="onboard-points">' +
             '<li><span class="row-ic petrol">' + icon('fuel') + '</span><div><b>Fill-ups that do the maths</b><span>Type any two of price, total and litres \u2014 the third fills in, and tank economy follows.</span></div></li>' +
@@ -2292,9 +2293,18 @@
     return null;
   }
 
+  function rewindHasData(year) {
+    var v = currentVehicle();
+    if (!v) return false;
+    var prefix = String(year) + '-';
+    return state.doc.records.some(function (r) {
+      return r.vehicleId === v.id && typeof r.date === 'string' && r.date.indexOf(prefix) === 0;
+    });
+  }
+
   function rewindPillHtml() {
     var y = rewindSeasonYear();
-    return y ? '<button type="button" class="rewind-pill" data-act="rewind" data-year="' + y + '">' +
+    return y && rewindHasData(y) ? '<button type="button" class="rewind-pill" data-act="rewind" data-year="' + y + '">' +
       '<span class="rewind-pill-mark" aria-hidden="true"></span><span>Rewind ' + y + '</span>' + icon('chevronRight', 'ic-sm') + '</button>' : '';
   }
 
@@ -2357,7 +2367,7 @@
     function slide(inner) { return '<section class="rewind-slide">' + inner + '</section>'; }
     var s1 = slide('<div class="rewind-kicker">A year on the road, well logged</div>' +
       '<div class="rewind-year">' + d.year + '</div><div class="rewind-ride">' + esc(v.name || 'Your ride') + '</div>' +
-      '<p class="rewind-copy">' + plural(d.entries, 'entry') + ' across ' + plural(d.activeDays, 'day') + ' with Glovesky.</p>');
+      '<p class="rewind-copy">' + plural(d.entries, 'entry', 'entries') + ' across ' + plural(d.activeDays, 'day') + ' with Glovesky.</p>');
     var s2 = slide('<div class="rewind-kicker">Distance</div><div class="rewind-stat">' + esc(C.group(d.distance, 0)) + '<small> ' + esc(u) + '</small></div>' +
       '<p class="rewind-copy">You logged ' + plural(d.fills, 'fill-up') + ' and poured ' + esc(C.group(d.liters, 1)) + ' litres.</p>');
     var fuelLine = d.bestKmPerL != null
@@ -3421,8 +3431,12 @@
       summaryLines +
     '</div></div>';
 
+    var rewindYear = rewindDefaultYear();
+    var rewindBtn = rewindHasData(rewindYear)
+      ? '<button type="button" class="btn btn-ghost" data-act="rewind" data-year="' + rewindYear + '">' + icon('chart') + '<span>Rewind ' + rewindYear + '</span></button>'
+      : '';
     return '<div class="page-head"><div><h1>Reports</h1><p class="page-sub">Spending, earnings and balance for the period \u2014 a plain summary first, with the full detail one tap below.</p></div>' +
-      '<div class="page-actions"><button type="button" class="btn btn-ghost" data-act="rewind" data-year="' + rewindDefaultYear() + '">' + icon('chart') + '<span>Rewind ' + rewindDefaultYear() + '</span></button></div></div>' +
+      '<div class="page-actions">' + rewindBtn + '</div></div>' +
       '<div class="report-top">' + chips + note + '</div>' +
       exportBar + summaryCard +
       '<details class="report-details"><summary>Show detailed report</summary>' +
