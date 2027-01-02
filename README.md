@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="Sources/icon/logo-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="Sources/icon/logo-light.svg">
-    <img src="Sources/icon/logo-light.svg" alt="Glovesky — the greatest logbook to your whip, for real." width="560">
+    <img src="Sources/icon/logo-light.svg" alt="Glovesky — the greatest logbook you’ll ever have… for real." width="560">
   </picture>
 </p>
 
