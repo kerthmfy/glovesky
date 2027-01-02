@@ -382,7 +382,9 @@ half4 main(float2 coord) {
     private val lean = Spring(300f, 1f, 0.5f)
     private val hoverX = Spring(750f, 0.9f, 0.3f)
     private val hoverAmt = Spring(450f, 0.9f, 0.002f)
+    private val springs = listOf(selX, selW, press, scaleX, scaleY, glow, lean, hoverX, hoverAmt)
     private var hoverIndex = -1
+    private var reduceMotion = false
     private val tiltLight = GlassTiltLight(context.applicationContext) { angle ->
         tiltAngle = angle
         barEffectDirty = true
@@ -681,6 +683,7 @@ half4 main(float2 coord) {
     }
 
     fun setActivityActive(on: Boolean) {
+        if (on) reduceMotion = readReduceMotion()
         if (activityActive == on) return
         activityActive = on
         updateTiltSensor()
@@ -689,7 +692,13 @@ half4 main(float2 coord) {
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         attached = true
+        reduceMotion = readReduceMotion()
         updateTiltSensor()
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (hasWindowFocus) reduceMotion = readReduceMotion()
     }
 
     override fun onDetachedFromWindow() {
@@ -1004,38 +1013,21 @@ half4 main(float2 coord) {
 
     // ---------- animation ----------
 
-    private fun animating(): Boolean =
-        !selX.isAtRest() || !selW.isAtRest() || !press.isAtRest() ||
-            !scaleX.isAtRest() || !scaleY.isAtRest() || !glow.isAtRest() ||
-            !lean.isAtRest() || !hoverX.isAtRest() || !hoverAmt.isAtRest()
+    private fun animating(): Boolean = springs.any { !it.isAtRest() }
 
-    private fun stepFrame(dt: Float) {
-        selX.step(dt)
-        selW.step(dt)
-        press.step(dt)
-        scaleX.step(dt)
-        scaleY.step(dt)
-        glow.step(dt)
-        lean.step(dt)
-        hoverX.step(dt)
-        hoverAmt.step(dt)
-    }
+    private fun stepFrame(dt: Float) = springs.forEach { it.step(dt) }
 
-    private fun reduceMotion(): Boolean = try {
+    private fun readReduceMotion(): Boolean = try {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     } catch (_: Throwable) {
         false
     }
 
     // With "Remove animations" on, every spring lands on its target at once.
-    private fun settle() {
-        selX.snap(selX.target); selW.snap(selW.target); press.snap(press.target)
-        scaleX.snap(scaleX.target); scaleY.snap(scaleY.target); glow.snap(glow.target)
-        lean.snap(lean.target); hoverX.snap(hoverX.target); hoverAmt.snap(hoverAmt.target)
-    }
+    private fun settle() = springs.forEach { it.snap(it.target) }
 
     private fun startFrameLoop() {
-        if (reduceMotion()) {
+        if (reduceMotion) {
             settle()
             return
         }
@@ -1613,7 +1605,7 @@ half4 main(float2 coord) {
             this.dim = dim
             this.style = style
             isSelected = selected
-            if (wasSelected != selected) sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED)
+            if (selected && !wasSelected) sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED)
             invalidate()
         }
 
